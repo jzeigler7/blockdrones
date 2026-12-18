@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "blockdrones:drone_exhaustion",
+  "structure": "blockdrones:chamber",
+  "max_ticks": 160,
+  "required": true
+}

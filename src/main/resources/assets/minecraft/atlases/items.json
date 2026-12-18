@@ -1,0 +1,5 @@
+{
+  "sources": [
+    { "type": "minecraft:single", "resource": "blockdrones:entity/drone", "sprite": "blockdrones:item/drone_shell" }
+  ]
+}

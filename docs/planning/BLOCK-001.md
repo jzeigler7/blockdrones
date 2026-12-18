@@ -2,7 +2,9 @@
 
 The owner authorized this first [Personal Guardian](PERSONAL_GUARDIAN.md) ticket on 2026-12-18. The drone is an unpowered test chassis. The [entity specification](../design/DRONE_ENTITY.md) describes the full milestone.
 
-## Try it
+## Original playtest
+
+[BLOCK-003](BLOCK-003.md) replaced the spawn command with the Creative Drone Placer. The steps below describe the original checkpoint.
 
 1. Use the [JDK 25 setup](../technical/DEVELOPMENT.md) and run `.\gradlew.bat runClient`. Create a disposable Creative world with commands enabled.
 2. Look at the top of a solid block two or three blocks ahead. Run `/blockdrones spawn`. The command places the drone in the neighboring space on the face you selected. It requires a player with the same command permission as vanilla summon. The server assigns that player's UUID as owner. There is no spawn egg or direct vanilla summon route.

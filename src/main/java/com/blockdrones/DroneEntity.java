@@ -2,31 +2,48 @@ package com.blockdrones;
 
 import java.util.UUID;
 
+import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
 import org.jspecify.annotations.Nullable;
 
-/** Unpowered chassis. LivingEntity supplies gravity, damage, UUID and health persistence. */
+/** Universal chassis. LivingEntity supplies unpowered travel, damage, UUID and health persistence. */
 public final class DroneEntity extends LivingEntity {
     private static final double BASE_HEALTH = 10.0;
+    private static final double IMPULSE_RETENTION = 0.6;
     private static final EntityDataAccessor<Long> NUMBER =
             SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.LONG);
     private @Nullable UUID ownerId;
+    private final DronePower power = new DronePower();
+    private @Nullable Direction flight;
+    private double distanceLeft;
+    private boolean fast;
+    private Vec3 previousTrackingPosition = Vec3.ZERO;
+    private boolean wasMoving;
+    private boolean justStopped;
 
     DroneEntity(EntityType<? extends DroneEntity> type, Level level) {
         super(type, level);
@@ -45,13 +62,48 @@ public final class DroneEntity extends LivingEntity {
     @Override
     public void onAddedToLevel() {
         super.onAddedToLevel();
-        if (level() instanceof ServerLevel server && getDroneNumber() == 0) {
-            entityData.set(NUMBER, DroneIds.next(server));
+        if (level() instanceof ServerLevel server) {
+            previousTrackingPosition = trackingPosition();
+            if (getDroneNumber() == 0) {
+                entityData.set(NUMBER, DroneIds.next(server));
+            }
+            if (ownerId != null && isAlive()) {
+                DroneRoster.get(server).add(ownerId, this);
+            }
         }
+    }
+
+    @Override
+    public void onRemovedFromLevel() {
+        if (level() instanceof ServerLevel server && ownerId != null) {
+            DroneRoster.get(server).remove(ownerId, this);
+        }
+        super.onRemovedFromLevel();
     }
 
     public long getDroneNumber() {
         return entityData.get(NUMBER);
+    }
+
+    @Override
+    public void updateDataBeforeSync() {
+        super.updateDataBeforeSync();
+        // Relative packets round to 1/4096 block, enough for a client touching
+        // one face to overlap the server's cube. Flush the exact resting pose
+        // even if the last movement was below the tracker's send threshold.
+        Vec3 current = trackingPosition();
+        boolean moved = !current.equals(previousTrackingPosition);
+        justStopped = wasMoving && !moved;
+        if (justStopped) {
+            needsSync = true;
+        }
+        wasMoving = moved;
+        previousTrackingPosition = current;
+    }
+
+    @Override
+    public boolean getRequiresPrecisePosition() {
+        return justStopped || super.getRequiresPrecisePosition();
     }
 
     @Override
@@ -70,10 +122,143 @@ public final class DroneEntity extends LivingEntity {
         return playerId.equals(ownerId);
     }
 
+    DronePower power() {
+        return power;
+    }
+
+    boolean canManage(Player player) {
+        return isAlive() && isAddedToLevel() && player.isAlive() && !player.isSpectator()
+                && isOwnedBy(player.getUUID());
+    }
+
+    boolean canOpen(Player player) {
+        return canManage(player) && level() == player.level()
+                && player.isWithinEntityInteractionRange(this, 0) && player.hasLineOfSight(this);
+    }
+
+    @Override
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            if (!canOpen(player)) {
+                return InteractionResult.FAIL;
+            }
+            serverPlayer.openMenu(new SimpleMenuProvider(
+                    (id, inventory, owner) -> new DroneMenu(id, inventory, this), getName()));
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    boolean setPowered(boolean on) {
+        if (!on) {
+            shutDown();
+            return true;
+        }
+        if (level() instanceof ServerLevel server && power.start(server, blockPosition())) {
+            return true;
+        }
+        shutDown();
+        return false;
+    }
+
+    void shutDown() {
+        power.stop();
+        flight = null;
+    }
+
+    boolean fly(Direction direction, boolean accelerated) {
+        if (!power.enabled() || flight != null) {
+            return false;
+        }
+        flight = direction;
+        distanceLeft = 1.0;
+        fast = accelerated;
+        return true;
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (!(level() instanceof ServerLevel server) || !isAlive() || !power.enabled()) {
+            super.travel(input);
+            return;
+        }
+        var drive = power.payForTick(server, blockPosition(), flight != null && fast);
+        if (drive == DronePower.Drive.OFF) {
+            shutDown();
+            super.travel(input);
+            return;
+        }
+
+        // Keep external impulses separate from thrust so knockback still moves
+        // the cube and a completed command cannot coast past its destination.
+        Vec3 impulse = getDeltaMovement();
+        if ((fallDistance > 0 || onGround()) && impulse.y < 0) {
+            impulse = impulse.with(Direction.Axis.Y, 0);
+        }
+        resetFallDistance();
+        double step = Math.min(distanceLeft, drive.step);
+        Vec3 thrust = flight == null ? Vec3.ZERO : flight.getUnitVec3().scale(step);
+        setDeltaMovement(impulse);
+        move(MoverType.SELF, impulse.add(thrust));
+        setDeltaMovement(getDeltaMovement().scale(IMPULSE_RETENTION));
+        resetFallDistance();
+        if (flight != null) {
+            distanceLeft -= step;
+            if (distanceLeft <= 0 || horizontalCollision || verticalCollision) {
+                flight = null;
+            }
+        }
+    }
+
+    @Override
+    public float maxUpStep() {
+        return power.enabled() ? 0 : super.maxUpStep();
+    }
+
+    @Override
+    public boolean canCollideWith(Entity other) {
+        return super.canCollideWith(other) || (power.enabled() && other instanceof Player
+                && other.isAlive() && !other.isSpectator() && !isPassengerOfSameVehicle(other));
+    }
+
+    // Either living entity can initiate a crowd push. Ignore rounding noise at
+    // a solid face in both directions, without changing movement or knockback.
+    private boolean isPlayerTouchingFace(Entity other) {
+        return other instanceof Player && !getBoundingBox().deflate(Shapes.EPSILON).intersects(other.getBoundingBox());
+    }
+
+    @Override
+    public void push(Entity other) {
+        if (!isPlayerTouchingFace(other)) {
+            super.push(other);
+        }
+    }
+
+    @Override
+    protected void doPush(Entity other) {
+        if (!isPlayerTouchingFace(other)) {
+            super.doPush(other);
+        }
+    }
+
+    @Override
+    protected void dropEquipment(ServerLevel level) {
+        super.dropEquipment(level);
+        if (ownerId != null) {
+            DroneRoster.get(level).remove(ownerId, this);
+        }
+        shutDown();
+        var stack = power.takeStack();
+        while (!stack.isEmpty()) {
+            spawnAtLocation(level, stack);
+            stack = power.takeStack();
+        }
+    }
+
     @Override
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putLong("DroneNumber", getDroneNumber());
+        power.save(output);
         if (ownerId != null) {
             output.store("DroneOwner", UUIDUtil.CODEC, ownerId);
         }
@@ -82,10 +267,13 @@ public final class DroneEntity extends LivingEntity {
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
-        // Structure placement strips the original UUID. A copy needs its own display ID too.
-        long savedNumber = input.read("UUID", UUIDUtil.CODEC).isPresent() ? input.getLongOr("DroneNumber", 0L) : 0L;
+        // Structure copies lack the original UUID. Give them fresh IDs and no duplicate supplies.
+        boolean original = input.read("UUID", UUIDUtil.CODEC).isPresent();
+        long savedNumber = original ? input.getLongOr("DroneNumber", 0L) : 0L;
         entityData.set(NUMBER, Math.max(0L, savedNumber));
         ownerId = input.read("DroneOwner", UUIDUtil.CODEC).orElse(null);
+        power.load(input, original);
+        flight = null;
     }
 
     @Override

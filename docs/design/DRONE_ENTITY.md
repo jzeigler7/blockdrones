@@ -35,6 +35,8 @@ Try a healthy and a damaged drone side by side with armor equipped, then toggle 
 Centralize tunable gameplay values (e.g., data definitions or a shared balance configuration); do not duplicate constants in directives. Exact acceleration, stopping distance, attack range, fuel burn, health and balance formulas are playtest variables. Do not claim unlimited speed; ordinary sprinting should be supported, while exceptional travel or unavailable paths need explicit handling.
 
 ## Power
+The owner approved [BLOCK-002](../planning/BLOCK-002.md) for the first playtest. Use the saved 18-slot inventory, normal furnace burn times, immediate falling on shutdown or exhaustion and explicit power-on to restart. [BLOCK-003](../planning/BLOCK-003.md) moves all player controls into menus. The longer-term power policy remains open.
+
 - Hovering and flight consume fuel; acceleration increases consumption. Firing a laser does not consume additional fuel; it wears the equipped laser.
 - Automatically burn eligible furnace fuels from real inventory. Respect fuel values and container remainders where relevant. Exact conversion rate, capacity and burn formula open.
 - Manual power on/off is available to authorized player. IDLE supports zero-consumption shutdown; powered stationary hovering is not equivalent to shutdown. Exhaustion and shutdown restore gravity. Safe landing vs immediate shutdown, wake conditions and automatic resume are unresolved.

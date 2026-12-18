@@ -4,7 +4,7 @@ Design broadly, specify locally, implement incrementally, validate continuously.
 
 ## Current milestone: Personal Guardian
 
-BLOCK-000 established the development environment. [BLOCK-001](BLOCK-001.md) adds the unpowered universal entity. Further gameplay requires a separate approved ticket.
+BLOCK-000 established the development environment. [BLOCK-001](BLOCK-001.md) added the universal entity. [BLOCK-002](BLOCK-002.md) added real fuel, powered hover and bounded test flights. [BLOCK-003](BLOCK-003.md) replaces chat commands with Creative placement, a drone menu and the first civilization panel. Further gameplay requires a separate approved ticket.
 
 1. Research and recommend a technology stack; obtain owner approval.
 2. Bootstrap from an official template or development kit, verify reproducible build and mod loading, and establish tests and development run commands. Preserve documentation and existing Git history. Do not implement gameplay during bootstrap.

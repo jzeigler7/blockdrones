@@ -4,19 +4,23 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -31,8 +35,17 @@ public final class DroneGameTests {
         register(event, "drone_spawn", DroneGameTests::spawn);
         register(event, "drone_persistence", DroneGameTests::persistence);
         register(event, "drone_collision", DroneGameTests::collision);
+        register(event, "drone_player_contact", DroneContactTest::run);
         register(event, "drone_fall", DroneGameTests::fall);
         register(event, "drone_water", DroneGameTests::water);
+        register(event, "drone_controls", DronePowerTests::controls);
+        register(event, "drone_roster", DronePowerTests::roster);
+        register(event, "drone_fuel", DronePowerTests::fuel);
+        register(event, "drone_power_save", DronePowerTests::save);
+        register(event, "drone_flight", DronePowerTests::flight);
+        register(event, "drone_exhaustion", DronePowerTests::exhaustion);
+        register(event, "drone_takeoff", DronePowerTests::takeoff);
+        register(event, "drone_powered_water", DronePowerTests::water);
     }
 
     private static void register(RegisterEvent event, String path, Consumer<GameTestHelper> test) {
@@ -40,30 +53,37 @@ public final class DroneGameTests {
     }
 
     private static void spawn(GameTestHelper test) {
-        var server = test.getLevel().getServer();
+        var survival = test.makeMockServerPlayer(GameType.SURVIVAL);
         var player = test.makeMockServerPlayer(GameType.CREATIVE);
         test.setBlock(CENTER.below(), Blocks.STONE);
         player.snapTo(test.absolutePos(CENTER.north(2)), 0, 39);
-        var source = server.createCommandSourceStack().withEntity(player).withSuppressedOutput();
-        var commands = server.getCommands();
-        commands.performPrefixedCommand(source.withPermission(PermissionSet.NO_PERMISSIONS), "blockdrones spawn");
-        test.assertTrue(test.getEntities(Blockdrones.DRONE.get()).isEmpty(), "Unprivileged spawn succeeded");
-        commands.performPrefixedCommand(source.withPermission(PermissionSet.ALL_PERMISSIONS), "blockdrones spawn");
+        var placer = Blockdrones.PLACER.get();
+        var floor = test.absolutePos(CENTER.below());
+        var hit = new BlockHitResult(Vec3.atBottomCenterOf(floor.above()), Direction.UP, floor, false);
+        survival.snapTo(player.position(), 0, 39);
+        survival.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(placer));
+        placer.useOn(new UseOnContext(survival, InteractionHand.MAIN_HAND, hit));
+        test.assertTrue(test.getEntities(Blockdrones.DRONE.get()).isEmpty(), "Survival placement succeeded");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(placer));
+        var context = new UseOnContext(player, InteractionHand.MAIN_HAND, hit);
+        placer.useOn(context);
         var drones = test.getEntities(Blockdrones.DRONE.get());
-        test.assertValueEqual(drones.size(), 1, "command spawn count");
+        test.assertValueEqual(drones.size(), 1, "Creative spawn count");
         test.assertTrue(drones.getFirst().isOwnedBy(player.getUUID()), "Wrong owner");
-        commands.performPrefixedCommand(source.withPermission(PermissionSet.ALL_PERMISSIONS), "blockdrones spawn");
+        placer.useOn(context);
         test.assertValueEqual(test.getEntities(Blockdrones.DRONE.get()).size(), 1, "overlapping spawn count");
 
         test.setBlock(CENTER.east().below(), Blocks.STONE);
         player.snapTo(test.absolutePos(CENTER.east().north(2)), 0, 39);
+        context = new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(hit.getLocation().add(1, 0, 0), Direction.UP, floor.east(), false));
         var first = drones.getFirst();
         var original = first.position();
         first.setPos(original.add(0.125, 0, 0));
-        commands.performPrefixedCommand(source.withPermission(PermissionSet.ALL_PERMISSIONS), "blockdrones spawn");
+        placer.useOn(context);
         test.assertValueEqual(test.getEntities(Blockdrones.DRONE.get()).size(), 1, "partial overlap spawn count");
         first.setPos(original);
-        commands.performPrefixedCommand(source.withPermission(PermissionSet.ALL_PERMISSIONS), "blockdrones spawn");
+        placer.useOn(context);
         var pair = test.getEntities(Blockdrones.DRONE.get());
         test.assertValueEqual(pair.size(), 2, "side-by-side spawn count");
         test.assertTrue(pair.stream().anyMatch(d -> d.blockPosition().equals(test.absolutePos(CENTER.east()))),

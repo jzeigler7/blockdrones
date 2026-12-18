@@ -1,0 +1,18 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": { "shell": "blockdrones:item/drone_shell", "particle": "#shell" },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "down":  { "uv": [8, 0, 12, 8], "texture": "#shell" },
+        "up":    { "uv": [4, 0, 8, 8], "texture": "#shell" },
+        "north": { "uv": [4, 8, 8, 16], "texture": "#shell" },
+        "south": { "uv": [12, 8, 16, 16], "texture": "#shell" },
+        "west":  { "uv": [0, 8, 4, 16], "texture": "#shell" },
+        "east":  { "uv": [8, 8, 12, 16], "texture": "#shell" }
+      }
+    }
+  ]
+}

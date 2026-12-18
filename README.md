@@ -1,8 +1,14 @@
 # Blockdrones
 
-Blockdrones is a standalone Minecraft Java Edition mod about intelligent, resource-constrained drone civilizations. The [unpowered drone foundation](docs/planning/BLOCK-001.md) is the first step toward Personal Guardian.
+Blockdrones is a standalone Minecraft Java Edition mod about intelligent, resource-constrained drone civilizations. The [universal drone](docs/planning/BLOCK-001.md) supports [fuel and hover](docs/planning/BLOCK-002.md), a [drone inventory and a civilization panel](docs/planning/BLOCK-003.md) on the way to Personal Guardian.
 
-To try it, run `.\gradlew.bat runClient`, create a Creative world with commands enabled, aim at an empty spot on the ground a few blocks ahead and enter `/blockdrones spawn`. Look directly at the cube to see its ID. Flight, fuel, menus, equipment and combat are future work.
+Run `.\gradlew.bat runClient` and create a Creative world. No cheats or chat commands are needed.
+
+1. Search the Creative inventory for **Drone Placer** and **Coal**. Use the placer on a block face.
+2. Right-click your drone, shift-click coal into its inventory and select **Turn on**. Remove its support block to test hovering.
+3. Press **K** in-game to see your loaded drones and control power remotely. Switching off an airborne drone makes it fall.
+
+Power enables hover. Autonomous movement, equipment and combat are future work.
 
 ## Development
 

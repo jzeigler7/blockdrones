@@ -4,7 +4,7 @@
 
 Suggested staging (not a rigid class design):
 1. Bootstrap official mod template after technology approval. Establish repeatable builds, development client/server, test commands and version-specific documentation.
-2. Universal entity: identity, ownership, persistence, one-block collision, powered flight/fuel, health and damage. Actual inventories and specialized armor/laser items; no crafting recipes required. Developer spawn/equip commands or creative access.
+2. Universal entity: identity, ownership, persistence, one-block collision, powered flight/fuel, health and damage. Actual inventories and specialized armor/laser items, with Creative access for testing. Use menus for playtests and automated tests for individual movement steps. See [BLOCK-003](BLOCK-003.md).
 3. Real GUI and basic directive execution (IDLE and DEFEND_PLAYER), manual power control, diagnostic state.
 4. Following/navigation and baseline solo protection against vanilla hostile mobs: laser, targeting, damage/blast, safe shot selection, return to owner.
 5. Refine threat prioritization, melee/ranged evasion, obstacles, water avoidance, damaged-unit separation, multi-defender coordination and configurable retreat policy.

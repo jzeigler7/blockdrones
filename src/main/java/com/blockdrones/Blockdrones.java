@@ -1,29 +1,55 @@
 package com.blockdrones;
 
 import com.mojang.logging.LogUtils;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 @Mod(Blockdrones.MOD_ID)
 public final class Blockdrones {
     public static final String MOD_ID = "blockdrones";
 
     private static final DeferredRegister.Entities ENTITIES = DeferredRegister.createEntities(MOD_ID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MOD_ID);
+    private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
+            DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MOD_ID);
+    static final DeferredItem<DronePlacer> PLACER = ITEMS.registerItem("drone_placer", DronePlacer::new);
+    public static final DeferredHolder<MenuType<?>, MenuType<DroneMenu>> MENU = MENUS.register("drone",
+            () -> IMenuTypeExtension.create((id, inventory, data) -> new DroneMenu(id, inventory, null)));
+    static final DeferredHolder<AttachmentType<?>, AttachmentType<DroneRoster>> ROSTER =
+            ATTACHMENTS.register("roster", () -> AttachmentType.builder(DroneRoster::new).build());
     public static final DeferredHolder<EntityType<?>, EntityType<DroneEntity>> DRONE =
             ENTITIES.registerEntityType("drone", DroneEntity::new, MobCategory.MISC,
                     builder -> builder.sized(1.0F, 1.0F).eyeHeight(0.5F).noSummon());
 
     public Blockdrones(IEventBus modBus) {
         ENTITIES.register(modBus);
+        ITEMS.register(modBus);
+        MENUS.register(modBus);
+        ATTACHMENTS.register(modBus);
         modBus.addListener(Blockdrones::registerAttributes);
-        NeoForge.EVENT_BUS.addListener(DroneCommand::register);
+        modBus.addListener(Blockdrones::creativeItems);
+        modBus.addListener(DroneRoster::register);
         LogUtils.getLogger().info("Blockdrones initialized");
+    }
+
+    private static void creativeItems(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(PLACER.get());
+        }
     }
 
     private static void registerAttributes(EntityAttributeCreationEvent event) {

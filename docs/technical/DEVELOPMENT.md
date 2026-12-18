@@ -1,6 +1,6 @@
 # Blockdrones development
 
-The owner approved this single-loader baseline on 2026-12-18 for BLOCK-000. Keep gameplay work on separate tickets. The first playable milestone is [Personal Guardian](../planning/PERSONAL_GUARDIAN.md). See [BLOCK-001](../planning/BLOCK-001.md) for drone spawn instructions and entity verification.
+The owner approved this single-loader baseline on 2026-12-18 for BLOCK-000. Keep gameplay work on separate tickets. The first playable milestone is [Personal Guardian](../planning/PERSONAL_GUARDIAN.md). See [BLOCK-003](../planning/BLOCK-003.md) for Creative placement and the two menus, and [BLOCK-002](../planning/BLOCK-002.md) for powered flight, fuel and multiplayer verification.
 
 ## Pinned baseline
 

@@ -7,11 +7,12 @@ Do not confuse a reversible test default with permanent balance. Ask the owner o
 - The owner authorized the initial local checkpoint for BLOCK-000 and BLOCK-001. Future commit and remote policy remains open.
 
 ## Personal Guardian — resolve when relevant
-- Exact collision reference point, flight acceleration, fuel conversion/capacity, safe landing versus immediate shutdown, wake/owner logout/death/portal behavior.
+- [BLOCK-002](BLOCK-002.md) uses immediate falling, manual restart and furnace ticks for testing. Revisit acceleration, burn rates, safe landing, automatic wake and owner logout/death/portal behavior after playtesting.
 - Playtest health, movement, 32-block perception starting range, 18/36-slot inventories, armor scaling, laser accuracy/damage/range/cooldown and equipment durability. Use current spec defaults, not a fresh design exercise.
 - Exact water contacts, rain/waterlogging, biological status-effect matrix, sponge mechanics, explosion strength and resource drops/chain reactions.
 - Threat proximity and neutral/aggravated mob rules, engagement limit, survival policies/defaults, group perception/assignment sharing, friendly blast mitigation.
-- UI authorization details, placement/use of additional inventory items, weapon break fallback and diagnostic policies.
+- [BLOCK-003](BLOCK-003.md) limits both menus to owners and inventory transfers to the nearby drone menu. Future decisions include reporting unloaded drones, remote power delivery when unloaded, map discovery rules, and which status fields to add as capabilities arrive.
+- Placement/use of additional inventory items, weapon break fallback and diagnostic policies.
 
 ## Future systems — not bootstrap blockers
 - Manufacturing/armor/laser crafting recipes, maintenance and repairs.
