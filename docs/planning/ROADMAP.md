@@ -1,0 +1,29 @@
+# Development roadmap
+
+Design broadly, specify locally, implement incrementally, validate continuously. The owner wants a low-interruption second-monitor workflow; agents should handle ordinary technical overhead independently.
+
+## Current milestone: Personal Guardian
+
+BLOCK-000 established the development environment. [BLOCK-001](BLOCK-001.md) adds the unpowered universal entity. Further gameplay requires a separate approved ticket.
+
+1. Research and recommend a technology stack; obtain owner approval.
+2. Bootstrap from an official template or development kit, verify reproducible build and mod loading, and establish tests and development run commands. Preserve documentation and existing Git history. Do not implement gameplay during bootstrap.
+3. Execute [Personal Guardian](PERSONAL_GUARDIAN.md) in small reviewable stages: shared entity mechanics, inventory and equipment, GUI, IDLE and DEFEND_PLAYER, navigation and combat refinements, coordinated multi-defender behavior, then item-enabled tactics and validation.
+
+No exhaustive catalog completion is necessary. Derive only the actions required for each approved directive, and keep shared mechanics consistent. Numerical tuning is for playtesting.
+
+## Future candidate slices (not a fixed order)
+
+| Slice | Demonstration |
+|---|---|
+| Resource loop | Mine, harvest, collect and store real resources; targeted legacy mining review only with approval. |
+| Construction | Place blocks, build schematics physically and coordinate workers. |
+| Manufacturing | Craft/equip drones, inherit ownership and sustain fuel/equipment. |
+| Cooperative operations | Delegated directives, facility assignments and commander coordination. |
+| Economy | Distributed facilities, physical production, storage and logistics. |
+| Military | Drone-vs-drone combat, formations, facility defense and capture. |
+| Territory | Beacons, map, facility upgrades and contested regions. |
+| Autonomous factions | Worldgen options, economic planning and competition. |
+| Scale/research | Progressive profiling, large persistent populations, optional learned strategic policies and spectator experiments. |
+
+Future slice ordering depends on playtesting and owner decisions. Persistence, multiplayer correctness, diagnostic visibility, resource accounting, bounded computational work and real verification are cross-cutting from the beginning. Keep every completed slice testable in isolation.

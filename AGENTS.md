@@ -1,0 +1,44 @@
+# Agent instructions
+
+## Project identity and authority
+This is a new standalone Minecraft Java Edition mod about intelligent, resource-constrained drone civilizations. The project is named Blockdrones. Use mod ID `blockdrones` and root package `com.blockdrones`. The owner approved Minecraft 26.3, NeoForge 26.3.0.119 and Java 25. See [development setup](docs/technical/DEVELOPMENT.md) for the build and test commands. The original Blockdrones is a separate legacy prototype, not the baseline for this repository.
+
+The project owner sets gameplay, scope and consequential architectural decisions. Work autonomously on routine engineering, research, implementation, builds, debugging, testing and documentation. Optimize for a low-interruption workflow: the owner may be focusing on other activities while an agent performs an approved task.
+
+## Sources of truth
+- For a new session, read [the current handoff](docs/planning/HANDOFF.md) after README.md. Confirm the current ticket and working tree before editing. A proposed next ticket still needs the owner's approval.
+- Start with `README.md` for the document hierarchy. Read the applicable approved requirements before proposing or implementing a feature. The first playable milestone is Personal Guardian: `docs/planning/PERSONAL_GUARDIAN.md`, `docs/design/DRONE_ENTITY.md`, `docs/design/DRONE_GUI.md` and `docs/catalogs/DEFEND_PLAYER.md`.
+- The approved domain model and glossary govern shared concepts; `docs/catalogs/DIRECTIVES.md` is a living top-down catalog. The guardian specifications supersede earlier preliminary mechanics and MINE-first planning. Do not implement future directives until authorized.
+- Consult `docs/catalogs/INDEX.md` for prospective capabilities, `docs/technical/EXPECTATIONS.md` for engineering constraints, and `docs/planning/ROADMAP.md` for sequencing.
+- Consult `docs/planning/OPEN_QUESTIONS.md` before resolving unspecified requirements.
+- Treat owner requirements as authoritative. A candidate, aspiration, or open question is not permission to implement it. If requirements conflict, report the conflict rather than silently resolving it.
+- Update affected docs when an approved decision changes; keep decisions and rationale durable in the repository.
+
+## Development rules
+- Inspect real source, build files and installed dependencies before changing code. Verify APIs against the exact selected Minecraft/mod-loader versions using authoritative docs and local sources.
+- Bootstrap from a supported official template or development kit. Do not invent dependency coordinates, mappings or APIs. Select the technology stack with owner approval.
+- Keep changes focused, composable and incrementally testable. Prefer reuse of shared capabilities over duplicate directive logic. Avoid speculative abstractions and implementing unrequested catalog entries.
+- Treat the server as authoritative for simulation and multiplayer state. Validate permissions, resource consumption, world interactions and persistence. Keep client rendering/UI responsibilities separate.
+- Never grant drones hidden world knowledge merely because Minecraft APIs expose block/entity data. Respect line of sight and resource constraints.
+- Bound expensive searches, navigation, planning, networking and chunk activity. Establish benchmarks early; use measurements rather than claiming scalability.
+- Do not perform unsafe concurrent access to Minecraft world state.
+- Prefer vanilla resources and mechanics wherever appropriate; custom items are acceptable when they represent new functionality.
+- Do not access or alter the legacy Blockdrones repository unless specifically authorized. When consulted, treat it as read-only and assess code individually; see `docs/technical/LEGACY_REFERENCE.md`.
+
+## Task lifecycle
+1. Read relevant requirements and inspect the repository.
+2. Form a bounded plan. Request approval for consequential architecture or gameplay decisions, dependency/framework changes, destructive operations or scope expansion. Make routine reversible decisions independently.
+3. Implement the approved task and appropriate automated tests or reproducible test scenarios.
+4. Run relevant builds/tests; investigate failures and iterate within scope. Do not delete or weaken tests to hide failures.
+5. Review the diff for regressions, resource conservation, performance and multiplayer correctness where applicable.
+6. Update documentation and report changes, decisions, commands actually run, results, unresolved issues and any necessary manual playtest. Do not claim unperformed validation.
+
+## Operational guardrails
+Stay within the authorized workspace and tool permissions. Do not install system-wide software, access secrets, push remotely, or perform destructive operations without approval. Do not expose private data or use external runtime AI services without explicit approval. Preserve a recoverable Git history; follow the owner's commit policy. If a required network, tool or permission is unavailable, report the blocker rather than fabricating evidence.
+
+## Session continuity
+Keep standing engineering guidance here. At ticket boundaries or before changing chats, refresh [the handoff](docs/planning/HANDOFF.md) with the current scope, tested behavior, unresolved issues, and next decision. Keep it short and link to detailed specifications. Record owner playtest feedback in the applicable ticket or design document and distinguish confirmed behavior from brainstorming.
+
+Suggest a fresh chat when a long thread reaches a natural stopping point. Give the owner a short starting prompt and surface the next approval needed. Future sessions should be able to resume from the workspace without relying on chat history.
+
+Preserve the existing Git workspace and documentation. Do not initialize a nested repository. Keep local IntelliJ metadata out of commits and preserve the working Gradle module links and Java 25 SDK configuration. The Client run configuration uses `Blockdrones.main`.

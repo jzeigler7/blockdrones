@@ -1,0 +1,148 @@
+package com.blockdrones;
+
+import java.util.UUID;
+import java.util.function.Consumer;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.registries.RegisterEvent;
+
+@EventBusSubscriber(modid = Blockdrones.MOD_ID)
+public final class DroneGameTests {
+    private static final BlockPos CENTER = new BlockPos(2, 1, 2);
+
+    @SubscribeEvent
+    static void registerTests(RegisterEvent event) {
+        register(event, "drone_spawn", DroneGameTests::spawn);
+        register(event, "drone_persistence", DroneGameTests::persistence);
+        register(event, "drone_collision", DroneGameTests::collision);
+        register(event, "drone_fall", DroneGameTests::fall);
+        register(event, "drone_water", DroneGameTests::water);
+    }
+
+    private static void register(RegisterEvent event, String path, Consumer<GameTestHelper> test) {
+        event.register(Registries.TEST_FUNCTION, Identifier.fromNamespaceAndPath(Blockdrones.MOD_ID, path), () -> test);
+    }
+
+    private static void spawn(GameTestHelper test) {
+        var server = test.getLevel().getServer();
+        var player = test.makeMockServerPlayer(GameType.CREATIVE);
+        test.setBlock(CENTER.below(), Blocks.STONE);
+        player.snapTo(test.absolutePos(CENTER.north(2)), 0, 39);
+        var source = server.createCommandSourceStack().withEntity(player).withSuppressedOutput();
+        var commands = server.getCommands();
+        commands.performPrefixedCommand(source.withPermission(PermissionSet.NO_PERMISSIONS), "blockdrones spawn");
+        test.assertTrue(test.getEntities(Blockdrones.DRONE.get()).isEmpty(), "Unprivileged spawn succeeded");
+        commands.performPrefixedCommand(source.withPermission(PermissionSet.ALL_PERMISSIONS), "blockdrones spawn");
+        var drones = test.getEntities(Blockdrones.DRONE.get());
+        test.assertValueEqual(drones.size(), 1, "command spawn count");
+        test.assertTrue(drones.getFirst().isOwnedBy(player.getUUID()), "Wrong owner");
+        commands.performPrefixedCommand(source.withPermission(PermissionSet.ALL_PERMISSIONS), "blockdrones spawn");
+        test.assertValueEqual(test.getEntities(Blockdrones.DRONE.get()).size(), 1, "overlapping spawn count");
+
+        test.setBlock(CENTER.east().below(), Blocks.STONE);
+        player.snapTo(test.absolutePos(CENTER.east().north(2)), 0, 39);
+        var first = drones.getFirst();
+        var original = first.position();
+        first.setPos(original.add(0.125, 0, 0));
+        commands.performPrefixedCommand(source.withPermission(PermissionSet.ALL_PERMISSIONS), "blockdrones spawn");
+        test.assertValueEqual(test.getEntities(Blockdrones.DRONE.get()).size(), 1, "partial overlap spawn count");
+        first.setPos(original);
+        commands.performPrefixedCommand(source.withPermission(PermissionSet.ALL_PERMISSIONS), "blockdrones spawn");
+        var pair = test.getEntities(Blockdrones.DRONE.get());
+        test.assertValueEqual(pair.size(), 2, "side-by-side spawn count");
+        test.assertTrue(pair.stream().anyMatch(d -> d.blockPosition().equals(test.absolutePos(CENTER.east()))),
+                "Second drone must occupy the adjacent block");
+        test.assertTrue(!pair.getFirst().getBoundingBox().intersects(pair.getLast().getBoundingBox()),
+                "Adjacent drones overlap");
+        test.succeed();
+    }
+
+    private static void persistence(GameTestHelper test) {
+        var level = test.getLevel();
+        UUID owner = UUID.randomUUID();
+        var drone = new DroneEntity(Blockdrones.DRONE.get(), level);
+        drone.initializeOwner(owner);
+        drone.snapTo(test.absolutePos(CENTER), 0, 0);
+        test.assertTrue(level.addFreshEntity(drone), "Could not insert drone");
+        long number = drone.getDroneNumber();
+        test.assertTrue(number > 0, "Missing display ID");
+        test.assertValueEqual(drone.getHealth(), 10F, "initial health");
+        test.hurt(drone, drone.damageSources().generic(), 3F);
+        test.assertValueEqual(drone.getHealth(), 7F, "unarmored damage");
+        var problems = new ProblemReporter.Collector();
+        var output = TagValueOutput.createWithContext(problems, level.registryAccess());
+        test.assertTrue(drone.save(output), "Drone refused to save");
+        drone.discard();
+        var input = TagValueInput.create(problems, level.registryAccess(), output.buildResult());
+        var restored = Blockdrones.DRONE.get().create(level, EntitySpawnReason.LOAD);
+        restored.load(input);
+        test.assertTrue(problems.isEmpty(), problems.getReport());
+        test.assertTrue(level.addFreshEntity(restored), "Could not reload drone");
+        test.assertValueEqual(restored.getUUID(), drone.getUUID(), "internal ID");
+        test.assertValueEqual(restored.getDroneNumber(), number, "display ID");
+        test.assertTrue(restored.isOwnedBy(owner) && !restored.isOwnedBy(UUID.randomUUID()), "Owner mismatch");
+        test.assertValueEqual(restored.getHealth(), 7F, "saved health");
+        var copiedTag = output.buildResult().copy();
+        copiedTag.remove("UUID");
+        var copy = Blockdrones.DRONE.get().create(level, EntitySpawnReason.STRUCTURE);
+        copy.load(TagValueInput.create(problems, level.registryAccess(), copiedTag));
+        copy.snapTo(test.absolutePos(CENTER.east()), 0, 0);
+        test.assertTrue(level.addFreshEntity(copy), "Could not add structure copy");
+        test.assertTrue(copy.getDroneNumber() > number, "Structure copy reused display ID");
+        test.assertTrue(problems.isEmpty(), problems.getReport());
+        restored.checkDespawn();
+        test.assertTrue(restored.isAlive(), "Despawned without a nearby player");
+        test.assertTrue(!restored.addEffect(new MobEffectInstance(MobEffects.POISON, 100)), "Poison applied");
+        test.assertTrue(!restored.addEffect(new MobEffectInstance(MobEffects.HUNGER, 100)), "Hunger applied");
+        test.hurt(restored, restored.damageSources().generic(), 20F);
+        test.assertTrue(!restored.isAlive(), "Lethal damage failed");
+        test.succeed();
+    }
+
+    private static void collision(GameTestHelper test) {
+        var drone = test.spawn(Blockdrones.DRONE.get(), CENTER);
+        var box = drone.getBoundingBox();
+        test.assertValueEqual(box.getXsize(), 1.0, "width");
+        test.assertValueEqual(box.getYsize(), 1.0, "height");
+        test.assertValueEqual(box.getZsize(), 1.0, "depth");
+        test.setBlock(CENTER.east(), Blocks.STONE);
+        drone.move(MoverType.SELF, new Vec3(1, 0, 0));
+        test.assertValueEqual(drone.getBoundingBox(), box, "wall collision");
+        test.assertTrue(!test.getLevel().noCollision(box), "Drone did not block the occupied space");
+        drone.knockback(0.4, 1, 0, drone.damageSources().generic(), 1F, false);
+        test.assertTrue(drone.getDeltaMovement().x < 0, "Solid collision should still allow knockback");
+        test.succeed();
+    }
+
+    private static void fall(GameTestHelper test) {
+        test.setBlock(CENTER.below(), Blocks.STONE);
+        var drone = test.spawn(Blockdrones.DRONE.get(), CENTER.above(5));
+        test.succeedWhen(() -> {
+            test.assertTrue(drone.onGround(), "Unpowered drone did not land");
+            test.assertValueEqual(drone.blockPosition(), test.absolutePos(CENTER), "landing position");
+            test.assertTrue(drone.isAlive() && drone.getHealth() < 10F, "Expected nonlethal fall damage");
+        });
+    }
+
+    private static void water(GameTestHelper test) {
+        test.setBlock(CENTER, Blocks.WATER);
+        var drone = test.spawn(Blockdrones.DRONE.get(), CENTER);
+        test.succeedWhen(() -> test.assertTrue(drone.isDeadOrDying(), "Water contact was not lethal"));
+    }
+}

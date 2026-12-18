@@ -1,0 +1,117 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.150'
+    id 'idea'
+}
+
+version = mod_version
+group = mod_group_id
+base.archivesName = mod_id
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+repositories {
+    mavenCentral()
+}
+
+// Load tests in development runs without packaging them in the mod JAR.
+sourceSets {
+    gameTest {
+        compileClasspath += sourceSets.main.output
+    }
+}
+
+def runRoot = layout.projectDirectory.dir('runs')
+
+neoForge {
+    version = project.neo_version
+    addModdingDependenciesTo sourceSets.test
+    addModdingDependenciesTo sourceSets.gameTest
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            programArguments.addAll '--tests', "${project.mod_id}:*", '--report', 'results.xml'
+        }
+        configureEach {
+            gameDirectory = runRoot.dir(name)
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.gameTest
+        }
+    }
+}
+
+// IntelliJ launches DevLaunch directly. Recreate the argument files removed by clean.
+neoForge.runs.client.taskBefore(tasks.named('prepareClientRun'))
+neoForge.runs.client.taskBefore(tasks.named('gameTestClasses'))
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:6.1.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+tasks.named('check') {
+    dependsOn 'gameTestClasses'
+}
+
+// Development servers run offline. Set a local default before Gradle or IDEA starts one.
+def prepareLocalServer = tasks.register('prepareLocalServer') {
+    def settings = runRoot.file('server/server.properties').asFile
+    doLast {
+        if (!settings.exists()) {
+            settings.parentFile.mkdirs()
+            settings.setText('server-ip=127.0.0.1\n', 'UTF-8')
+        }
+    }
+}
+tasks.matching { it.name == 'prepareServerRun' }.configureEach {
+    dependsOn prepareLocalServer
+}
+
+tasks.withType(JavaExec).configureEach {
+    if (name == 'runServer') {
+        doFirst { standardInput = System.in }
+    }
+}
+
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    def properties = [
+        minecraft_version: minecraft_version,
+        neo_version: neo_version,
+        mod_id: mod_id,
+        mod_name: mod_name,
+        mod_license: mod_license,
+        mod_version: mod_version
+    ]
+    inputs.properties properties
+    expand properties
+    from 'src/main/templates'
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+idea.module {
+    downloadSources = true
+    downloadJavadoc = true
+}

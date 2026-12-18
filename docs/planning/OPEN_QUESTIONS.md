@@ -1,0 +1,24 @@
+# Open design decisions
+
+Do not confuse a reversible test default with permanent balance. Ask the owner only for significant decisions that block the approved work.
+
+## Bootstrap
+- The owner approved the [technology stack and development workflow](../technical/DEVELOPMENT.md) on 2026-12-18.
+- The owner authorized the initial local checkpoint for BLOCK-000 and BLOCK-001. Future commit and remote policy remains open.
+
+## Personal Guardian — resolve when relevant
+- Exact collision reference point, flight acceleration, fuel conversion/capacity, safe landing versus immediate shutdown, wake/owner logout/death/portal behavior.
+- Playtest health, movement, 32-block perception starting range, 18/36-slot inventories, armor scaling, laser accuracy/damage/range/cooldown and equipment durability. Use current spec defaults, not a fresh design exercise.
+- Exact water contacts, rain/waterlogging, biological status-effect matrix, sponge mechanics, explosion strength and resource drops/chain reactions.
+- Threat proximity and neutral/aggravated mob rules, engagement limit, survival policies/defaults, group perception/assignment sharing, friendly blast mitigation.
+- UI authorization details, placement/use of additional inventory items, weapon break fallback and diagnostic policies.
+
+## Future systems — not bootstrap blockers
+- Manufacturing/armor/laser crafting recipes, maintenance and repairs.
+- Representation and failure rules of additional directives; command permissions, succession, subordinate telemetry, ownership on player death.
+- Facility blueprint formats, capture and repair details, upgrade costs, economic forecasts, reservations and authorized transfer protocols.
+- Population and autonomous faction starting conditions; influence overlap; Nether traversal.
+- Scale benchmarks/hardware/density, managed chunk loading, persistence migration, owner-offline rules.
+- Machine learning algorithms and training environment. Diplomacy, historical chronicles, other-mod compatibility, extensive configuration and dimensional conquest are low priority.
+
+Settled: project name Blockdrones; first playable milestone Personal Guardian (DEFEND_PLAYER); one faction per player, no collaborative governance or rebellion; one universal drone type, flexible hierarchy and no formal occupation/colony requirement. Consult the domain model and guardian specs rather than reopening these decisions.

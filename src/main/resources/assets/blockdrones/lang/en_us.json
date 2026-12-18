@@ -1,0 +1,8 @@
+{
+  "entity.blockdrones.drone": "Drone",
+  "entity.blockdrones.drone.numbered": "Drone BD-%s",
+  "commands.blockdrones.aim": "Look at a block face within reach.",
+  "commands.blockdrones.invalid": "Cannot spawn a drone here.",
+  "commands.blockdrones.blocked": "The drone needs one clear block beside the selected face.",
+  "commands.blockdrones.spawned": "Spawned %s, owned by you."
+}
