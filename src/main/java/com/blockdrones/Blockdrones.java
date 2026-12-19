@@ -1,11 +1,15 @@
 package com.blockdrones;
 
+import java.util.List;
+
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.equipment.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorMaterials;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -27,6 +31,14 @@ public final class Blockdrones {
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MOD_ID);
     static final DeferredItem<DronePlacer> PLACER = ITEMS.registerItem("drone_placer", DronePlacer::new);
+    static final List<DeferredItem<DroneArmor>> ARMOR = List.of(
+            armor("leather", ArmorMaterials.LEATHER, 20),
+            armor("chainmail", ArmorMaterials.CHAINMAIL, 35),
+            armor("copper", ArmorMaterials.COPPER, 45),
+            armor("iron", ArmorMaterials.IRON, 60),
+            armor("gold", ArmorMaterials.GOLD, 65),
+            armor("diamond", ArmorMaterials.DIAMOND, 80),
+            armor("netherite", ArmorMaterials.NETHERITE, 90));
     public static final DeferredHolder<MenuType<?>, MenuType<DroneMenu>> MENU = MENUS.register("drone",
             () -> IMenuTypeExtension.create((id, inventory, data) -> new DroneMenu(id, inventory, null)));
     static final DeferredHolder<AttachmentType<?>, AttachmentType<DroneRoster>> ROSTER =
@@ -48,9 +60,15 @@ public final class Blockdrones {
         LogUtils.getLogger().info("Blockdrones initialized");
     }
 
+    private static DeferredItem<DroneArmor> armor(String tier, ArmorMaterial material, int protection) {
+        return ITEMS.registerItem(tier + "_drone_armor", properties -> new DroneArmor(properties, material, protection));
+    }
+
     private static void creativeItems(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(PLACER.get());
+        } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
+            ARMOR.forEach(item -> event.accept(item.get()));
         }
     }
 

@@ -40,7 +40,7 @@ final class DronePowerTests {
         test.assertTrue(menu.needsFuel() && !drone.power().enabled(), "Started empty");
 
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COAL, 2));
-        int hotbar = DronePower.SLOTS + 27;
+        int hotbar = DroneMenu.PLAYER_START + 27;
         test.setBlock(CENTER.north().above(), Blocks.STONE);
         test.assertTrue(!menu.stillValid(player), "Opened through wall");
         menu.quickMoveStack(player, hotbar);

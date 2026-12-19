@@ -4,7 +4,7 @@ Do not confuse a reversible test default with permanent balance. Ask the owner o
 
 ## Bootstrap
 - The owner approved the [technology stack and development workflow](../technical/DEVELOPMENT.md) on 2026-12-18.
-- The owner authorized publishing the pending BLOCK-002 and BLOCK-003 work. Future commit and remote policy remains open.
+- The owner authorized publishing through BLOCK-004. Future commit and remote policy remains open.
 
 ## Personal Guardian — resolve when relevant
 - [BLOCK-002](BLOCK-002.md) uses immediate falling, manual restart and furnace ticks for testing. Revisit acceleration, burn rates, safe landing, automatic wake and owner logout/death/portal behavior after playtesting.
@@ -15,7 +15,7 @@ Do not confuse a reversible test default with permanent balance. Ask the owner o
 - Placement/use of additional inventory items, weapon break fallback and diagnostic policies.
 
 ## Future systems — not bootstrap blockers
-- Manufacturing/armor/laser crafting recipes, maintenance and repairs.
+- Manufacturing/armor/laser crafting recipes, maintenance and repairs. [BLOCK-005](BLOCK-005.md) uses vanilla chestplate durability and provisional wear, with no repair or enchantment system.
 - Representation and failure rules of additional directives; command permissions, succession, subordinate telemetry, ownership on player death.
 - Facility blueprint formats, capture and repair details, upgrade costs, economic forecasts, reservations and authorized transfer protocols.
 - Population and autonomous faction starting conditions; influence overlap; Nether traversal.

@@ -51,6 +51,7 @@ final class DroneBlasts {
 
         // Only expose the remaining items to the world after this blast has finished.
         var offset = center.subtract(drone.position());
+        drone.spawnAtLocation(level, drone.armor().removeItemNoUpdate(0), offset);
         for (var stack = power.takeStack(); !stack.isEmpty(); stack = power.takeStack()) {
             drone.spawnAtLocation(level, stack, offset);
         }

@@ -12,7 +12,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -23,6 +25,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
@@ -39,6 +42,7 @@ public final class DroneEntity extends LivingEntity {
             SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.LONG);
     private @Nullable UUID ownerId;
     private final DronePower power = new DronePower();
+    private final SimpleContainer armor = new SimpleContainer(1);
     private @Nullable Vec3 pendingBlast;
     private @Nullable Direction flight;
     private double distanceLeft;
@@ -126,6 +130,16 @@ public final class DroneEntity extends LivingEntity {
 
     DronePower power() {
         return power;
+    }
+
+    SimpleContainer armor() {
+        return armor;
+    }
+
+    @Override
+    protected float getDamageAfterArmorAbsorb(DamageSource source, float damage) {
+        float amount = super.getDamageAfterArmorAbsorb(source, damage);
+        return level() instanceof ServerLevel server ? DroneArmor.absorb(this, server, source, amount) : amount;
     }
 
     boolean canManage(Player player) {
@@ -282,6 +296,9 @@ public final class DroneEntity extends LivingEntity {
         super.addAdditionalSaveData(output);
         output.putLong("DroneNumber", getDroneNumber());
         power.save(output);
+        if (!armor.isEmpty()) {
+            output.store("DroneArmor", ItemStack.CODEC, armor.getItem(0));
+        }
         if (pendingBlast != null) {
             output.store("PendingBlast", Vec3.CODEC, pendingBlast);
         }
@@ -299,6 +316,11 @@ public final class DroneEntity extends LivingEntity {
         entityData.set(NUMBER, Math.max(0L, savedNumber));
         ownerId = input.read("DroneOwner", UUIDUtil.CODEC).orElse(null);
         power.load(input, original);
+        armor.clearContent();
+        if (original) {
+            input.read("DroneArmor", ItemStack.CODEC).filter(DroneArmor::fits)
+                    .ifPresent(stack -> armor.setItem(0, stack));
+        }
         pendingBlast = original && isDeadOrDying() ? input.read("PendingBlast", Vec3.CODEC).orElse(null) : null;
         flight = null;
     }

@@ -56,7 +56,7 @@ Seven custom armor items are included in the initial content scope: Leather Dron
 | Diamond | 80% |
 | Netherite | 90% |
 
-Armor scaling is steep by design. These percentages are not a finalized Minecraft damage formula. Armor should protect against ordinary damage, explosions, fire and falls; water lethality is an exception. Equipment durability is real; repair, enchantment rules and exact wear calculations remain to be defined. Use a common damage/equipment system for all directives.
+[BLOCK-005](../planning/BLOCK-005.md) uses these reductions for ordinary hits, explosions, fire and falls. Water remains lethal. Durability matches the corresponding vanilla chestplate. Protected hits wear the piece by at least one point. Protection and wear remain playtest values. Repair and enchantment rules remain open.
 
 Initial weapon: one equipped orange combat laser, a reusable item/tool, with direct plus explosive damage, modest terrain damage, instantaneous firing, skeleton-like imperfect accuracy and real potential for friendly damage. A well-aimed ordinary shot should normally defeat a standard unarmored zombie or skeleton in one hit; avoid making this a guaranteed kill for armored or modified mobs. Final damage split, range, cooldown, explosion radius, accuracy spread and durability are playtest variables. Avoid double-counting damage accidentally when combining direct and blast effects. Laser firing wears durability but does not add fuel cost. Recipes and weapon tiers deferred.
 

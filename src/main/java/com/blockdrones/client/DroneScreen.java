@@ -41,6 +41,10 @@ final class DroneScreen extends AbstractContainerScreen<DroneMenu> {
         g.blit(RenderPipelines.GUI_TEXTURED, CHEST, leftPos, topPos + 53, 0, 126, 176, 97, 256, 256);
         g.fill(leftPos + 176, topPos, leftPos + imageWidth, topPos + imageHeight, 0xff16222e);
         g.fill(leftPos + 176, topPos, leftPos + imageWidth, topPos + 2, 0xff52dbe9);
+        int x = leftPos + DroneMenu.ARMOR_X;
+        int y = topPos + DroneMenu.ARMOR_Y;
+        g.fill(x - 1, y - 1, x + 17, y + 17, 0xff7292a8);
+        g.fill(x, y, x + 16, y + 16, 0xff354b60);
     }
 
     @Override
@@ -53,12 +57,20 @@ final class DroneScreen extends AbstractContainerScreen<DroneMenu> {
         int x = 186;
         g.text(font, Component.translatable(menu.powered() ? "blockdrones.on" : "blockdrones.off"),
                 x, 11, menu.powered() ? 0xff70ebcd : 0xffd2dce3, false);
-        g.text(font, Component.translatable("blockdrones.health"), x, 31, 0xffa8bfce, false);
-        g.text(font, menu.health() + " / " + menu.maxHealth() + " HP", x, 43, 0xffffffff, false);
-        g.fill(x, 56, x + 92, 59, 0xff374a58);
-        g.fill(x, 56, x + 92 * menu.health() / Math.max(1, menu.maxHealth()), 59, 0xff70ebcd);
-        g.text(font, Component.translatable("blockdrones.fuel"), x, 69, 0xffa8bfce, false);
-        g.text(font, DroneScreens.duration(menu.seconds()), x, 81, 0xffffffff, false);
+        g.text(font, Component.translatable("blockdrones.health"), x, 26, 0xffa8bfce, false);
+        g.text(font, menu.health() + " / " + menu.maxHealth() + " HP", x, 37, 0xffffffff, false);
+        g.fill(x, 48, x + 92, 51, 0xff374a58);
+        g.fill(x, 48, x + Math.round(92 * menu.health() / Math.max(1, menu.maxHealth())), 51, 0xff70ebcd);
+        g.text(font, Component.translatable("blockdrones.fuel"), x, 59, 0xffa8bfce, false);
+        var duration = DroneScreens.duration(menu.seconds());
+        g.text(font, duration, x + 92 - font.width(duration), 59, 0xffffffff, false);
+        var armor = menu.equippedArmor();
+        var label = armor.isEmpty() ? Component.translatable("blockdrones.armor")
+                : Component.translatable("blockdrones.protection", menu.protection());
+        var wear = armor.isEmpty() ? Component.translatable("blockdrones.unequipped")
+                : Component.literal((armor.getMaxDamage() - armor.getDamageValue()) + " / " + armor.getMaxDamage());
+        g.text(font, label, x + 24, 74, 0xffa8bfce, false);
+        g.text(font, wear, x + 24, 85, armor.isEmpty() ? 0xffa8bfce : 0xffffffff, false);
         if (menu.needsFuel()) {
             g.text(font, Component.translatable("blockdrones.need_fuel"), x, 101, 0xffffc370, false);
         } else if (menu.powered()) {

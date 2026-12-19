@@ -7,10 +7,11 @@ Run `.\gradlew.bat runClient` and create a Creative world. No cheats or chat com
 1. Search the Creative inventory for **Drone Placer** and **Coal**. Use the placer on a block face.
 2. Right-click your drone, shift-click coal into its inventory and select **Turn on**. Remove its support block to test hovering.
 3. Press **K** in-game to see your loaded drones and control power remotely. Switching off an airborne drone makes it fall.
+4. Search Creative for **Drone Armor**. Shift-click a piece from your inventory in the nearby drone menu to equip it. Check protection and remaining durability beside the slot. See the [armor playtest](docs/planning/BLOCK-005.md).
 
 **Destroyed drones explode and can damage terrain.** Lethal falls and water count. An empty drone deals half an ordinary creeper's blast damage. TNT and gunpowder increase it. Keep tests away from builds. See [BLOCK-004](docs/planning/BLOCK-004.md) for the drop rules and a Creative playtest.
 
-Power enables hover. Autonomous movement, equipment and combat are future work.
+Power enables hover. Autonomous movement, weapons and combat are future work.
 
 ## Development
 

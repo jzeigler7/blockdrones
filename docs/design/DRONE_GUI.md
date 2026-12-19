@@ -22,6 +22,8 @@ The owner approved [BLOCK-003](../planning/BLOCK-003.md) to start with loaded ow
 
 ## Individual drone menu
 
+[BLOCK-005](../planning/BLOCK-005.md) adds one armor slot in the status panel, distinct from the 18 cargo slots. Show protection, remaining and maximum durability, and fractional health. Shift-clicking armor from the player fills an empty equipment slot first. Extra pieces go to cargo. Shift-clicking equipped armor returns it to the player.
+
 Right-click an owned drone to access its inventory, status and power. This is the only player interface for depositing and withdrawing items. Both menus can switch power. Display stable drone ID, owner, faction color/name where available, active directive and power state. Default to owner-only access. Do not expose enemy hidden data.
 
 ## Tabs / sections
