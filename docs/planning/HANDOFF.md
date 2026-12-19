@@ -18,6 +18,6 @@ Updated 2026-12-19 after [BLOCK-005](BLOCK-005.md). Read [AGENTS.md](../../AGENT
 
 - Gather [blast](BLOCK-004.md#command-free-playtest) and [armor](BLOCK-005.md#command-free-playtest) feedback. The orange combat laser and its equipment slot are a possible next ticket, pending owner approval. Future rain, aquatic discharge, insulation and overdrive work requires separate scope.
 - The panel currently lists loaded owned drones only. Other views, unloaded drone reporting, weapon equipment and directives are future work.
-- [Visual feedback ideas](../design/DRONE_ENTITY.md#visual-feedback-candidates-from-the-block-001-playtest) are candidates. Keep the current appearance until a design is selected.
+- The owner selected the future [four-LED/faction-colored chassis and armor visual direction](../design/2026-12-18_DESIGN_DECISIONS.md#8-drone-visual-language) and [risky, permanent fuel-independent lightning overdrive](../design/2026-12-18_DESIGN_DECISIONS.md#5-lightning-induced-overdrive) on 2026-12-19. Keep current implementation and appearance until the corresponding tickets are approved; acquisition probabilities and visual thresholds remain provisional.
 
 Run `.\gradlew.bat build runGameTestServer` with JDK 25. Check the JUnit report and `runs/gameTestServer/results.xml`. The dedicated tests do not validate rendering. Keep the legacy repository untouched unless specifically authorized.
