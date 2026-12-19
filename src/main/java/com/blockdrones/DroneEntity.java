@@ -23,6 +23,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -38,6 +39,7 @@ public final class DroneEntity extends LivingEntity {
             SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.LONG);
     private @Nullable UUID ownerId;
     private final DronePower power = new DronePower();
+    private @Nullable Vec3 pendingBlast;
     private @Nullable Direction flight;
     private double distanceLeft;
     private boolean fast;
@@ -241,17 +243,38 @@ public final class DroneEntity extends LivingEntity {
     }
 
     @Override
-    protected void dropEquipment(ServerLevel level) {
-        super.dropEquipment(level);
-        if (ownerId != null) {
-            DroneRoster.get(level).remove(ownerId, this);
+    public boolean ignoreExplosion(Explosion explosion) {
+        // Avoid repeated exposure raycasts and knockback on already destroyed drones.
+        return isDeadOrDying() || super.ignoreExplosion(explosion);
+    }
+
+    @Override
+    protected void handleKillingBlow() {
+        super.handleKillingBlow();
+        if (level() instanceof ServerLevel server) {
+            if (ownerId != null) {
+                DroneRoster.get(server).remove(ownerId, this);
+            }
+            flight = null;
+            power.expire();
+            pendingBlast = getBoundingBox().getCenter();
         }
-        shutDown();
-        var stack = power.takeStack();
-        while (!stack.isEmpty()) {
-            spawnAtLocation(level, stack);
-            stack = power.takeStack();
+    }
+
+    @Override
+    public void tick() {
+        // Never explode inside damage handling. Pause the vanilla death timer while
+        // waiting so even a burst lasting longer than 20 ticks keeps its cargo.
+        if (pendingBlast != null && level() instanceof ServerLevel server) {
+            var host = server.getServer();
+            if (!host.getSessionData().getData(Blockdrones.BLASTS).reserve(host.getTickCount())) {
+                return;
+            }
+            Vec3 center = pendingBlast;
+            pendingBlast = null;
+            DroneBlasts.detonate(server, this, center);
         }
+        super.tick();
     }
 
     @Override
@@ -259,6 +282,9 @@ public final class DroneEntity extends LivingEntity {
         super.addAdditionalSaveData(output);
         output.putLong("DroneNumber", getDroneNumber());
         power.save(output);
+        if (pendingBlast != null) {
+            output.store("PendingBlast", Vec3.CODEC, pendingBlast);
+        }
         if (ownerId != null) {
             output.store("DroneOwner", UUIDUtil.CODEC, ownerId);
         }
@@ -273,6 +299,7 @@ public final class DroneEntity extends LivingEntity {
         entityData.set(NUMBER, Math.max(0L, savedNumber));
         ownerId = input.read("DroneOwner", UUIDUtil.CODEC).orElse(null);
         power.load(input, original);
+        pendingBlast = original && isDeadOrDying() ? input.read("PendingBlast", Vec3.CODEC).orElse(null) : null;
         flight = null;
     }
 

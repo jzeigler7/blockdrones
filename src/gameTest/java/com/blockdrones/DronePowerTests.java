@@ -70,8 +70,10 @@ final class DronePowerTests {
         test.assertValueEqual(menu.getSlot(0).getItem().getCount(), 4, "cargo transfer");
         drone.kill(test.getLevel());
         test.assertTrue(!menu.stillValid(player) && !menu.clickMenuButton(player, 1), "Dead drone menu");
-        test.assertItemEntityCountIs(Items.STONE, CENTER, 2, 4);
-        test.succeed();
+        test.assertValueEqual(drone.power().remaining(), 0, "unused fuel expired");
+        test.assertValueEqual(DroneRoster.get(test.getLevel()).page(player, new DroneRoster.Request(0)).total(),
+                0, "Dead drone still listed");
+        test.succeedWhen(() -> test.assertItemEntityCountIs(Items.STONE, CENTER, 2, 4));
     }
 
     static void roster(GameTestHelper test) {
@@ -174,10 +176,11 @@ final class DronePowerTests {
         test.assertValueEqual(restored.position(), before, "stale flight after reload");
         test.assertValueEqual(restored.power().remaining(), 19998, "restored burn time");
         test.hurt(restored, restored.damageSources().generic(), 20F);
-        test.assertItemEntityCountIs(Items.COAL, CENTER, 2, 2);
-        test.assertItemEntityCountIs(Items.BUCKET, CENTER, 2, 1);
-        test.assertItemEntityNotPresent(Items.LAVA_BUCKET);
-        test.succeed();
+        test.succeedWhen(() -> {
+            test.assertItemEntityCountIs(Items.COAL, CENTER, 2, 2);
+            test.assertItemEntityCountIs(Items.BUCKET, CENTER, 2, 1);
+            test.assertItemEntityNotPresent(Items.LAVA_BUCKET);
+        });
     }
 
     static void takeoff(GameTestHelper test) {
@@ -216,7 +219,12 @@ final class DronePowerTests {
         drone.power().inventory().addItem(new ItemStack(Items.COAL));
         drone.power().start(test.getLevel(), drone.blockPosition());
         test.setBlock(CENTER, Blocks.WATER);
-        test.succeedWhen(() -> test.assertTrue(drone.isDeadOrDying(), "Powered drone survived water"));
+        var blasts = DroneBlastTests.watch(drone);
+        test.succeedWhen(() -> {
+            test.assertTrue(drone.isDeadOrDying(), "Powered drone survived water");
+            test.assertValueEqual(blasts.size(), 1, "water death explosion");
+            test.assertBlockPresent(Blocks.WATER, CENTER);
+        });
     }
 
     static void flight(GameTestHelper test) {

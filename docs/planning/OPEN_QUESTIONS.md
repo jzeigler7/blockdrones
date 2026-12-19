@@ -4,12 +4,12 @@ Do not confuse a reversible test default with permanent balance. Ask the owner o
 
 ## Bootstrap
 - The owner approved the [technology stack and development workflow](../technical/DEVELOPMENT.md) on 2026-12-18.
-- The owner authorized the initial local checkpoint for BLOCK-000 and BLOCK-001. Future commit and remote policy remains open.
+- The owner authorized publishing the pending BLOCK-002 and BLOCK-003 work. Future commit and remote policy remains open.
 
 ## Personal Guardian — resolve when relevant
 - [BLOCK-002](BLOCK-002.md) uses immediate falling, manual restart and furnace ticks for testing. Revisit acceleration, burn rates, safe landing, automatic wake and owner logout/death/portal behavior after playtesting.
 - Playtest health, movement, 32-block perception starting range, 18/36-slot inventories, armor scaling, laser accuracy/damage/range/cooldown and equipment durability. Use current spec defaults, not a fresh design exercise.
-- Exact water contacts, rain/waterlogging, biological status-effect matrix, sponge mechanics, explosion strength and resource drops/chain reactions.
+- Exact water contacts, rain exposure geometry, waterlogging, biological status-effect matrix and sponge mechanics. [Direct rain lethality, insulation, aquatic discharge and overdrive](../design/2026-12-18_DESIGN_DECISIONS.md) are approved directions. Decide how discharge and overdrive interact with [ordinary blasts](BLOCK-004.md). Field-test blast strength, drop rules and chain timing.
 - Threat proximity and neutral/aggravated mob rules, engagement limit, survival policies/defaults, group perception/assignment sharing, friendly blast mitigation.
 - [BLOCK-003](BLOCK-003.md) limits both menus to owners and inventory transfers to the nearby drone menu. Future decisions include reporting unloaded drones, remote power delivery when unloaded, map discovery rules, and which status fields to add as capabilities arrive.
 - Placement/use of additional inventory items, weapon break fallback and diagnostic policies.

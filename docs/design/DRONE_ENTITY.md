@@ -5,7 +5,7 @@ Owner review: 2026-12-17. Gameplay decisions below reflect the owner’s latest 
 ## Identity and physical mechanics
 - One universal one-block cube entity (1 × 1 × 1 block); no separate worker or soldier classes. Stable internal identifier plus persistent human-readable drone ID. Owner and faction membership persist; one faction per player. The representation/allocation of IDs is an engineering decision, but display IDs must not change across saves or collide in their defined scope.
 - Drones never naturally despawn; ordinary entity unloading is distinct from deletion. Server is authoritative. Persist equipment, inventories, health, fuel, ownership, current directive, queue and suspended directives as implemented. Support multiplayer and avoid client-only assumptions.
-- Powered drones fly and hover; flight ignores gravity, not collisions. Unpowered drones fall and can sustain fall damage. Water contact is lethal regardless of ordinary armor; avoid water. Sponge protection is a future utility mechanic, not implicit immunity now. Rain/waterlogged blocks and precise water-contact checks remain open.
+- Powered drones fly and hover. Flight obeys collisions. Unpowered drones fall and can sustain fall damage. Water contact is lethal regardless of ordinary armor. [Direct rain lethality and functional sponge insulation](2026-12-18_DESIGN_DECISIONS.md#2-water-rain-and-emergency-survival) are approved future mechanics. Exposure geometry, waterlogged blocks and precise contact rules remain open.
 - Biological effects such as poison and hunger do not affect drones. Define the full status-effect matrix separately; beneficial potions and invisibility are desired. Do not assume all negative effects are biological or all effects are supported.
 
 ## Visual feedback candidates from the BLOCK-001 playtest
@@ -64,7 +64,8 @@ Future/shared equipment may include mining tool, optics, chest expansion, utilit
 
 ## Inventory and environmental consequences
 - Real chest-like inventory, server-validated transfers and equipment access. No item creation or hidden supplies. Armor/weapon state must survive save/load.
-- Death explosions threaten owner and nearby drones; carried explosives affect strength. Implement bounded, testable blast rules before using explosive payload behavior. Drop/consumption semantics, maximum strength and chain reaction limits are open. No arbitrary changes to vanilla inventories.
+- [BLOCK-004](../planning/BLOCK-004.md) implements ordinary death blasts, including on water contact. An empty drone deals half an ordinary creeper's entity damage, rising to full damage with explosives. Consume contributing TNT first, then gunpowder, and drop remaining cargo after the blast. Nearby owners and drones are at risk. Terrain damage follows mob griefing. Flames are cosmetic. The server processes at most two drone blasts per tick.
+- [Aquatic discharge and lightning overdrive](2026-12-18_DESIGN_DECISIONS.md#4-death-in-water-electrical-discharge) remain future work. Decide how the effects combine before implementing either.
 - Expose current state to authorized GUI/debugging; do not invent a reason string unrelated to actual AI decisions.
 
 ## Initial testing

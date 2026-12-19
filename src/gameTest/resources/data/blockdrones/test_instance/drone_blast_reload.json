@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "blockdrones:drone_blast_reload",
+  "structure": "blockdrones:chamber",
+  "max_ticks": 60,
+  "required": true
+}

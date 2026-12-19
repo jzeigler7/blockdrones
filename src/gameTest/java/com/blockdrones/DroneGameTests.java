@@ -46,6 +46,13 @@ public final class DroneGameTests {
         register(event, "drone_exhaustion", DronePowerTests::exhaustion);
         register(event, "drone_takeoff", DronePowerTests::takeoff);
         register(event, "drone_powered_water", DronePowerTests::water);
+        register(event, "drone_blast_cargo", DroneBlastTests::cargo);
+        register(event, "drone_blast_damage", DroneBlastTests::damage);
+        register(event, "drone_blast_protected", DroneBlastTests::protectedTerrain);
+        register(event, "drone_blast_chain", DroneBlastTests::chain);
+        register(event, "drone_blast_reload", DroneBlastTests::reload);
+        register(event, "drone_blast_fall", DroneBlastTests::fall);
+        register(event, "drone_blast_cluster", DroneBlastTests::cluster);
     }
 
     private static void register(RegisterEvent event, String path, Consumer<GameTestHelper> test) {

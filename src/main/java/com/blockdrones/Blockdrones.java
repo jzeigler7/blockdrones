@@ -31,6 +31,8 @@ public final class Blockdrones {
             () -> IMenuTypeExtension.create((id, inventory, data) -> new DroneMenu(id, inventory, null)));
     static final DeferredHolder<AttachmentType<?>, AttachmentType<DroneRoster>> ROSTER =
             ATTACHMENTS.register("roster", () -> AttachmentType.builder(DroneRoster::new).build());
+    static final DeferredHolder<AttachmentType<?>, AttachmentType<DroneBlasts>> BLASTS =
+            ATTACHMENTS.register("blasts", () -> AttachmentType.builder(DroneBlasts::new).build());
     public static final DeferredHolder<EntityType<?>, EntityType<DroneEntity>> DRONE =
             ENTITIES.registerEntityType("drone", DroneEntity::new, MobCategory.MISC,
                     builder -> builder.sized(1.0F, 1.0F).eyeHeight(0.5F).noSummon());

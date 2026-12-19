@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "blockdrones:drone_blast_cluster",
+  "structure": "blockdrones:chamber",
+  "max_ticks": 120,
+  "required": true
+}

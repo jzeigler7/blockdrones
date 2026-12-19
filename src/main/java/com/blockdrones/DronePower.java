@@ -60,6 +60,11 @@ final class DronePower {
         enabled = false;
     }
 
+    void expire() {
+        stop();
+        remaining = 0;
+    }
+
     /** With just one tick left, finish at normal speed before lighting another item. */
     Drive payForTick(ServerLevel level, BlockPos pos, boolean fast) {
         if (!enabled || (remaining == 0 && !start(level, pos))) {
