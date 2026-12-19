@@ -34,7 +34,11 @@ The owner approved [BLOCK-002](../planning/BLOCK-002.md) for the first playtest.
 - Ordinary drones must not receive infinite fuel as production behavior; developer test supplies are fine. The approved future [permanent lightning overdrive](2026-12-18_DESIGN_DECISIONS.md#5-lightning-induced-overdrive) is a deliberate exception: it is self-sustaining, consumes no fuel, and cannot suffer fuel exhaustion. Qualifying strikes risk catastrophic destruction and a large explosion. This exception is future work, not a change to BLOCK-002.
 
 ## Armor and equipment
-Seven custom armor items are included in the initial content scope: Leather Drone Armor, Chainmail Drone Armor, Copper Drone Armor, Iron Drone Armor, Gold Drone Armor, Diamond Drone Armor, Netherite Drone Armor. Crafting recipes deferred. Use a specialized armor slot rather than vanilla humanoid armor slots (proposed GUI layout accepted as prototype).
+**Decision (confirmed 2026-12-19):** Drone armor is a distinct family of Blockdrones items, separate from all ordinary player-wearable armor. Each material tier has its own drone-armor item identity, dedicated inventory icon and equipped shell appearance; never use a vanilla chestplate, helmet, leggings or boots as the drone armor item. Players may carry, craft and transfer drone armor, but cannot wear it in their own equipment slots. Drones equip it in their single specialized drone armor slot; vanilla humanoid armor cannot be inserted as drone armor. Borrowing vanilla armor durability/material values does not imply sharing the item or equipment system.
+
+Seven custom armor items are included in the initial content scope: Leather Drone Armor, Chainmail Drone Armor, Copper Drone Armor, Iron Drone Armor, Gold Drone Armor, Diamond Drone Armor, Netherite Drone Armor. Crafting recipes deferred. The future sponge-based insulated armor form follows the same drone-only item/equipment distinction; its recipe and relationship to other tiers remain open.
+
+Inventory art should depict the standalone, unequipped protective shell or frame sized for the one-block chassis, not a humanoid chestplate, not a complete drone, and not a faction-colored powered device. Exact sprite artwork and resolution remain subject to owner approval. Equipped armor follows the [approved visual direction](2026-12-18_DESIGN_DECISIONS.md#8-drone-visual-language), retaining the eye, four LEDs and visible faction-colored circuitry.
 
 | Tier | Initial illustrative damage reduction |
 | --- | ---: |
