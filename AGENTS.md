@@ -9,6 +9,7 @@ The project owner sets gameplay, scope and consequential architectural decisions
 - For a new session, read [the current handoff](docs/planning/HANDOFF.md) after README.md. Confirm the current ticket and working tree before editing. A proposed next ticket still needs the owner's approval.
 - Start with `README.md` for the document hierarchy. Read the applicable approved requirements before proposing or implementing a feature. The first playable milestone is Personal Guardian: `docs/planning/PERSONAL_GUARDIAN.md`, `docs/design/DRONE_ENTITY.md`, `docs/design/DRONE_GUI.md` and `docs/catalogs/DEFEND_PLAYER.md`.
 - The approved domain model and glossary govern shared concepts; `docs/catalogs/DIRECTIVES.md` is a living top-down catalog. The guardian specifications supersede earlier preliminary mechanics and MINE-first planning. Do not implement future directives until authorized.
+- The canonical laser and drone module specification is `docs/design/LASERS.md`; it supersedes separate laser-item and color assignments in older design records.
 - Consult `docs/catalogs/INDEX.md` for prospective capabilities, `docs/technical/EXPECTATIONS.md` for engineering constraints, and `docs/planning/ROADMAP.md` for sequencing.
 - Consult `docs/planning/OPEN_QUESTIONS.md` before resolving unspecified requirements.
 - Treat owner requirements as authoritative. A candidate, aspiration, or open question is not permission to implement it. If requirements conflict, report the conflict rather than silently resolving it.
@@ -31,7 +32,13 @@ The project owner sets gameplay, scope and consequential architectural decisions
 3. Implement the approved task and appropriate automated tests or reproducible test scenarios.
 4. Run relevant builds/tests; investigate failures and iterate within scope. Do not delete or weaken tests to hide failures.
 5. Review the diff for regressions, resource conservation, performance and multiplayer correctness where applicable.
-6. Update documentation and report changes, decisions, commands actually run, results, unresolved issues and any necessary manual playtest. Do not claim unperformed validation.
+6. Deliver the premade owner playtest world/environment described below, open it against the actual build, and verify the intended scenarios work. A test checklist alone is not a deliverable.
+7. Update documentation and report changes, decisions, commands actually run, results, unresolved issues, the exact playtest environment location and how to launch/reset it, and any necessary owner feedback. Do not claim unperformed validation.
+
+## Ticket authoring and prepared playtest delivery
+- Every newly written implementation ticket must include a recommended coding-agent model and reasoning effort, a brief task-specific rationale, and a fallback if unavailable. Recommend the least costly model that is reasonably capable of the scope; acknowledge picker/plan availability rather than guarantee a model. Existing approved tickets need not be retroactively rewritten.
+- Every returned implementation ticket must include a ready-to-use, resettable, premade test world or equivalent test environment that demonstrates the update's features. For Minecraft gameplay, prepare a named disposable save with actual features, required items/resources, relevant owned drones, clearly labeled stations and command-free owner interaction. Provide a pristine copy or repeatable reset; launch and verify it before returning. Do not substitute a seed, instructions to build it from scratch, automated test reports or screenshots. For a non-gameplay task, provide an appropriate prepared runnable environment/fixture and explain the distinction.
+- Report the exact local artifact location/name, launch and reset instructions, and a short scenario checklist in the ticket handoff and final response. Preserve existing owner saves and avoid private data or bulky generated runtime artifacts in Git; keep reproducible setup code where useful. If genuinely blocked from producing or verifying an environment, report the blocker and explicitly mark the deliverable incomplete.
 
 ## Operational guardrails
 Stay within the authorized workspace and tool permissions. Do not install system-wide software, access secrets, push remotely, or perform destructive operations without approval. Do not expose private data or use external runtime AI services without explicit approval. Preserve a recoverable Git history; follow the owner's commit policy. If a required network, tool or permission is unavailable, report the blocker rather than fabricating evidence.

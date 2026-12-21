@@ -1,7 +1,7 @@
 # Combat design
 
 ## Core intent
-Explosive lasers are the primary weapons, with variable strength and equipment-based progression. Drones should be brittle without armor but difficult to defeat when well equipped. Death should produce a fiery explosion with strength affected by carried gunpowder/TNT, inspired by the legacy mod. Detailed blast scaling, drops, chain reactions and terrain effects remain open.
+The orange function of the [integrated universal emitter](LASERS.md) is the primary directed weapon, with four variable-output modes and sword-damage-equivalent combat-module durability. Entity impact is direct damage; terrain impact explodes more weakly than TNT without extra resource cost. Material variants change lifetime economic capacity rather than ordinary shot strength. See [BLOCK-007](../planning/BLOCK-007.md) for the initial mechanics; autonomous combat remains a later ticket. Drones should be brittle without armor but difficult to defeat when well equipped. Death should produce a fiery explosion with strength affected by carried gunpowder/TNT, inspired by the legacy mod. Detailed blast scaling, drops, chain reactions and terrain effects remain open.
 
 Drones should exercise tactical judgment and use Minecraft's physical environment and item systems creatively. Tactical sophistication should extend from individual engagements to coordinated aerial formations and facility wars. Different roles should arise from instructions and equipment, not separate entity types. Respect line of sight, actual inventories, cooldowns, damage, fuel and vanilla constraints.
 
@@ -9,7 +9,7 @@ Drones should exercise tactical judgment and use Minecraft's physical environmen
 - Individual: dodge, hide, build disposable cover, retreat with fuel boost, ender pearl repositioning/escape, use potions and fishing rods, terrain-based traps, use sponges against water hazards.
 - Squad: scatter, converge, coordinated target selection, escort, spherical all-direction formation, flank, disperse/re-form, defensive formation and synchronized relocation.
 - Facility warfare: capture infrastructure, protect supply stores, defend automated farms, exploit Minecraft water mechanics and sponge scarcity, use traps, invisibility and terrain manipulation; recover, repair or retreat from damaged facilities.
-- Strategic equipment: upgraded lasers and spyglasses, enchantments, brewing, long-range observation and possible sniper outposts. Multi-chunk engagement is an aspiration constrained by actual perception, loaded terrain, networking and performance.
+- Strategic equipment: upgraded combat modules and spyglasses, enchantments, brewing, long-range observation and possible sniper outposts. Multi-chunk engagement is an aspiration constrained by actual perception, loaded terrain, networking and performance.
 - Other exploratory ideas: intentional self-destruction, hopper-based inventory interference, obsidian containment, sponge equipment granting water protection. Vanilla feasibility and multiplayer balance must be investigated.
 
 ## Design approach (proposal)

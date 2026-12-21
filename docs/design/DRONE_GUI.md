@@ -24,14 +24,16 @@ The owner approved [BLOCK-003](../planning/BLOCK-003.md) to start with loaded ow
 
 [BLOCK-005](../planning/BLOCK-005.md) adds one armor slot in the status panel, distinct from the 18 cargo slots. Show protection, remaining and maximum durability, and fractional health. Shift-clicking armor from the player fills an empty equipment slot first. Extra pieces go to cargo. Shift-clicking equipped armor returns it to the player.
 
+[BLOCK-007](../planning/BLOCK-007.md) adds the three module slots, family validation, usable wear readings and supported laser state to the existing menu. Spare modules use cargo; automated replacement is later work. Preserve existing armor slot and 18 cargo slots.
+
 Right-click an owned drone to access its inventory, status and power. This is the only player interface for depositing and withdrawing items. Both menus can switch power. Display stable drone ID, owner, faction color/name where available, active directive and power state. Default to owner-only access. Do not expose enemy hidden data.
 
 ## Tabs / sections
 | Section | Initial content |
 | --- | --- |
-| Inventory | Drone inventory (18 slots default), player's inventory/hotbar, specialized armor and orange combat laser equipment slots. Additional future equipment placeholders may be omitted or disabled; no fake functionality. Chest expansion to 36 slots when supported. |
+| Inventory | Drone inventory (18 slots default), player's inventory/hotbar, specialized armor and three dedicated Extraction, Agricultural and Combat module equipment slots per [LASERS.md](LASERS.md) and [BLOCK-007](../planning/BLOCK-007.md). Additional future equipment placeholders may be omitted or disabled; no fake functionality. Chest expansion to 36 slots when supported. |
 | Directives | Current active directive; selector for IDLE and DEFEND_PLAYER; show queued/suspended assignments where supported; parameters for DEFEND_PLAYER as defined in its spec. |
-| Status | Current/max health, fuel, power state, armor and weapon durability, ownership and superior where applicable. Manual power on/off. |
+| Status | Current/max health, fuel, power state, armor and module durability, laser mode/readiness where supported, ownership and superior where applicable. Manual power on/off. |
 | Debug | Actual active directive, current action, target, visible threats, distance to owner, navigation state, interruption state, last transition or failure. |
 
 The actual in-game UI should support normal item movement, equipment validation and appropriate item stack limits, not just a read-only inventory visualization. Preserve contents on close, reconnect and server restart. Use stable entity identity to route requests. Validate all updates on server, including ownership, interaction distance, allowed item types, entity still alive, and applicable directive parameters. Handle destruction/invalidated menu gracefully. Exact range and layout are adjustable.

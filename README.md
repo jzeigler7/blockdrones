@@ -13,7 +13,7 @@ Each tier has a hollow frame icon and a matching shell. The eye and circuitry li
 
 **Destroyed drones explode and can damage terrain.** Lethal falls and water count. An empty drone deals half an ordinary creeper's blast damage. TNT and gunpowder increase it. Keep tests away from builds. See [BLOCK-004](docs/planning/BLOCK-004.md) for the drop rules and a Creative playtest.
 
-Power enables hover. Autonomous movement, weapons and combat are future work.
+Power enables hover. Autonomous movement, weapons and combat are future work. The next planned [BLOCK-007](docs/planning/BLOCK-007.md) implements the [integrated laser and tool-module system](docs/design/LASERS.md), not the autonomous guardian directive.
 
 ## Development
 
@@ -32,7 +32,7 @@ For a new session, see the [current handoff](docs/planning/HANDOFF.md) for the l
 
 1. [AGENTS.md](AGENTS.md) — persistent engineering rules and approval boundaries.
 2. [Personal Guardian](docs/planning/PERSONAL_GUARDIAN.md) — first playable milestone and staged delivery.
-3. [Drone entity](docs/design/DRONE_ENTITY.md), [Drone GUI](docs/design/DRONE_GUI.md), and [DEFEND_PLAYER](docs/catalogs/DEFEND_PLAYER.md) — current behavioral specifications and tunable defaults.
+3. [Drone entity](docs/design/DRONE_ENTITY.md), [Drone GUI](docs/design/DRONE_GUI.md), and [DEFEND_PLAYER](docs/catalogs/DEFEND_PLAYER.md), and [universal lasers and modules](docs/design/LASERS.md) — current behavioral specifications and tunable defaults.
 4. [Domain model](docs/design/DOMAIN_MODEL.md) and [glossary](docs/design/GLOSSARY.md) — approved terminology and domain rules. See the [December 18 decisions](docs/design/2026-12-18_DESIGN_DECISIONS.md) for later design directions and their scope.
 5. [Vision](docs/design/VISION.md), [gameplay](docs/design/GAMEPLAY.md), [economy](docs/design/ECONOMY.md), and [combat](docs/design/COMBAT.md) — broad ambitions and historical design context.
 6. [Directive catalog](docs/catalogs/DIRECTIVES.md) and [catalog index](docs/catalogs/INDEX.md) — future possibilities; not a release checklist.

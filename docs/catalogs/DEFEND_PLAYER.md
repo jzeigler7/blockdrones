@@ -10,7 +10,7 @@ A high-powered mechanical companion follows and protects its assigned player aga
 - Engagement radius around player: configurable/tunable, exact default open. Threats actively attacking the player and hostile mobs sufficiently close to player are eligible, subject to legitimate perception.
 - Survival policy: configurable per directive. Options should allow retreat/self-preservation and a willingness to risk destruction to defeat a threat; names/default/thresholds remain open. Neither policy authorizes deliberate friendly harm.
 
-Prerequisites: assigned player, powered drone with usable flight fuel, functional combat laser for ordinary offensive behavior. Armor optional but strategically important. Inventory contents enable additional behavior; no free items or abilities. Missing prerequisites produce degraded behavior and a visible diagnostic, not an endless failed action loop.
+Prerequisites: assigned player, powered drone with usable flight fuel, usable equipped Combat Module for the integrated orange laser for ordinary offensive behavior. Armor optional but strategically important. Inventory contents enable additional behavior; no free items or abilities. Missing prerequisites produce degraded behavior and a visible diagnostic, not an endless failed action loop.
 
 ## Following and movement
 - When no threat, maintain natural movement tending toward the preferred offset. Do not rigidly lock to a point or obstruct the player. With multiple defenders, distribute them around the player, potentially orbiting with staggered phases; adapt spacing to terrain.
@@ -21,8 +21,8 @@ Prerequisites: assigned player, powered drone with usable flight fuel, functiona
 ## Threat assessment and combat
 - Threat detection uses omnidirectional visual line of sight and bounded range, not hidden block/entity information. A hostile mob actively targeting/attacking player is higher priority than a distant idle hostile. Proximity threshold is tunable; neutral/passive mobs and PvP are not initially targeted by default. Exact targeting policy for neutral/aggravated mobs and owner attacks remains open.
 - Select targets by danger to player, immediacy, accessibility, and ability to engage without unacceptable friendly risk. Reassess as threats change. No fixed requirement to always select nearest enemy.
-- Orange combat laser uses shared weapon action and universal mechanics, not guardian-specific damage implementation. Direct plus explosive damage, slight terrain damage, realistic friendly-fire possibility, instantaneous firing and imperfect aim; firing only with valid equipment and permitted shot path. Consider friendly blast exposure and avoid dangerous shots; friendly fire is possible, not a blanket immunity.
-- Standard zombie/skeleton should usually die from one well-aimed shot. Do not guarantee against armored mobs. Drone can move toward a target to achieve a viable shot and return when resolved.
+- Orange combat laser uses the shared weapon action and universal mechanics per [LASERS.md](../design/LASERS.md), not guardian-specific damage implementation. Direct damage on entity impact or modest terrain explosion on block impact, realistic friendly-fire possibility, instantaneous beam travel after aiming, imperfect aim and module wear. Firing only with usable equipment and permitted shot path. Consider friendly blast exposure and avoid dangerous shots; friendly fire is possible, not a blanket immunity.
+- The provisional standard shot deals 12 HP raw direct damage, typically requiring two successful hits for an ordinary unarmored 20-HP mob; do not guarantee kills, especially against armored mobs. Drone can move toward a target to achieve a viable shot and return when resolved.
 
 | Encounter | Intended behavior |
 | --- | --- |
@@ -43,7 +43,7 @@ Defenders of one player form a lightweight coordinated group. Shared controller 
 
 ## Inventory-enabled tactical extensions (staged)
 Owner wants these explored during guardian development, after baseline following and laser behavior. They are not prerequisites for the first compiled version and exact behavior is not approved yet.
-- Green block-placement laser: defensive cover against arrows, path obstruction against mobs, barriers for endangered player. Consume actual suitable blocks, use legal placement, avoid suffocation/trapping and uncontrolled edits. Shared placement action must use consistent green visual/sound across directives.
+- Red block-placement laser: defensive cover against arrows, path obstruction against mobs, barriers for endangered player. Consume actual suitable blocks, use legal placement, avoid suffocation/trapping and uncontrolled edits. Shared placement action must use consistent red visual/sound across directives.
 - Ender pearls: reposition or escape using actual items and vanilla-compatible collision/landing rules; avoid lethal water. Legacy implementation may be consulted only when authorized.
 - Potions: applicable effects, including potential healing/invisibility; resolve biological-effect immunity and potion behavior first.
 - Sponge: possible water protection or water removal; no assumed passive immunity without a specified rule.
@@ -56,12 +56,12 @@ DEFEND_PLAYER normally runs indefinitely. Owner can replace it or shut down dron
 ## Test scenarios
 1. One drone follows walking/sprinting owner in open space, through an accessible door, around a wall, in a cave and up/down stairs without clipping or endless stuck loops.
 2. Drone remains above water when owner swims; water contact kills drone under defined rule.
-3. Zombie and skeleton scenarios: ordinary successful shot kills standard unarmored mob; melee avoidance, projectile response, correct owner return.
+3. Zombie and skeleton scenarios: ordinary successful shots deal specified damage and typically take two hits to defeat a standard unarmored mob; melee avoidance, projectile response, correct owner return.
 4. Creeper near vs far from owner; verify unsafe blast decisions are avoided while friendly damage remains mechanically possible.
 5. Mixed hostile group and multiple defenders: useful target allocation, no needless duplicate fire, terrain-aware spacing, retarget after losses.
 6. Hidden enemy behind opaque wall is not magically acquired; legitimate perception governs combat.
-7. Critically damaged drone distances itself from owner and peers; confirm survival policy and explosive death risk. Broken laser and depleted fuel have observable fallback behavior.
-8. Save/load, reconnect, multiplayer ownership isolation, actual inventory/armor/laser durability and GUI state; test item extensions as individually implemented.
+7. Critically damaged drone distances itself from owner and peers; confirm survival policy and explosive death risk. Broken combat module and depleted fuel have observable fallback behavior.
+8. Save/load, reconnect, multiplayer ownership isolation, actual inventory/armor/module durability and GUI state; test item extensions as individually implemented.
 
 ## Open choices before the relevant implementation task
 Exact threat radius and proximity aggression; blast/line-of-fire safety margins and collateral damage behavior; retreat policy options/default; power-off landing/wake and fuel burn rate; owner death/logout/dimension handling; door interaction and clearance; damage/armor formulas; numerical combat parameters. Owner has explicitly requested field tuning instead of prematurely finalizing these. Use reversible, documented test defaults where safe and request input only for consequential gameplay decisions.

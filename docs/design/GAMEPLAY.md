@@ -24,7 +24,7 @@ A **directive** is a macro instruction governing the drone's behavior. Every dro
 Candidate distinction: directive = objective and behavioral constraints; action = reusable execution primitive; assignment = delegated responsibility; maneuver = coordinated sequence of actions. Ownership, faction membership and command assignment should be represented separately (architecture proposal). See the approved domain model and living directive catalog for one active directive, interruption stack and future queue. Detailed representation, permissions and succession remain open.
 
 ## World interaction (intent)
-Break/harvest and place actual blocks, with distinct colored lasers and sounds inspired by the old prototype; collect and transfer real inventory items; manufacture drones and equipment; burn fuel; operate existing infrastructure and use vanilla items when possible. Ender pearl usage is strongly desired. Do not silently make player-only vanilla item behavior available to custom entities without explicit implementation and validation.
+Break/harvest and place actual blocks, with distinct colored lasers and sounds from the [universal integrated emitter](LASERS.md) (green harvests, red places; module and resource constraints apply); collect and transfer real inventory items; manufacture drones and equipment; burn fuel; operate existing infrastructure and use vanilla items when possible. Ender pearl usage is strongly desired. Do not silently make player-only vanilla item behavior available to custom entities without explicit implementation and validation.
 
 ## Vanilla engineering and item agency — owner-approved 2026-12-21
 
