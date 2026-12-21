@@ -1,29 +1,58 @@
 package com.blockdrones.client;
 
+import java.util.Set;
+import java.util.function.Function;
+
 import com.blockdrones.Blockdrones;
 import com.blockdrones.DroneEntity;
+import com.blockdrones.DroneLight;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.util.Unit;
+import net.minecraft.util.Util;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 @EventBusSubscriber(modid = Blockdrones.MOD_ID, value = Dist.CLIENT)
-public final class DroneRenderer extends LivingEntityRenderer<DroneEntity, LivingEntityRenderState, EntityModel<LivingEntityRenderState>> {
+public final class DroneRenderer extends LivingEntityRenderer<DroneEntity, DroneRenderer.State, EntityModel<DroneRenderer.State>> {
     private static final Identifier TEXTURE =
             Identifier.fromNamespaceAndPath(Blockdrones.MOD_ID, "textures/entity/drone.png");
+    private static final Identifier LIGHTS =
+            Identifier.fromNamespaceAndPath(Blockdrones.MOD_ID, "textures/entity/drone_lights.png");
+    private static final Identifier ARMORED_LIGHTS =
+            Identifier.fromNamespaceAndPath(Blockdrones.MOD_ID, "textures/entity/drone_armored_lights.png");
+    private static final Function<Identifier, Identifier> SHELLS =
+            Util.memoize(id -> id.withPath("textures/entity/" + id.getPath() + ".png"));
     private static final ModelLayerLocation LAYER =
             new ModelLayerLocation(Identifier.fromNamespaceAndPath(Blockdrones.MOD_ID, "drone"), "main");
+
+    static final class State extends LivingEntityRenderState {
+        Identifier texture = TEXTURE;
+        Identifier lights = LIGHTS;
+        int tint;
+        DroneLight health;
+        DroneLight fuel;
+        DroneLight space;
+    }
 
     @SubscribeEvent
     static void registerLayer(EntityRenderersEvent.RegisterLayerDefinitions event) {
@@ -31,6 +60,9 @@ public final class DroneRenderer extends LivingEntityRenderer<DroneEntity, Livin
             var mesh = new MeshDefinition();
             mesh.getRoot().addOrReplaceChild("chassis", CubeListBuilder.create()
                     .texOffs(0, 0).addBox(-8, 8, -8, 16, 16, 16), PartPose.ZERO);
+            // One texel per lens. The four sockets are at columns 4, 6, 9 and 11 of the 16x16 face.
+            mesh.getRoot().addOrReplaceChild("led", CubeListBuilder.create()
+                    .texOffs(1, 1).addBox(-4, 20, -8.01F, 1, 1, 0, Set.of(Direction.NORTH)), PartPose.ZERO);
             return LayerDefinition.create(mesh, 64, 32);
         });
     }
@@ -41,21 +73,77 @@ public final class DroneRenderer extends LivingEntityRenderer<DroneEntity, Livin
     }
 
     private DroneRenderer(EntityRendererProvider.Context context) {
-        super(context, new EntityModel<>(context.bakeLayer(LAYER)) {}, 0.5F);
+        this(context, context.bakeLayer(LAYER));
+    }
+
+    private DroneRenderer(EntityRendererProvider.Context context, ModelPart root) {
+        super(context, new EntityModel<>(root.getChild("chassis")) {}, 0.5F);
+        addLayer(new Lights(this, root.getChild("led")));
+    }
+
+    private static final class Lights extends RenderLayer<State, EntityModel<State>> {
+        private final Model.Simple led;
+
+        Lights(DroneRenderer parent, ModelPart lens) {
+            super(parent);
+            led = new Model.Simple(lens, RenderTypes::eyes);
+        }
+
+        @Override
+        public void submit(PoseStack pose, SubmitNodeCollector collector, int light, State state, float yaw, float pitch) {
+            if (state.isInvisible || state.fuel == DroneLight.OFF) {
+                return;
+            }
+            collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.eyes(state.lights), light,
+                    OverlayTexture.NO_OVERLAY, state.tint, null, 0);
+            pose.pushPose();
+            indicator(pose, collector, light, state.health);
+            pose.translate(2F / 16, 0, 0);
+            indicator(pose, collector, light, state.fuel);
+            pose.translate(3F / 16, 0, 0);
+            indicator(pose, collector, light, state.space);
+            // Leave the fourth socket black until line-of-sight danger perception exists.
+            pose.popPose();
+        }
+
+        private void indicator(PoseStack pose, SubmitNodeCollector collector, int light, DroneLight stage) {
+            int color = switch (stage) {
+                case BLUE -> 0xff76daff;
+                case GREEN -> 0xff93ff78;
+                case YELLOW -> 0xffffe648;
+                case ORANGE -> 0xffff8c25;
+                case RED -> 0xffff3737;
+                case OFF -> 0xff000000;
+            };
+            collector.order(1).submitModel(led, Unit.INSTANCE, pose, RenderTypes.eyes(LIGHTS), light,
+                    OverlayTexture.NO_OVERLAY, color, null, 0);
+        }
     }
 
     @Override
-    public LivingEntityRenderState createRenderState() {
-        return new LivingEntityRenderState();
+    public State createRenderState() {
+        return new State();
     }
 
     @Override
-    public Identifier getTextureLocation(LivingEntityRenderState state) {
-        return TEXTURE;
+    public void extractRenderState(DroneEntity drone, State state, float partialTicks) {
+        super.extractRenderState(drone, state, partialTicks);
+        var shell = drone.shell();
+        state.texture = shell == null ? TEXTURE : SHELLS.apply(shell);
+        state.lights = shell == null ? LIGHTS : ARMORED_LIGHTS;
+        state.tint = drone.ownerHue() < 0 ? 0xffffffff : Mth.hsvToArgb(drone.ownerHue() / 360F, 0.72F, 1, 255);
+        state.health = drone.healthLight();
+        state.fuel = drone.fuelLight();
+        state.space = drone.spaceLight();
     }
 
     @Override
-    protected void setupRotations(LivingEntityRenderState state, PoseStack pose, float bodyRot, float scale) {
+    public Identifier getTextureLocation(State state) {
+        return state.texture;
+    }
+
+    @Override
+    protected void setupRotations(State state, PoseStack pose, float bodyRot, float scale) {
         // Keep all six faces aligned to the collision box even after knockback.
         super.setupRotations(state, pose, Math.round(bodyRot / 90F) * 90F, scale);
     }

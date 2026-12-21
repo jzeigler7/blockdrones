@@ -1,7 +1,3 @@
 {
-  "model": {
-    "type": "minecraft:model",
-    "model": "minecraft:item/leather_chestplate",
-    "tints": [{ "type": "minecraft:dye", "default": -6265536 }]
-  }
+  "model": { "type": "minecraft:model", "model": "blockdrones:item/leather_drone_armor" }
 }

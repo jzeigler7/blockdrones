@@ -58,6 +58,7 @@ public final class DroneGameTests {
         register(event, "drone_armor_breakage", DroneArmorTests::breakage);
         register(event, "drone_armor_persistence", DroneArmorTests::persistence);
         register(event, "drone_armor_water", DroneArmorTests::water);
+        register(event, "drone_lights", DronePowerTests::lights);
     }
 
     private static void register(RegisterEvent event, String path, Consumer<GameTestHelper> test) {

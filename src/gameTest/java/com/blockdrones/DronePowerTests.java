@@ -129,6 +129,8 @@ final class DronePowerTests {
         test.assertValueEqual(power.inventory().addItem(held).getCount(), 2, "overflow");
         test.assertTrue(power.start(level, pos), "Lava ignition failed");
         test.assertValueEqual(power.remaining(), 20000, "lava burn time");
+        test.assertValueEqual(power.estimate(level, pos).hoverTicks(power.remaining()),
+                17L * 20000 + 64L * 1600, "bucket remainders and coal reserve");
         test.assertValueEqual(power.takeStack().getCount(), 64, "merged coal");
         for (int i = 0; i < 16; i++) {
             test.assertTrue(power.takeStack().is(Items.LAVA_BUCKET), "Lost unused lava");
@@ -146,9 +148,47 @@ final class DronePowerTests {
         test.succeed();
     }
 
+    static void lights(GameTestHelper test) {
+        var level = test.getLevel();
+        var owner = (ServerPlayer) test.makeMockServerPlayer(GameType.CREATIVE);
+        var drone = owned(test, owner, CENTER);
+        var cargo = drone.power().inventory();
+        cargo.setItem(0, new ItemStack(Items.COAL, 34));
+        drone.updateDataBeforeSync();
+        test.assertTrue(drone.ownerHue() >= 0 && drone.fuelLight() == DroneLight.OFF, "Unpowered appearance");
+        test.assertTrue(drone.setPowered(true), "Power on");
+        drone.updateDataBeforeSync();
+        test.assertValueEqual(drone.fuelLight(), DroneLight.BLUE, "active burn plus 33 coal");
+        test.assertValueEqual(drone.spaceLight(), DroneLight.BLUE, "room for cargo");
+        test.assertValueEqual(drone.healthLight(), DroneLight.BLUE, "full health");
+        test.assertValueEqual(cargo.countItem(Items.COAL), 33, "estimate consumed fuel");
+        test.assertTrue(drone.power().estimate(level, drone.blockPosition())
+                == drone.power().estimate(level, drone.blockPosition()), "Rescanned unchanged cargo");
+        var stages = new DroneLight[]{DroneLight.GREEN, DroneLight.YELLOW, DroneLight.ORANGE, DroneLight.RED};
+        int[] remove = {11, 11, 8, 3};
+        for (int i = 0; i < stages.length; i++) {
+            cargo.removeItem(0, remove[i]);
+            drone.updateDataBeforeSync();
+            test.assertValueEqual(drone.fuelLight(), stages[i], "withdrawal " + i);
+        }
+        for (int i = 0; i < DronePower.SLOTS; i++) {
+            cargo.setItem(i, new ItemStack(Items.STONE, 64));
+        }
+        test.hurt(drone, drone.damageSources().generic(), 6);
+        drone.updateDataBeforeSync();
+        test.assertValueEqual(drone.spaceLight(), DroneLight.RED, "full cargo");
+        test.assertValueEqual(drone.healthLight(), DroneLight.ORANGE, "damaged chassis");
+        drone.setPowered(false);
+        drone.updateDataBeforeSync();
+        test.assertTrue(drone.fuelLight() == DroneLight.OFF && drone.healthLight() == DroneLight.OFF
+                && drone.spaceLight() == DroneLight.OFF, "Shutdown left lights on");
+        test.assertValueEqual(drone.power().remaining(), 1600, "shutdown lost fuel");
+        test.succeed();
+    }
+
     static void save(GameTestHelper test) {
         var level = test.getLevel();
-        var drone = test.spawn(Blockdrones.DRONE.get(), CENTER);
+        var drone = owned(test, (ServerPlayer) test.makeMockServerPlayer(GameType.CREATIVE), CENTER);
         var pos = drone.blockPosition();
         drone.power().inventory().addItem(new ItemStack(Items.LAVA_BUCKET));
         drone.power().inventory().addItem(new ItemStack(Items.COAL, 2));
@@ -170,6 +210,8 @@ final class DronePowerTests {
         test.assertTrue(problems.isEmpty(), problems.getReport());
         test.assertTrue(level.addFreshEntity(restored), "Could not reload drone");
         test.assertTrue(restored.power().enabled(), "Lost power state");
+        test.assertValueEqual(restored.ownerHue(), drone.ownerHue(), "saved owner hue");
+        test.assertValueEqual(restored.fuelLight(), DroneLight.YELLOW, "lava and coal on reload");
         test.assertValueEqual(restored.power().remaining(), 19999, "saved burn time");
         var before = restored.position();
         restored.travel(Vec3.ZERO);
@@ -288,6 +330,9 @@ final class DronePowerTests {
                 test.assertTrue(!drone.power().enabled() && drone.onGround(), "Did not fall on exhaustion");
                 test.assertTrue(Math.abs(drone.getX() - start.x - 0.215) < 1e-6, "Continued thrust without fuel");
                 test.assertValueEqual(drone.power().remaining(), 0, "exhausted fuel");
+                drone.updateDataBeforeSync();
+                test.assertTrue(drone.fuelLight() == DroneLight.OFF && drone.healthLight() == DroneLight.OFF
+                        && drone.spaceLight() == DroneLight.OFF, "Exhaustion left lights on");
                 test.assertTrue(drone.isAlive() && drone.getHealth() < 10F, "Expected fall damage");
             });
         });

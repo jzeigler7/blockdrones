@@ -1,6 +1,7 @@
 package com.blockdrones;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
@@ -28,9 +29,12 @@ final class DroneArmorTests {
                     sources.cactus(), sources.onFire(), sources.fall(), sources.explosion(null, null)}) {
                 var drone = test.spawn(Blockdrones.DRONE.get(), CENTER);
                 var stack = new ItemStack(Blockdrones.ARMOR.get(i).get());
+                test.assertTrue(!stack.has(DataComponents.EQUIPPABLE), "Player-wearable drone armor");
                 test.assertValueEqual(stack.getMaxStackSize(), 1, "armor stack size");
                 test.assertValueEqual(stack.getMaxDamage(), durability[i], "initial durability");
                 drone.armor().setItem(0, stack);
+                drone.updateDataBeforeSync();
+                test.assertValueEqual(drone.shell(), Blockdrones.ARMOR.get(i).getId(), "visible shell");
                 test.hurt(drone, source, 8);
                 float expected = 10 - 8 * (100 - reductions[i]) / 100F;
                 test.assertTrue(Math.abs(drone.getHealth() - expected) < 0.001F, stack + " vs " + source);
@@ -89,6 +93,8 @@ final class DroneArmorTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         menu.quickMoveStack(player, DroneMenu.ARMOR_SLOT);
         test.assertTrue(!armor.hasItem() && player.getInventory().countItem(iron) == 1, "Unequip");
+        drone.updateDataBeforeSync();
+        test.assertTrue(drone.shell() == null, "Cargo rendered after unequip");
         menu.clicked(0, 0, ContainerInput.PICKUP, player);
         menu.clicked(DroneMenu.ARMOR_SLOT, 0, ContainerInput.PICKUP, player);
         test.assertTrue(menu.getCarried().isEmpty() && menu.protection() == 90, "Equip from cargo");
@@ -103,7 +109,11 @@ final class DroneArmorTests {
         var stack = new ItemStack(Blockdrones.ARMOR.getLast().get());
         stack.setDamageValue(stack.getMaxDamage() - 1);
         drone.armor().setItem(0, stack);
+        drone.updateDataBeforeSync();
+        test.assertTrue(drone.shell() != null, "Missing damaged shell");
         test.hurt(drone, drone.damageSources().fall(), 10);
+        drone.updateDataBeforeSync();
+        test.assertTrue(drone.shell() == null, "Broken shell still visible");
         test.assertValueEqual(drone.getHealth(), 9F, "breaking hit protected");
         test.assertTrue(drone.armor().isEmpty(), "Broken armor retained");
         test.runAfterDelay(22, () -> {
@@ -128,6 +138,7 @@ final class DroneArmorTests {
         restored.load(TagValueInput.create(problems, level.registryAccess(), data));
         test.assertTrue(level.addFreshEntity(restored), "Could not reload");
         test.assertTrue(ItemStack.matches(restored.armor().getItem(0), stack), "Lost equipment or durability");
+        test.assertValueEqual(restored.shell(), Blockdrones.ARMOR.get(5).getId(), "restored shell");
         data.remove("UUID");
         var copy = Blockdrones.DRONE.get().create(level, EntitySpawnReason.STRUCTURE);
         copy.load(TagValueInput.create(problems, level.registryAccess(), data));

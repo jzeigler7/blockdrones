@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import org.jspecify.annotations.Nullable;
 
 /** Server-side inventory and unspent furnace ticks. */
 final class DronePower {
@@ -26,7 +27,13 @@ final class DronePower {
     }
 
     static final int SLOTS = 18;
-    private final SimpleContainer inventory = new SimpleContainer(SLOTS);
+    private final SimpleContainer inventory = new SimpleContainer(SLOTS) {
+        @Override
+        public void setChanged() {
+            estimate = null;
+        }
+    };
+    private @Nullable CargoEstimate estimate;
     private int remaining;
     private boolean enabled;
 
@@ -45,10 +52,58 @@ final class DronePower {
     ItemStack takeStack() {
         for (int slot = inventory.getContainerSize() - 1; slot >= 0; slot--) {
             if (!inventory.getItem(slot).isEmpty()) {
+                estimate = null;
                 return inventory.removeItemNoUpdate(slot);
             }
         }
         return ItemStack.EMPTY;
+    }
+
+    record CargoEstimate(BlockPos position, long reserve, int freeSlots) {
+        long hoverTicks(int remaining) {
+            return (remaining + reserve) / Drive.NORMAL.cost;
+        }
+    }
+
+    /** Resolve contextual fuels again only after moving or changing cargo. Never ignite for display. */
+    CargoEstimate estimate(ServerLevel level, BlockPos pos) {
+        if (estimate != null && pos.equals(estimate.position())) {
+            return estimate;
+        }
+        long reserve = 0;
+        int freeSlots = 0;
+        int remainderSpace = 0;
+        for (var stack : inventory.getItems()) {
+            if (stack.isEmpty()) {
+                freeSlots++;
+                remainderSpace++;
+            } else if (stack.getCraftingRemainder() == null) {
+                int ticks = burnTime(level, pos, stack);
+                if (ticks > 0) {
+                    reserve += (long) ticks * stack.getCount();
+                    remainderSpace++;
+                }
+            }
+        }
+        // Ignition can revisit blocked stacks once ordinary fuels have freed their slots.
+        for (var stack : inventory.getItems()) {
+            var remainder = stack.getCraftingRemainder();
+            if (remainder == null) {
+                continue;
+            }
+            int ticks = burnTime(level, pos, stack);
+            var container = remainder.create();
+            if (ticks <= 0 || container.getCount() > inventory.getMaxStackSize(container)) {
+                continue;
+            }
+            // Only the last item in a stack can leave its container in its own slot.
+            int needed = stack.getCount() - 1;
+            int usable = needed <= remainderSpace ? stack.getCount() : remainderSpace;
+            remainderSpace -= Math.min(needed, remainderSpace);
+            reserve += (long) ticks * usable;
+        }
+        estimate = new CargoEstimate(pos.immutable(), reserve, freeSlots);
+        return estimate;
     }
 
     boolean start(ServerLevel level, BlockPos pos) {

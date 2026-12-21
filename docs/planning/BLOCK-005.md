@@ -4,7 +4,7 @@ The owner approved seven tiers of drone armor and a dedicated equipment slot on 
 
 ## Command-free playtest
 
-1. Launch **Client** and use a disposable Creative world. Find the **Drone Placer** and search for **Drone Armor** in the Creative inventory. Armor is also in Combat. Hover to check the item name. Drone armor uses vanilla chestplate icons.
+1. Launch **Client** and use a disposable Creative world. Find the **Drone Placer** and search for **Drone Armor** in the Creative inventory. Armor is also in Combat. Hover to check the item name. [BLOCK-006](BLOCK-006.md) replaces the original placeholder icons with hollow frames.
 2. Place a drone, right-click it and shift-click Iron Drone Armor from your inventory. The slot beside the cargo grid should show 60% protection and 240 / 240 durability. All 18 cargo slots remain free. Shift-click another piece to stow it as cargo. Try placing a vanilla chestplate in the equipment slot.
 3. Leave the drone off and remove a support over a five-block drop. Check health and wear. Compare with an unarmored drone at the same height. Shift-click the equipped piece to retrieve it, or drag another tier onto it to swap. Close and reopen the menu, then save and rejoin.
 4. Keep water and lethal drops away from builds. All seven tiers die in water. [Death blasts](BLOCK-004.md) can destroy terrain, hit bystanders and trigger other drones.
@@ -27,7 +27,7 @@ The server applies the tier reduction during armor processing for accepted hits,
 
 The item and its wear persist across reloads. Old drones start with an empty slot. Structure copies without the original UUID receive no equipment. Surviving equipment drops once after the drone's own explosion. Nearby blasts and environmental hazards can destroy dropped items.
 
-Recipes, repairs, enchantment support, insulation, combat lasers and changes to the drone's external appearance remain separate work.
+Recipes, repairs, enchantment support, insulation and combat lasers remain separate work.
 
 ## Verification on 2026-12-19
 

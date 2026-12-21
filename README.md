@@ -9,6 +9,8 @@ Run `.\gradlew.bat runClient` and create a Creative world. No cheats or chat com
 3. Press **K** in-game to see your loaded drones and control power remotely. Switching off an airborne drone makes it fall.
 4. Search Creative for **Drone Armor**. Shift-click a piece from your inventory in the nearby drone menu to equip it. Check protection and remaining durability beside the slot. See the [armor playtest](docs/planning/BLOCK-005.md).
 
+Each tier has a hollow frame icon and a matching shell. The eye and circuitry light up in a color derived from the owner. The four front lights show health, estimated hover time, free cargo slots and danger, from left to right. **Danger stays dark** until drones can perceive threats. All lights go out on shutdown or exhaustion. See the [visual guide](docs/planning/BLOCK-006.md).
+
 **Destroyed drones explode and can damage terrain.** Lethal falls and water count. An empty drone deals half an ordinary creeper's blast damage. TNT and gunpowder increase it. Keep tests away from builds. See [BLOCK-004](docs/planning/BLOCK-004.md) for the drop rules and a Creative playtest.
 
 Power enables hover. Autonomous movement, weapons and combat are future work.

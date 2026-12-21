@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -40,6 +41,14 @@ public final class DroneEntity extends LivingEntity {
     private static final double IMPULSE_RETENTION = 0.6;
     private static final EntityDataAccessor<Long> NUMBER =
             SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Integer> HUE =
+            SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Byte> SHELL =
+            SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte> FUEL_LIGHT =
+            SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte> SPACE_LIGHT =
+            SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BYTE);
     private @Nullable UUID ownerId;
     private final DronePower power = new DronePower();
     private final SimpleContainer armor = new SimpleContainer(1);
@@ -63,6 +72,10 @@ public final class DroneEntity extends LivingEntity {
     protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
         data.define(NUMBER, 0L);
+        data.define(HUE, -1);
+        data.define(SHELL, (byte) -1);
+        data.define(FUEL_LIGHT, (byte) 0);
+        data.define(SPACE_LIGHT, (byte) 0);
     }
 
     @Override
@@ -70,6 +83,9 @@ public final class DroneEntity extends LivingEntity {
         super.onAddedToLevel();
         if (level() instanceof ServerLevel server) {
             previousTrackingPosition = trackingPosition();
+            // One player per faction. Send only a stable hue until factions have explicit colors.
+            entityData.set(HUE, ownerId == null ? -1 : Math.floorMod(ownerId.hashCode(), 360));
+            refreshAppearance(server);
             if (getDroneNumber() == 0) {
                 entityData.set(NUMBER, DroneIds.next(server));
             }
@@ -91,9 +107,58 @@ public final class DroneEntity extends LivingEntity {
         return entityData.get(NUMBER);
     }
 
+    public int ownerHue() {
+        return entityData.get(HUE);
+    }
+
+    public @Nullable Identifier shell() {
+        int index = entityData.get(SHELL);
+        return index < 0 ? null : Blockdrones.ARMOR.get(index).getId();
+    }
+
+    public DroneLight fuelLight() {
+        return DroneLight.decode(entityData.get(FUEL_LIGHT));
+    }
+
+    public DroneLight spaceLight() {
+        return DroneLight.decode(entityData.get(SPACE_LIGHT));
+    }
+
+    public DroneLight healthLight() {
+        return fuelLight() == DroneLight.OFF ? DroneLight.OFF : DroneLight.fraction(getHealth() / getMaxHealth());
+    }
+
+    private void refreshAppearance(ServerLevel server) {
+        var stack = armor.getItem(0);
+        int shell = -1;
+        if (DroneArmor.fits(stack)) {
+            for (int i = 0; i < Blockdrones.ARMOR.size(); i++) {
+                if (stack.is(Blockdrones.ARMOR.get(i).get())) {
+                    shell = i;
+                    break;
+                }
+            }
+        }
+        entityData.set(SHELL, (byte) shell);
+        var fuel = DroneLight.OFF;
+        var space = DroneLight.OFF;
+        if (power.enabled() && isAlive()) {
+            var cargo = power.estimate(server, blockPosition());
+            fuel = DroneLight.fuel(cargo.hoverTicks(power.remaining()));
+            if (fuel != DroneLight.OFF) {
+                space = DroneLight.fraction((float) cargo.freeSlots() / DronePower.SLOTS);
+            }
+        }
+        entityData.set(FUEL_LIGHT, (byte) fuel.ordinal());
+        entityData.set(SPACE_LIGHT, (byte) space.ordinal());
+    }
+
     @Override
     public void updateDataBeforeSync() {
         super.updateDataBeforeSync();
+        if (level() instanceof ServerLevel server) {
+            refreshAppearance(server);
+        }
         // Relative packets round to 1/4096 block, enough for a client touching
         // one face to overlap the server's cube. Flush the exact resting pose
         // even if the last movement was below the tracker's send threshold.
