@@ -16,7 +16,7 @@ Do not confuse a reversible test default with permanent balance. Ask the owner o
 
 ## Future systems — not bootstrap blockers
 - Manufacturing/armor/laser crafting recipes, maintenance and repairs. [BLOCK-005](BLOCK-005.md) uses vanilla chestplate durability and provisional wear, with no repair or enchantment system.
-- Representation and failure rules of additional directives; command permissions, succession, subordinate telemetry, ownership on player death.
+- Representation and failure rules of additional directives; command permissions, succession, reported subordinate status and ownership on player death. [Physical written reports and optional military/fuel redstone alarms](../design/DOMAIN_MODEL.md#5-knowledge-and-communication) are approved; format, timing, delivery, routing, alarm thresholds, signal/reset behavior, chunk activity, and player-facing visibility remain open. No automatic omniscient facility telemetry or dedicated group-intelligence tier.
 - Facility blueprint formats, capture and repair details, upgrade costs, economic forecasts, reservations and authorized transfer protocols.
 - Population and autonomous faction starting conditions; influence overlap; Nether traversal.
 - Scale benchmarks/hardware/density, managed chunk loading, persistence migration, owner-offline rules.
