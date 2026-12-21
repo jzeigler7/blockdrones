@@ -42,14 +42,43 @@ Phase II, section 01 — 2026-12-11. Approved design directions and explicitly l
 
 ## 5. Knowledge and communication
 
-- Preserve the strict physical line-of-sight requirement: drones cannot directly perceive hidden blocks/entities through walls. Miners discover and harvest visible resources as they work.
-- No automatic faction-wide sharing of discovered resource locations or dedicated scouting/communications infrastructure is required. Do not build a shared resource-discovery database merely for architectural completeness.
-- Candidate rule (not yet approved): a commander has complete organizational knowledge of subordinate activity, but not peers or superiors. Recommended interpretation is privileged operational telemetry rather than magical physical perception. A commander may know a subordinate's directive, status and inventory without obtaining hidden terrain knowledge.
-- Scope of telemetry (direct versus transitive subordinates), update frequency, whether visible observations are relayed, commander/player access and persistence are unresolved. Command messages are possible without simulating physical radio relays; delivery rules TBD.
+**Owner-approved direction (2026-12-21).** The civilization's information system is primarily for strategic discoveries and economic/administrative coordination. This supersedes the earlier candidate for automatic, complete subordinate telemetry and the earlier default against physical communication infrastructure. This is future gameplay design, not approval to implement it during Personal Guardian.
+
+### 5.1 Discoveries and local agency
+
+- Preserve strict physical line of sight and proximity constraints on perception and direct yellow-laser communication. Drones cannot directly perceive hidden blocks/entities through walls or consult unseen world state. No automatic faction-wide knowledge propagation.
+- Drones performing any directive, including scouts, may discover and report geographically or strategically significant information to administrators: biomes, enemy military units and facilities, naturally generated structures, and other significant world features. High-level decisions should depend on information actually received, which can become outdated. Exact discovery schemas, significance criteria and map/reporting behavior remain open.
+- Routine local knowledge and problem solving belong to individual directive execution. Miners discover and harvest visible ore as they work; individual drones handle ordinary obstacles, clear paths where legitimately feasible, and react to nearby threats. Do not introduce a dedicated group-intelligence tier or share every local observation merely for architectural completeness.
+- Nearby drones may communicate directly through yellow lasers. Coordinating nearby drones into a combat formation when outnumbered is a candidate application, not a finalized command-permission or combat behavior specification.
+
+### 5.2 Physical written reports
+
+**Decision:** Facility managers and other appropriate contacts in the command hierarchy periodically communicate detailed operational information through actual written books. Reports are physically delivered to the intended recipient using existing item transportation infrastructure where available; delivery by courier is also a candidate. The receiving administrator learns the reported information upon receipt, rather than having omniscient access to each facility's current state.
+
+- Reports include facility personnel and their condition (including drone health), inventory/resources, fuel status and requested supplies. Additional relevant operational details, such as equipment condition and production, may be included as those systems develop.
+- Reports should be readable by players in-game as written books and interpretable by recipient drones. They must reflect information legitimately available to their author. Do not invent resources, bypass physical item transport, or silently update a recipient's knowledge before delivery.
+- A report is a snapshot, not a live remote inventory. Sender/facility identity and report time are recommended metadata. Delayed or lost reports can leave superiors with incomplete or outdated knowledge.
+- The canonical server-side accounting of actual items remains distinct from an autonomous administrator's reported knowledge; this does not settle what the player's civilization panel may display.
+
+### 5.3 Optional redstone emergency alarms
+
+**Decision:** Facilities may optionally construct physical redstone connections to their appropriate administrative point of contact. These provide rapid, simple emergency signals; detailed information remains the purpose of written reports. The initial approved alarm types are:
+
+| Alarm | Purpose |
+| --- | --- |
+| Military emergency | Request prompt reinforcements when the facility is under attack and its local defenses are insufficient. |
+| Fuel emergency | Request expedited fuel delivery when ordinary supply arrangements are unlikely to prevent a critical shortage. |
+
+- Alarm infrastructure is optional, not a prerequisite for building or operating a facility. It uses actual world infrastructure and materials, subject to legitimate redstone connectivity, simulation and chunk-loading constraints.
+- Severed or unavailable connections cannot deliver an alarm. Redundant or protected infrastructure and shared transport/communication tunnels are natural options, not mandatory designs.
+- A facility may send an expedited written report alongside an alarm to explain its circumstances. An initial response can be based on the alarm, with subsequent decisions refined by the report.
+- A third dedicated infrastructure alarm for catastrophic damage, flooding or fire was considered; defer it unless a demonstrated need merits inclusion. Do not add additional alert types or a general-purpose redstone data-transmission protocol by default.
+
+**Open:** Report format, physical authoring and receipt mechanics, cadence, event-driven reporting, recipient identity and routing, book consumption/storage, stale or lost reports, exact yellow-laser permissions and protocol, alarm thresholds, signal encoding/acknowledgment/reset, connection verification and loaded/unloaded chunk behavior. Decide the player-facing map and statistics visibility separately. Validate selected-version mechanics and performance before implementation.
 
 ## 6. Non-goals and design discipline
 
-Avoid permanent occupations, universal formal ranks, mandatory group membership, formal colonies, collaborative faction ownership, rebellion mechanics, general facility registration, and physical communications networks unless requirements change. Model real gameplay requirements, not every possible abstraction. Preserve previous foundational requirements: no natural despawn, persistence, actual resource costs, multiplayer authority, vanilla-first interactions and scale targets.
+Avoid permanent occupations, universal formal ranks, mandatory group membership, formal colonies, collaborative faction ownership, rebellion mechanics, general facility registration, and mandatory communications networks. Optional physical written-report logistics and redstone emergency alarms are now approved (section 5). Model real gameplay requirements, not every possible abstraction. Preserve previous foundational requirements: no natural despawn, persistence, actual resource costs, multiplayer authority, vanilla-first interactions and scale targets.
 
 ## 7. Next design step
 

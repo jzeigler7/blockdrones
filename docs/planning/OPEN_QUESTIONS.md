@@ -9,14 +9,14 @@ Do not confuse a reversible test default with permanent balance. Ask the owner o
 ## Personal Guardian — resolve when relevant
 - [BLOCK-002](BLOCK-002.md) uses immediate falling, manual restart and furnace ticks for testing. Revisit acceleration, burn rates, safe landing, automatic wake and owner logout/death/portal behavior after playtesting.
 - Playtest health, movement, 32-block perception starting range, 18/36-slot inventories, armor scaling, laser accuracy/damage/range/cooldown and equipment durability. Use current spec defaults, not a fresh design exercise.
-- Exact water contacts, rain exposure geometry, waterlogging, biological status-effect matrix and sponge mechanics. [Direct rain lethality, insulation, aquatic discharge and overdrive](../design/2026-12-18_DESIGN_DECISIONS.md) are approved directions. Decide how discharge and overdrive interact with [ordinary blasts](BLOCK-004.md). Field-test blast strength, drop rules and chain timing.
+- Exact water contacts, rain exposure geometry, waterlogging, biological status-effect matrix and sponge mechanics. [Direct rain lethality, insulation, aquatic discharge and overdrive](../design/2026-12-18_DESIGN_DECISIONS.md) are approved directions. Overdrive is now approved as permanent and fuel-independent, with catastrophic destruction as a possible lightning-acquisition outcome; acquisition odds, manual overdrive shutdown and how the special blasts/discharge interact with [ordinary blasts](BLOCK-004.md) remain open. Field-test blast strength, drop rules and chain timing.
 - Threat proximity and neutral/aggravated mob rules, engagement limit, survival policies/defaults, group perception/assignment sharing, friendly blast mitigation.
 - [BLOCK-003](BLOCK-003.md) limits both menus to owners and inventory transfers to the nearby drone menu. Future decisions include reporting unloaded drones, remote power delivery when unloaded, map discovery rules, and which status fields to add as capabilities arrive.
 - Placement/use of additional inventory items, weapon break fallback and diagnostic policies.
 
 ## Future systems — not bootstrap blockers
 - Manufacturing/armor/laser crafting recipes, maintenance and repairs. [BLOCK-005](BLOCK-005.md) uses vanilla chestplate durability and provisional wear, with no repair or enchantment system.
-- Representation and failure rules of additional directives; command permissions, succession, subordinate telemetry, ownership on player death.
+- Representation and failure rules of additional directives; command permissions, succession, reported subordinate status and ownership on player death. [Physical written reports and optional military/fuel redstone alarms](../design/DOMAIN_MODEL.md#5-knowledge-and-communication) are approved; format, timing, delivery, routing, alarm thresholds, signal/reset behavior, chunk activity, and player-facing visibility remain open. No automatic omniscient facility telemetry or dedicated group-intelligence tier.
 - Facility blueprint formats, capture and repair details, upgrade costs, economic forecasts, reservations and authorized transfer protocols.
 - Population and autonomous faction starting conditions; influence overlap; Nether traversal.
 - Scale benchmarks/hardware/density, managed chunk loading, persistence migration, owner-offline rules.

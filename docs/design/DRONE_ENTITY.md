@@ -10,16 +10,7 @@ Owner review: 2026-12-17. Gameplay decisions below reflect the owner’s latest 
 
 ## Visual feedback candidates from the BLOCK-001 playtest
 
-The owner likes the provisional mechanical shell and lens, with texture refinements deferred. Preserve the one-block silhouette and readable crosshair ID. Future armor should leave the lens and any chosen indicators visible. The following ideas are for field testing before a visual design is selected.
-
-| Meaning | Candidate cue | What to check |
-| --- | --- | --- |
-| Faction | Give the lens a persistent faction hue. | Can nearby players distinguish friend from foe in shade or at night? |
-| Health | Try the owner's saturated-to-pale progression, such as red to pink. Compare it with a segmented rim that loses lit sections as damage increases. | Does a damaged red drone still look like it belongs to the red faction? Can players read damage without relying on hue? |
-| Low fuel | A small separate red warning light near the lens, like a dashboard indicator. Consider an amber variant or a distinctive slow double blink. | Can a red faction drone signal low fuel clearly even when damaged? |
-| Power | Darken the lens center when off while retaining a colored bezel. | Is shutdown distinguishable from low health? |
-
-Try a healthy and a damaged drone side by side with armor equipped, then toggle the fuel warning. Keep exact telemetry in the authorized UI. Decide which coarse cues opponents can see before implementing any additional synchronization.
+The owner's 2026-12-19 follow-up selected the future visual direction in [the amended design record](2026-12-18_DESIGN_DECISIONS.md#8-drone-visual-language), superseding the earlier visual candidates. Preserve the one-block cube and crosshair ID. An exposed cybernetic chassis and material-specific armor shells share a central faction-colored optical eye and circuitry. Four separate front LEDs beneath the eye (left to right: health, fuel, inventory capacity, danger level) use light blue, light green, yellow, orange, red and unlit black. The eye, LEDs and some faction-colored patches remain exposed on every shell. Normal drones extinguish all lights when off or out of fuel; future permanent overdrive uses continuously randomized LEDs with faction-colored eye/circuitry and no fuel requirement. Exact texture geometry, balance thresholds and manual overdrive shutdown are open. Keep current implemented visuals until an appropriate ticket is approved; this is design documentation, not an implementation assignment.
 
 ## Starting balance (tunable)
 | Property | Initial test value or intent |
@@ -40,10 +31,14 @@ The owner approved [BLOCK-002](../planning/BLOCK-002.md) for the first playtest.
 - Hovering and flight consume fuel; acceleration increases consumption. Firing a laser does not consume additional fuel; it wears the equipped laser.
 - Automatically burn eligible furnace fuels from real inventory. Respect fuel values and container remainders where relevant. Exact conversion rate, capacity and burn formula open.
 - Manual power on/off is available to authorized player. IDLE supports zero-consumption shutdown; powered stationary hovering is not equivalent to shutdown. Exhaustion and shutdown restore gravity. Safe landing vs immediate shutdown, wake conditions and automatic resume are unresolved.
-- Do not grant infinite fuel as production behavior; developer test supplies are fine.
+- Ordinary drones must not receive infinite fuel as production behavior; developer test supplies are fine. The approved future [permanent lightning overdrive](2026-12-18_DESIGN_DECISIONS.md#5-lightning-induced-overdrive) is a deliberate exception: it is self-sustaining, consumes no fuel, and cannot suffer fuel exhaustion. Qualifying strikes risk catastrophic destruction and a large explosion. This exception is future work, not a change to BLOCK-002.
 
 ## Armor and equipment
-Seven custom armor items are included in the initial content scope: Leather Drone Armor, Chainmail Drone Armor, Copper Drone Armor, Iron Drone Armor, Gold Drone Armor, Diamond Drone Armor, Netherite Drone Armor. Crafting recipes deferred. Use a specialized armor slot rather than vanilla humanoid armor slots (proposed GUI layout accepted as prototype).
+**Decision (confirmed 2026-12-19):** Drone armor is a distinct family of Blockdrones items, separate from all ordinary player-wearable armor. Each material tier has its own drone-armor item identity, dedicated inventory icon and equipped shell appearance; never use a vanilla chestplate, helmet, leggings or boots as the drone armor item. Players may carry, craft and transfer drone armor, but cannot wear it in their own equipment slots. Drones equip it in their single specialized drone armor slot; vanilla humanoid armor cannot be inserted as drone armor. Borrowing vanilla armor durability/material values does not imply sharing the item or equipment system.
+
+Seven custom armor items are included in the initial content scope: Leather Drone Armor, Chainmail Drone Armor, Copper Drone Armor, Iron Drone Armor, Gold Drone Armor, Diamond Drone Armor, Netherite Drone Armor. Crafting recipes deferred. The future sponge-based insulated armor form follows the same drone-only item/equipment distinction; its recipe and relationship to other tiers remain open.
+
+Inventory art should depict the standalone, unequipped protective shell or frame sized for the one-block chassis, not a humanoid chestplate, not a complete drone, and not a faction-colored powered device. The owner approved the [armor inventory sprite concept sheet](art/DRONE_ARMOR_ITEM_SPRITES.png) on 2026-12-19: eight faction-neutral, hollow cubic protective frames, one per material (including the future insulated form). This approved image is the visual reference, not a finished game texture atlas. A 32×32 transparent PNG per item is a proposed production target; recreate and verify each at inventory scale during an approved asset ticket. Equipped armor follows the [approved visual direction](2026-12-18_DESIGN_DECISIONS.md#8-drone-visual-language), retaining the eye, four LEDs and visible faction-colored circuitry.
 
 | Tier | Initial illustrative damage reduction |
 | --- | ---: |
