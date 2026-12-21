@@ -63,13 +63,13 @@ The owner reviewed all 18 proposed applications and approved 1–15, 17 and 18. 
 | 17 | Automated military mobilization | Approved. Authorized alerts prepare armories, reserved equipment, transportation and defensive installations as appropriate; drones execute actual deployment directives. |
 | 18 | Concealed infrastructure | Approved. Hidden entrances, caches, concealed/retractable defense positions and decoy corridors exploit physical camouflage and redstone mechanisms. |
 
-### Decoy facilities — owner-proposed candidate (2026-12-21)
+### Decoy facilities — owner-approved direction (2026-12-21)
 
-The owner proposed facilities deliberately constructed as false high-value targets. A convincing exterior could suggest a factory, command center, warehouse or other valuable installation, while the interior contains little or no productive infrastructure or valuable cargo and may contain automated redstone defenses, including explosive traps. The intent is to divert enemy attention and resources away from genuine installations, rather than create an economically productive facility.
+**Decision:** Include deliberately deceptive facilities as a future strategic capability. A convincing exterior could suggest a factory, command center, warehouse or other valuable installation, while the interior contains little or no productive infrastructure or valuable cargo and may contain automated redstone defenses, including explosive traps. The intent is to divert enemy attention and resources away from genuine installations, rather than create an economically productive facility.
 
 - Decoys should use real blocks, circuits, explosives and other materials, with real construction and maintenance costs. They may be unstaffed or lightly staffed where practical. Do not fabricate valuable stored items, force enemy AI to target decoys, or create false discoveries through hidden engine metadata.
 - Their effectiveness should come from an opponent's limited observations and reported intelligence: an enemy may misclassify a convincing exterior, reassess through reconnaissance or discovery, and eventually realize the site was a decoy. A genuine facility-like appearance need not imply that a site actually fulfills its apparent function.
-- Automated defenses and deception beyond exterior appearance are candidate refinements; no exact decoy blueprint, dedicated mandatory facility category, intelligence deception protocol, or specific trigger is settled. Balance construction and expendable defense costs against the resources diverted from genuine defenses.
+- Automated redstone defenses, including explosive traps, are approved applications of the decoy concept. Deception beyond exterior appearance remains a candidate refinement; no exact decoy blueprint, dedicated mandatory facility category, intelligence deception protocol, or specific trigger is settled. Balance construction and expendable defense costs against the resources diverted from genuine defenses.
 
 ## Autonomous civilization personalities — owner-approved 2026-12-21
 
