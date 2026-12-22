@@ -12,6 +12,18 @@ Drones should exercise tactical judgment and use Minecraft's physical environmen
 - Strategic equipment: upgraded combat modules and spyglasses, enchantments, brewing, long-range observation and possible sniper outposts. Multi-chunk engagement is an aspiration constrained by actual perception, loaded terrain, networking and performance.
 - Other exploratory ideas: intentional self-destruction, hopper-based inventory interference, obsidian containment, sponge equipment granting water protection. Vanilla feasibility and multiplayer balance must be investigated.
 
+## Emergency signal spoofing (approved future capability)
+
+**Decision (2026-12-22):** Invading drones should be able to exploit an enemy civilization's physical redstone emergency network to fabricate an emergency at a location other than the intended invasion target. If defenders respond by diverting reinforcements, the invading force can exploit the resulting reduction in defensive strength. This is an emergent military deception tactic, not a guaranteed outcome or a new implementation assignment.
+
+- Use legitimate in-game redstone interactions and discovered infrastructure rather than an abstract hacking ability, dedicated hacking laser, or access to hidden enemy state.
+- The response must follow the defending faction's actual emergency response policies, available personnel and known information. Spoofing must not automatically remove defenders or guarantee an undefended target.
+- Candidate counterplay: protected or concealed circuits, independent verification of alarms, minimum garrisons and infrastructure patrols. These are proposals, not mandatory designs.
+- Related candidates: suppression of emergency signals, false fuel emergencies and multiple false alarms.
+- Open: how drones identify signal semantics and destinations, coordinate deception with other units, assess whether a diversion succeeded, and distinguish genuine emergencies from fabricated ones. Preserve physical access, perception, resource and multiplayer constraints.
+
+Implement only after the relevant redstone emergency infrastructure, reconnaissance, world interactions and coordinated military response systems exist and a corresponding ticket is approved. Future tests should demonstrate both a successful diversion and a failed attempt against a defender that retains its garrison or verifies the alarm.
+
 ## Design approach (proposal)
 Model reusable, validated action primitives and tactical objectives rather than a giant collection of independent scripted directives. Begin with conventional combat decision-making and reproducible test scenarios; introduce multi-agent optimization or trained policies only after establishing a competent baseline. Tactical catalog entries should specify requirements, preconditions, resource cost, failure modes, counterplay and tests.
 
