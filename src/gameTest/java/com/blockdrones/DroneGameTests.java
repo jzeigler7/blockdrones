@@ -59,6 +59,29 @@ public final class DroneGameTests {
         register(event, "drone_armor_persistence", DroneArmorTests::persistence);
         register(event, "drone_armor_water", DroneArmorTests::water);
         register(event, "drone_lights", DronePowerTests::lights);
+        register(event, "laser_modules", LaserTests::modules);
+        register(event, "laser_harvest", LaserTests::harvest);
+        register(event, "laser_progression", LaserTests::progression);
+        register(event, "laser_combat", LaserTests::combat);
+        register(event, "laser_miss", LaserTests::miss);
+        register(event, "laser_rays", LaserTests::rays);
+        register(event, "laser_terrain", LaserTests::terrain);
+        register(event, "laser_protected", LaserTests::protectedTerrain);
+        register(event, "laser_charge", LaserTests::charge);
+        register(event, "laser_gap", LaserTests::gap);
+        register(event, "laser_burst", LaserTests::burst);
+        register(event, "laser_turn", LaserTests::turn);
+        register(event, "laser_repeat", LaserTests::repeat);
+        register(event, "laser_recoil", LaserTests::recoil);
+        register(event, "laser_ring", LaserTests::ring);
+        register(event, "turret_supplies", LaserTests::supplies);
+        register(event, "turret_route", LaserTests::route);
+        register(event, "turret_escape", LaserTests::escape);
+        register(event, "laser_ring_damage", LaserTests::ringDamage);
+        register(event, "turret_targeting", LaserTests::targeting);
+        register(event, "turret", LaserTests::turret);
+        register(event, "laser_tripod", LaserTests::tripod);
+        register(event, "laser_safety", LaserTests::safety);
     }
 
     private static void register(RegisterEvent event, String path, Consumer<GameTestHelper> test) {

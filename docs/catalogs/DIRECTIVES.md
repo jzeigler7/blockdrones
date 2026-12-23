@@ -74,7 +74,8 @@ These are desired behavior families, not a settled list of distinct directive cl
 
 | Working directive / family | Purpose and scope | Details to define |
 | --- | --- | --- |
-| DEFEND_PLAYER | First selected gameplay directive: follow and protect the assigned player from vanilla hostile mobs. See [detailed specification](DEFEND_PLAYER.md). | Stage baseline solo protection before group and item-enabled tactics; tune in playtests. |
+| [TURRET](TURRET.md) | First implemented directive. Dock on a visible tripod and engage nearby enemies using the allowed orange modes. | Tune target priorities and Ring after playtesting. |
+| DEFEND_PLAYER | Planned guardian directive. Follow and protect the assigned player from vanilla hostile mobs. See [detailed specification](DEFEND_PLAYER.md). | Stage baseline solo protection before group and item-enabled tactics; tune in playtests. |
 | ATTACK | Engage designated hostile targets. | Single versus multiple mobs, drone opponents, range, targeting, engagement and completion. |
 | SELF_DEFENSE | Respond to immediate threats during other assignments. | Threat detection, whether protected by escort, attack versus flee, resume prior directive. |
 | GUARD / DEFEND | Protect a facility, entity, location or position. | Guard radius, threat assessment, patrol versus stationary defense, response and persistence. |
@@ -135,7 +136,7 @@ This is a documentation convention, not a mandate for a specific Java interface 
 
 ## 5. Open decisions and next review
 
-- DEFEND_PLAYER is the first selected gameplay directive; see its detailed specification and the Personal Guardian milestone. MINE and other directives remain future candidates; derive actions only when needed.
+- TURRET is implemented. DEFEND_PLAYER remains planned for the Personal Guardian milestone. MINE and other directives remain future candidates; derive actions only when needed.
 - Settle combat policy architecture later with concrete combat scenarios; do not create a separate directive for every enemy count or hardcode every maneuver.
 - Define powered-down IDLE wake/landing behavior, general unassigned behavior, emergency fuel and maintenance fallback, and what constitutes valid protection by an escort.
 - Decide the division between facility, port, force and general command directives; avoid duplicative management abstractions.

@@ -13,7 +13,17 @@ Each tier has a hollow frame icon and a matching shell. The eye and circuitry li
 
 **Destroyed drones explode and can damage terrain.** Lethal falls and water count. An empty drone deals half an ordinary creeper's blast damage. TNT and gunpowder increase it. Keep tests away from builds. See [BLOCK-004](docs/planning/BLOCK-004.md) for the drop rules and a Creative playtest.
 
-Power enables hover. Autonomous movement, weapons and combat are future work. The next planned [BLOCK-007](docs/planning/BLOCK-007.md) implements the [integrated laser and tool-module system](docs/design/LASERS.md), not the autonomous guardian directive.
+## Trying the integrated laser
+
+In the development client, choose **Singleplayer → BLOCK-007 Laser Range** for the [prepared stations and reset instructions](docs/planning/BLOCK-007.md#laser-range). In other Creative worlds search for **Module**. Shift-click to equip Extraction, Agricultural and Combat modules. A second module in the same family goes to cargo.
+
+Open a powered drone, click the mode button to cycle from **Harvest** through **Standard**, **Rapid**, **Cluster**, **Cannon** and **Ring**, then press Esc. Stand beside the drone, aim at a block or entity and press **V**. Stay within interaction range through the shot. This test key is Creative-only. Green harvests drop real loot where the block was. Orange shots can hit friendly targets and damage terrain. See the [laser specification](docs/design/LASERS.md). Leave air between the drone and its block target. The drone turns smoothly before each beam. Hold **V** in Rapid to keep firing while you move the crosshair. Release to stop. Select Ring to edit its shot count, starting yaw and tilt in the main menu. Click **Apply**.
+
+## Trying TURRET
+
+Open a powered drone and choose **Start TURRET**. It can equip a usable combat module and deploy a tripod from cargo if needed. Open **TURRET settings** to choose the allowed modes and change the default critical-health behavior from **Escape and fire** to **Hold position**. The drone flies to the nearest free visible tripod within five blocks on each axis and engages visible threats within ten blocks. Destroying the stand leaves [TURRET](docs/catalogs/TURRET.md) running with recoil. Removing the module ends it.
+
+Try **[TURRET Survival Lab](docs/planning/HANDOFF.md#turret-survival-lab)** to compare a four-zombie Ring sweep, automatic equipment, climbing, tunnelling, escape routes and instant recoil. Cannon whistles and shakes during its five-second charge, then kicks back 7.5 blocks in open space. A Drone Tripod absorbs the kick. Cannon still costs 2 HP and the drone refuses lethal recoil.
 
 ## Development
 

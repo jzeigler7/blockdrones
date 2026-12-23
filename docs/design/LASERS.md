@@ -8,6 +8,10 @@ All drones have one integrated multifunctional emitter; laser colors indicate th
 
 The owner's core principle is parity with the player's personal resource economy: preserve the correct tool type, material progression, harvesting eligibility and meaningful wear. A drone cannot successfully harvest diamond-bearing ore for its proper drops with a tool below the vanilla requirement, nor obsidian without a diamond-equivalent or better tool. Model these requirements against the exact selected Minecraft version and its real block/tool rules and loot tables, not a hand-maintained invented tier hierarchy. Gold is not a universally superior mining material.
 
+For both active colors, turn the whole drone smoothly in yaw and pitch to align the eye with the actual beam. Choose each random deviation before turning. Follow the shorter yaw arc with a provisional maximum of 36 degrees per axis per server tick. Clients interpolate the synchronized poses between ticks. A beam waits for alignment, including after movement during the turn. Keep the one-block collision box.
+
+Reject block targets touching the drone, including its support, and require air along the segment outside the body between lens and impact. Check each beam against current obstructions. A rejected trigger spends nothing. These checks do not protect nearby blocks from the splash of a legal shot.
+
 Drones can also use legitimate vanilla items independently of lasers (e.g. potions, TNT, ender pearls and redstone); do not funnel all world interaction through the emitter.
 
 ## 2. Drone-specific tool modules
@@ -30,7 +34,7 @@ Enchantments: support equivalent vanilla enchantment economics when implemented 
 
 ## 3. Green — harvesting
 
-A successful shot instantaneously breaks and harvests its targeted block. No mining-progress bar, sustained beam, hardness-driven per-block mining duration or material-dependent shot travel time. Module material controls eligible harvests, durability and time before the next shot; the effective tool class depends on the target block. An agricultural module supplies hoe-equivalent harvesting; tilling belongs to a later agriculture ticket.
+Green turns first if needed and rechecks the path. On alignment a successful shot instantaneously breaks and harvests its targeted block. No mining-progress bar, sustained beam, hardness-driven per-block mining duration or material-dependent shot travel time. Module material controls eligible harvests, durability and time before the next shot; the effective tool class depends on the target block. An agricultural module supplies hoe-equivalent harvesting; tilling belongs to a later agriculture ticket.
 
 Respect real block eligibility, correct tool classes, unbreakable blocks, legal world edits, actual loot and item collection. No through-wall harvest or remote inventory teleports. Default to rejecting an ineligible attempt without producing loot or deleting the target; failed target validation must not create resources. Use actual drops (including vanilla behavior for ores); normal cargo collection/transport is separate unless already implemented. For eligible bare-hand harvests, the emitter can act with player bare-hand-equivalent eligibility, slower cooldown, no module wear and correct drops, allowing the first wood resources to be acquired. No separate fallback that circumvents progression. If the equipped tool breaks, do not continue using its effects or bypass eligibility.
 
@@ -51,22 +55,57 @@ The bare-hand cooldown and numeric table are test defaults, not release balance.
 
 ## 4. Orange — combat and targeted destruction
 
-The owner approved direct damage on entity impact and a weaker-than-TNT explosion on terrain impact. Raycast from the actual emitter in the aimed direction; first valid collision wins. A direct entity hit is not also a terrain explosion. A terrain hit can cause normal bounded collateral entity damage and knockback where applicable. Respect actual armor, hit rules, terrain protection, mob griefing and multiplayer permissions. Friendly fire is mechanically possible; later AI must intelligently avoid unacceptable friendly risk. No through-wall firing; shots can hit intervening entities/terrain instead of their intended target.
+Entity hits deal direct damage. Terrain hits explode with mode-specific power. Cannon matches one ordinary TNT. Raycast from the actual emitter in the aimed direction; first valid collision wins. A direct entity hit is not also a terrain explosion. A terrain hit can cause normal bounded collateral entity damage and knockback where applicable. Respect actual armor, hit rules, terrain protection, mob griefing and multiplayer permissions. Friendly fire is mechanically possible; later AI must intelligently avoid unacceptable friendly risk. No through-wall firing; shots can hit intervening entities/terrain instead of their intended target.
 
-Instantaneous beam travel after an aiming period. Accuracy decreases with distance; no guaranteed hits or magical homing. Use provisional 32-block maximum range, 0.5-second ordinary aiming time and 5-second Cannon charging time. Aim and cooldown may overlap, but every shot must satisfy its aim and cooldown preconditions. Cancel pending shots if the drone powers off, loses a usable module or no valid action remains. Bounded range, deterministic test hooks and tunable spread are required.
+Instantaneous beam travel after an aiming period. Accuracy decreases with distance; no guaranteed hits or magical homing. Maximum range is 32 blocks. Standard, Ring and Cluster aim for 0.5 seconds, Rapid aims for 0.25 seconds and Cannon charges for 5 seconds. Aim and cooldown may overlap, but every shot must satisfy its aim and cooldown preconditions. Cancel pending shots if the drone powers off, loses a usable module or no valid action remains. Bounded range, deterministic test hooks and tunable spread are required.
 
 | Mode | Direct damage budget (HP) | Cooldown | Shot behavior |
 | --- | ---: | ---: | --- |
-| Standard | 12 | 5 s | Single beam |
-| Rapid | 1.2 | 0.5 s | Single weaker beam |
-| Cluster | 12 total | 5 s | Six deviated beams, each one-sixth of the standard budget |
+| Standard | 24 | 5 s | Single beam |
+| Rapid | 2.4 | 0.25 s | Single weaker beam |
+| Cluster | 24 total | 5 s | Six 4 HP beams, 1–2 ticks apart |
 | Cannon | 144 | 60 s | Single high-output beam with long charge |
+| Ring | 24 per distinct target, 144 total | 60 s from last emission | One complete revolution in the configured plane |
 
-These approved playtest starting values are intentionally tunable, not final balance. Standard aims for two hits against an ordinary 20-HP unarmored target rather than the superseded one-shot guardian plan. Respect vanilla damage timing/armor without accidentally granting six full-strength hits or silently replacing balance. Use a shared orange cooldown determined by the fired mode; switching between modes, equipment or menus must not bypass it.
+These approved playtest starting values are intentionally tunable, not final balance. Standard should kill a normal, unequipped zombie with one direct hit. Armor can still save equipped targets. Respect vanilla damage timing/armor without accidentally granting six full-strength hits or silently replacing balance. Use a shared orange cooldown determined by the fired mode; switching between modes, equipment or menus must not bypass it.
 
-Combat-module durability cost is proportional to the theoretical raw damage budget of the fired shot divided by the vanilla sword's ordinary fully charged base damage for that material. For illustrative iron sword damage 6 HP, a standard shot costs 2 durability; rapid 0.2, cluster 2 combined, cannon 24. Use actual version-specific values; do not hard-code guessed sword attributes. All material variants support the same firing modes and damage defaults when sufficient durability is available; material affects lifetime economic capacity, not ordinary shot strength. Charge the module on firing regardless of a miss, armor reduction or target count; do not charge on rejected requests. Consume all required wear atomically or do not fire. Store fractional wear on the item stack and handle breaking/last-use behavior without free shots; quantify any representational rounding and ensure it cannot be exploited. No extra fuel/charge resource.
+### Module cost and terrain balance
 
-Terrain damage has **no additional** economic cost beyond the same standard combat-module wear. Distinct modes may vary terrain effect, but output does not linearly scale blast radius. Starting balance: limit every single trigger (including the combined cluster and Cannon) to less terrain-destructive effect than ordinary vanilla TNT in comparable test terrain. TNT remains preferable for significant demolition and when conserving mineral-derived module durability. Confirm this comparatively with Minecraft tests, do not add a custom mineral surcharge or implement a new TNT mechanic. Exact blast strengths and shape remain tuning variables; apply the existing world's terrain permissions, avoid double accounting, and bound total blast work. Measure damage/crater results rather than assuming an explosion parameter establishes parity.
+Divide the mode's wear budget by the material's actual fully charged vanilla sword damage. Standard, Rapid and Cluster use their direct damage budgets. Cannon uses a provisional 192 HP equivalent for wear while retaining 144 HP direct damage. The increase from 144 to 192 approximates the measured increase from 52–54 to about 72 dirt blocks destroyed. An iron module therefore spends 4, 0.4, 4 and 32 durability per trigger respectively. Material affects capacity. Use the same shot strength for every eligible module.
+
+Charge each action at emission, including misses. Cluster pays for the whole burst on the first beam. Ring pays for each beam separately. Keep fractional wear on the physical stack. There is no extra terrain surcharge, TNT item or fuel cost. A final paid Cluster burst can finish after consuming the last use. Reject insufficient durability before firing.
+
+Standard, Rapid and the complete Cluster trigger should each remove less terrain than ordinary TNT in matched tests. Cannon now targets parity, superseding the original limit. Blast powers are 1.20, 0.50, 0.65 per Cluster impact and 4.0 respectively. These affect splash and knockback. Preserve mob griefing and owner permissions. Compare [actual craters](../planning/BLOCK-007.md#facing-and-staggered-fire) since materials, placement and random blast rays affect results.
+
+After Cluster's normal aim, fire the first beam and start the shared cooldown. Choose a fresh 1–2 tick delay before each of the five remaining beams. Check the original aim point from the current drone position with fresh spread and collision for each beam. Apply terrain hits immediately. Combine confirmed direct hits per target at burst end for vanilla armor and hurt immunity. Interrupting the burst stops future shots and preserves the original wear and cooldown.
+
+Each Cluster ray samples a disk with a radius of 0.16 blocks per block forward, up to 3.2 blocks off center at 20 blocks. Standard, Rapid and Cannon use 0.024. Ring uses evenly spaced directions in its configured plane. Rapid can repeat every five ticks because its aim and cooldown overlap. Tap the test key (default **V**) for one trigger or hold for continuous Rapid. Each repeat requests a fresh server-side sight ray and pays its own wear. Releasing the key cancels any unfinished repeat while preserving the initial tap. Menus, focus loss and loss of control stop held input. Holding the key in another mode sends only the initial trigger. A held repeat never resumes from a saved world.
+
+### Ring
+
+Select Ring in the main menu or open **TURRET settings** to set the number of individual shots (1–32,767, default 24), starting yaw (0–359°) and plane tilt (0–90°). Yaw 0 faces south, 90 west, 180 north and 270 east. Tilt 0 is horizontal, 90 vertical. The heading defines a horizontal line in the plane. The other axis tilts upward. The plane passes through the current lens pivot. The sweep returns to its starting direction without duplicating the first beam.
+
+The first six distinct direct contacts per revolution receive up to 24 HP each before armor. A single target cannot take repeated direct damage during one sweep. A saved sweep remembers these hits. The 144 HP limit applies to direct damage. Terrain power stays at 0.65 per impact and splash remains possible. Ring has a 60-second cooldown and no internal damage. Each beam spends 6 HP equivalent in wear, or 1 iron durability. A default 24-shot sweep spends 24 iron durability. Allow at most one emission per server tick and interpolate between sparse shots. Check the current path, loaded space and air gap for each beam. Skip blocked sectors without charging wear. Insufficient gear stops the sweep. Cooldown restarts on each actual emission. Use **V** in Creative for a manual sweep or allow Ring in [TURRET](../catalogs/TURRET.md).
+
+### Recoil, docking and sound
+
+The server applies recoil opposite the actual beam after spread, including misses. The physical distances below remain independent of direct damage tuning, target armor and wall material.
+
+| Mode | Blocks per emitted beam |
+| --- | ---: |
+| Standard | 0.625 |
+| Rapid | 0.0625 |
+| Cluster | 0.1042 × 6, with each direction rolled separately |
+| Ring | 0.1042 per beam |
+| Cannon | 7.5 |
+
+Overlapping kicks add as vectors. The drone moves on the emission tick with peak speed, then brakes over 13 further ticks. The client uses the actual collision-limited launch displacement to show the onset alongside the beam during position interpolation. Obstacles stop blocked movement. Remaining motion survives a save and reload. Green Harvest has no recoil.
+
+Place a **Drone Tripod** and use the Drone Placer on its top face. Docking is automatic when the center of the drone's base rests on the top plate. The white plate tilts and turns with the base of the drone. At each emission the plate absorbs the entire kick. Lifting off, moving clear or removing the tripod ends support. Normal flight and outside forces still apply.
+
+Each Cannon shot costs **2 HP** of internal damage, a playtest value that applies through armor and on a tripod. At 2 HP or less the drone declines the shot, including if its health drops during the charge. Refusal costs no health, wear or cooldown. This check covers recoil only. Nearby explosions can still be dangerous.
+
+Ring and Cluster share the same spatial pulse. The other modes have distinct sounds. Each Cluster emission plays a separate pulse. During Cannon's five-second charge the chassis visibly vibrates and a kettle whistle rises in pitch and volume. Both follow the synchronized charge and stop on cancellation or firing. Visual shake leaves server aim and collisions unchanged.
 
 ## 5. Other colors (approved direction, future tickets)
 

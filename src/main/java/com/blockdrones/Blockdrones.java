@@ -3,11 +3,16 @@ package com.blockdrones;
 import java.util.List;
 
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.equipment.ArmorMaterials;
 import net.neoforged.bus.api.IEventBus;
@@ -17,6 +22,7 @@ import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -27,6 +33,16 @@ public final class Blockdrones {
 
     private static final DeferredRegister.Entities ENTITIES = DeferredRegister.createEntities(MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
+    static final DeferredBlock<TripodBlock> TRIPOD = BLOCKS.registerBlock("tripod", TripodBlock::new,
+            properties -> properties.noOcclusion().strength(2.5F, 6F).sound(SoundType.METAL));
+    static final DeferredItem<BlockItem> TRIPOD_ITEM = ITEMS.registerSimpleBlockItem(TRIPOD);
+    private static final DeferredRegister.DataComponents COMPONENTS =
+            DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MOD_ID);
+    static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> WEAR =
+            COMPONENTS.registerComponentType("module_wear", builder -> builder
+                    .persistent(Codec.intRange(0, DroneModule.UNIT - 1)).networkSynchronized(ByteBufCodecs.VAR_INT));
+    static final List<DeferredItem<DroneModule>> MODULES = DroneModule.register(ITEMS);
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MOD_ID);
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MOD_ID);
@@ -51,7 +67,11 @@ public final class Blockdrones {
 
     public Blockdrones(IEventBus modBus) {
         ENTITIES.register(modBus);
+        BLOCKS.register(modBus);
+        LaserSounds.EVENTS.register(modBus);
         ITEMS.register(modBus);
+        COMPONENTS.register(modBus);
+        modBus.addListener(LaserPackets::register);
         MENUS.register(modBus);
         ATTACHMENTS.register(modBus);
         modBus.addListener(Blockdrones::registerAttributes);
@@ -67,6 +87,8 @@ public final class Blockdrones {
     private static void creativeItems(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(PLACER.get());
+            event.accept(TRIPOD_ITEM.get());
+            MODULES.forEach(item -> event.accept(item.get()));
         } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             ARMOR.forEach(item -> event.accept(item.get()));
         }

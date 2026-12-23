@@ -1,6 +1,6 @@
 # Personal Guardian — implementation scope and staging
 
-2026-12-17. The owner wants a carefully specified first vertical slice, then iterative development, not exhaustive planning of the whole civilization. This milestone supersedes earlier action-first/MINE-first roadmap suggestions. Read the three companion specifications. DEFEND_PLAYER is the first selected gameplay directive in the living catalog. Existing directives remain prospective.
+2026-12-17. The owner wants a carefully specified first vertical slice, then iterative development, not exhaustive planning of the whole civilization. This milestone supersedes earlier action-first/MINE-first roadmap suggestions. Read the three companion specifications. The owner subsequently selected [TURRET](../catalogs/TURRET.md) as the first implemented directive. DEFEND_PLAYER remains the planned Personal Guardian behavior.
 
 Suggested staging (not a rigid class design):
 1. Bootstrap official mod template after technology approval. Establish repeatable builds, development client/server, test commands and version-specific documentation.

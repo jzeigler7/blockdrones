@@ -1,12 +1,14 @@
 package com.blockdrones.client;
 
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.Function;
 
 import com.blockdrones.Blockdrones;
 import com.blockdrones.DroneEntity;
 import com.blockdrones.DroneLight;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -27,6 +29,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Unit;
 import net.minecraft.util.Util;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -45,10 +48,27 @@ public final class DroneRenderer extends LivingEntityRenderer<DroneEntity, Drone
     private static final ModelLayerLocation LAYER =
             new ModelLayerLocation(Identifier.fromNamespaceAndPath(Blockdrones.MOD_ID, "drone"), "main");
 
+    // Bridge the first frames of vanilla position interpolation using the actual
+    // collision-limited movement that came with this beam. Never move the client hitbox.
+    private record Launch(Vec3 offset, int tick) {}
+    private static final WeakHashMap<DroneEntity, Launch> LAUNCHES = new WeakHashMap<>();
+
+    static void launch(DroneEntity drone, Vec3 kick) {
+        LAUNCHES.put(drone, new Launch(kick.scale(0.45), drone.tickCount));
+    }
+
+    @Override
+    public Vec3 getRenderOffset(State state) {
+        return super.getRenderOffset(state).add(state.launch);
+    }
+
     static final class State extends LivingEntityRenderState {
         Identifier texture = TEXTURE;
         Identifier lights = LIGHTS;
         int tint;
+        Vec3 launch = Vec3.ZERO;
+        float charge;
+        boolean docked;
         DroneLight health;
         DroneLight fuel;
         DroneLight space;
@@ -60,6 +80,8 @@ public final class DroneRenderer extends LivingEntityRenderer<DroneEntity, Drone
             var mesh = new MeshDefinition();
             mesh.getRoot().addOrReplaceChild("chassis", CubeListBuilder.create()
                     .texOffs(0, 0).addBox(-8, 8, -8, 16, 16, 16), PartPose.ZERO);
+            mesh.getRoot().addOrReplaceChild("seat", CubeListBuilder.create()
+                    .texOffs(0, 0).addBox(-5, 24, -5, 10, 2, 10), PartPose.ZERO);
             // One texel per lens. The four sockets are at columns 4, 6, 9 and 11 of the 16x16 face.
             mesh.getRoot().addOrReplaceChild("led", CubeListBuilder.create()
                     .texOffs(1, 1).addBox(-4, 20, -8.01F, 1, 1, 0, Set.of(Direction.NORTH)), PartPose.ZERO);
@@ -78,7 +100,25 @@ public final class DroneRenderer extends LivingEntityRenderer<DroneEntity, Drone
 
     private DroneRenderer(EntityRendererProvider.Context context, ModelPart root) {
         super(context, new EntityModel<>(root.getChild("chassis")) {}, 0.5F);
+        addLayer(new Seat(this, root.getChild("seat")));
         addLayer(new Lights(this, root.getChild("led")));
+    }
+
+    private static final class Seat extends RenderLayer<State, EntityModel<State>> {
+        private static final Identifier IRON = Identifier.withDefaultNamespace("textures/block/iron_block.png");
+        private final Model.Simple plate;
+
+        Seat(DroneRenderer parent, ModelPart seat) {
+            super(parent);
+            plate = new Model.Simple(seat, RenderTypes::entitySolid);
+        }
+
+        @Override
+        public void submit(PoseStack pose, SubmitNodeCollector collector, int light, State state, float yaw, float pitch) {
+            if (state.docked) {
+                collector.submitModel(plate, Unit.INSTANCE, pose, IRON, light, OverlayTexture.NO_OVERLAY, 0);
+            }
+        }
     }
 
     private static final class Lights extends RenderLayer<State, EntityModel<State>> {
@@ -128,6 +168,18 @@ public final class DroneRenderer extends LivingEntityRenderer<DroneEntity, Drone
     @Override
     public void extractRenderState(DroneEntity drone, State state, float partialTicks) {
         super.extractRenderState(drone, state, partialTicks);
+        var facing = drone.renderFacing(partialTicks);
+        state.bodyRot = facing.y();
+        state.xRot = facing.x();
+        state.charge = drone.chargeProgress();
+        var launch = LAUNCHES.get(drone);
+        state.launch = Vec3.ZERO;
+        if (launch != null) {
+            float age = drone.tickCount - launch.tick() + partialTicks;
+            if (age >= 4) LAUNCHES.remove(drone);
+            else state.launch = launch.offset().scale(Math.min(1, (4 - age) / 3));
+        }
+        state.docked = drone.docked();
         var shell = drone.shell();
         state.texture = shell == null ? TEXTURE : SHELLS.apply(shell);
         state.lights = shell == null ? LIGHTS : ARMORED_LIGHTS;
@@ -144,8 +196,18 @@ public final class DroneRenderer extends LivingEntityRenderer<DroneEntity, Drone
 
     @Override
     protected void setupRotations(State state, PoseStack pose, float bodyRot, float scale) {
-        // Keep all six faces aligned to the collision box even after knockback.
-        super.setupRotations(state, pose, Math.round(bodyRot / 90F) * 90F, scale);
+        if (state.charge > 0) {
+            // Shake the complete model without changing collision, flight or the server ray.
+            double phase = state.ageInTicks;
+            double amount = 0.006 + state.charge * state.charge * 0.026;
+            pose.translate(amount * Math.sin(phase * 2.47), amount * Math.sin(phase * 2.91),
+                    amount * Math.sin(phase * 2.17));
+        }
+        super.setupRotations(state, pose, bodyRot, scale);
+        // Pitch the chassis, shell and lights together about the optical axis.
+        pose.translate(0, DroneEntity.LENS_HEIGHT, 0);
+        pose.rotateDegrees(Axis.XP, -state.xRot);
+        pose.translate(0, -DroneEntity.LENS_HEIGHT, 0);
     }
 
     @Override

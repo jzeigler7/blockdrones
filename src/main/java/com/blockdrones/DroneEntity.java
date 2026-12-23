@@ -3,6 +3,7 @@ package com.blockdrones;
 import java.util.UUID;
 
 import net.minecraft.core.Direction;
+import net.minecraft.core.Rotations;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -11,6 +12,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleContainer;
@@ -37,8 +39,16 @@ import org.jspecify.annotations.Nullable;
 
 /** Universal chassis. LivingEntity supplies unpowered travel, damage, UUID and health persistence. */
 public final class DroneEntity extends LivingEntity {
+    static final int MAX_TURN_TICKS = 5;
+    private static final float TURN_PER_TICK = 180F / MAX_TURN_TICKS;
     private static final double BASE_HEALTH = 10.0;
     private static final double IMPULSE_RETENTION = 0.6;
+    public static final float LENS_HEIGHT = 9F / 16;
+    // Vanilla tracking quantizes rotations to 1/256 turn, enough to hide Rapid's small corrections.
+    private static final EntityDataAccessor<Rotations> FACING =
+            SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.ROTATIONS);
+    private static final EntityDataAccessor<Long> CHARGE_END =
+            SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> NUMBER =
             SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Integer> HUE =
@@ -49,11 +59,15 @@ public final class DroneEntity extends LivingEntity {
             SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> SPACE_LIGHT =
             SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BYTE);
+    private @Nullable Rotations previousFacing, currentFacing;
     private @Nullable UUID ownerId;
     private final DronePower power = new DronePower();
     private final SimpleContainer armor = new SimpleContainer(1);
+    final LaserEmitter emitter = new LaserEmitter();
+    final Turret turret = new Turret();
     private @Nullable Vec3 pendingBlast;
     private @Nullable Direction flight;
+    private final Recoil recoil = new Recoil();
     private double distanceLeft;
     private boolean fast;
     private Vec3 previousTrackingPosition = Vec3.ZERO;
@@ -71,6 +85,8 @@ public final class DroneEntity extends LivingEntity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
+        data.define(FACING, new Rotations(0, 0, 0));
+        data.define(CHARGE_END, 0L);
         data.define(NUMBER, 0L);
         data.define(HUE, -1);
         data.define(SHELL, (byte) -1);
@@ -82,6 +98,7 @@ public final class DroneEntity extends LivingEntity {
     public void onAddedToLevel() {
         super.onAddedToLevel();
         if (level() instanceof ServerLevel server) {
+            entityData.set(FACING, new Rotations(getXRot(), getYRot(), 0));
             previousTrackingPosition = trackingPosition();
             // One player per faction. Send only a stable hue until factions have explicit colors.
             entityData.set(HUE, ownerId == null ? -1 : Math.floorMod(ownerId.hashCode(), 360));
@@ -109,6 +126,63 @@ public final class DroneEntity extends LivingEntity {
 
     public int ownerHue() {
         return entityData.get(HUE);
+    }
+
+    public Rotations facing() {
+        return entityData.get(FACING);
+    }
+
+    public long chargeEnd() {
+        return entityData.get(CHARGE_END);
+    }
+
+    public boolean docked() {
+        return TripodBlock.supports(this);
+    }
+
+    public float chargeProgress() {
+        if (chargeEnd() == 0 || !isAlive()) return 0;
+        return Math.clamp(1F - (chargeEnd() - level().getGameTime()) / (float) LaserEmitter.Mode.CANNON.aim, 0.01F, 1F);
+    }
+
+    Vec3 lensPivot() {
+        return position().add(0, LENS_HEIGHT, 0);
+    }
+
+    public Rotations renderFacing(float partialTick) {
+        if (previousFacing == null || currentFacing == null) return facing();
+        return new Rotations(Mth.lerp(partialTick, previousFacing.x(), currentFacing.x()),
+                Mth.rotLerp(partialTick, previousFacing.y(), currentFacing.y()), 0);
+    }
+
+    private Rotations angles(Vec3 direction) {
+        float yaw = direction.horizontalDistanceSqr() < 1E-14 ? getYRot()
+                : (float) Math.toDegrees(Math.atan2(-direction.x, direction.z));
+        float pitch = (float) -Math.toDegrees(Math.atan2(direction.y, direction.horizontalDistance()));
+        return new Rotations(pitch, yaw, 0);
+    }
+
+    int turnTicks(Vec3 direction) {
+        return turnTicks(angles(direction));
+    }
+
+    private int turnTicks(Rotations goal) {
+        float distance = Math.max(Mth.degreesDifferenceAbs(getYRot(), goal.y()), Math.abs(getXRot() - goal.x()));
+        return Mth.ceil(distance / TURN_PER_TICK);
+    }
+
+    // Follow the shortest yaw arc. A large turn can take longer than the remaining charge.
+    boolean turn(Vec3 direction, int remaining) {
+        var goal = angles(direction);
+        int steps = Math.max(turnTicks(goal), remaining);
+        float yaw = steps <= 1 ? goal.y() : Mth.rotLerp(1F / steps, getYRot(), goal.y());
+        float pitch = steps <= 1 ? goal.x() : Mth.lerp(1F / steps, getXRot(), goal.x());
+        setYRot(yaw);
+        setYHeadRot(yaw);
+        setYBodyRot(yaw);
+        setXRot(pitch);
+        entityData.set(FACING, new Rotations(pitch, yaw, 0));
+        return steps <= 1;
     }
 
     public @Nullable Identifier shell() {
@@ -158,6 +232,8 @@ public final class DroneEntity extends LivingEntity {
         super.updateDataBeforeSync();
         if (level() instanceof ServerLevel server) {
             refreshAppearance(server);
+            boolean charging = isAlive() && emitter.mode == LaserEmitter.Mode.CANNON && emitter.aim > 0;
+            entityData.set(CHARGE_END, charging ? server.getGameTime() + emitter.aim : 0L);
         }
         // Relative packets round to 1/4096 block, enough for a client touching
         // one face to overlap the server's cube. Flush the exact resting pose
@@ -191,6 +267,14 @@ public final class DroneEntity extends LivingEntity {
 
     public boolean isOwnedBy(UUID playerId) {
         return playerId.equals(ownerId);
+    }
+
+    boolean sameOwner(DroneEntity other) {
+        return ownerId != null && ownerId.equals(other.ownerId);
+    }
+
+    @Nullable ServerPlayer owner(ServerLevel level) {
+        return ownerId == null ? null : level.getServer().getPlayerList().getPlayer(ownerId);
     }
 
     DronePower power() {
@@ -242,6 +326,9 @@ public final class DroneEntity extends LivingEntity {
     }
 
     void shutDown() {
+        if (turret.active()) turret.stop(this, Turret.State.NO_POWER);
+        emitter.cancel();
+        recoil.clear();
         power.stop();
         flight = null;
     }
@@ -256,13 +343,27 @@ public final class DroneEntity extends LivingEntity {
         return true;
     }
 
+    Vec3 recoil(Vec3 direction, LaserEmitter.Mode mode) {
+        if (!(level() instanceof ServerLevel server) || TripodBlock.supports(this)) return Vec3.ZERO;
+        var start = position();
+        var kick = recoil.add(direction.scale(-mode.recoilPerBeam()));
+        if (!new LaserRay(start, start.add(kick)).loaded(server, 1)) {
+            recoil.clear();
+            return Vec3.ZERO;
+        }
+        move(MoverType.SELF, kick);
+        recoil.collide(horizontalCollision, verticalCollision);
+        needsSync = true;
+        return position().subtract(start);
+    }
+
     @Override
     public void travel(Vec3 input) {
         if (!(level() instanceof ServerLevel server) || !isAlive() || !power.enabled()) {
             super.travel(input);
             return;
         }
-        var drive = power.payForTick(server, blockPosition(), flight != null && fast);
+        var drive = power.payForTick(server, blockPosition(), turret.escaping() || (flight != null && fast));
         if (drive == DronePower.Drive.OFF) {
             shutDown();
             super.travel(input);
@@ -277,9 +378,22 @@ public final class DroneEntity extends LivingEntity {
         }
         resetFallDistance();
         double step = Math.min(distanceLeft, drive.step);
-        Vec3 thrust = flight == null ? Vec3.ZERO : flight.getUnitVec3().scale(step);
+        Vec3 thrust = flight == null ? turret.thrust(this, drive.step) : flight.getUnitVec3().scale(step);
         setDeltaMovement(impulse);
-        move(MoverType.SELF, impulse.add(thrust));
+        // Keep the remaining displacement separate from vanilla's velocity cutoff. Even
+        // tiny Rapid kicks travel their full distance and overlapping beams add as vectors.
+        Vec3 motion = impulse.add(thrust);
+        if (recoil.moving()) {
+            needsSync = true;
+            Vec3 combined = motion.add(recoil.advance());
+            if (new LaserRay(position(), position().add(combined)).loaded(server, 1)) {
+                motion = combined;
+            } else {
+                recoil.clear();
+            }
+        }
+        move(MoverType.SELF, motion);
+        if (recoil.moving()) recoil.collide(horizontalCollision, verticalCollision);
         setDeltaMovement(getDeltaMovement().scale(IMPULSE_RETENTION));
         resetFallDistance();
         if (flight != null) {
@@ -354,6 +468,15 @@ public final class DroneEntity extends LivingEntity {
             DroneBlasts.detonate(server, this, center);
         }
         super.tick();
+        if (level().isClientSide()) {
+            previousFacing = currentFacing;
+            currentFacing = facing();
+        }
+        if (level() instanceof ServerLevel server && isAlive()) {
+            TripodBlock.attach(server, this);
+            turret.tick(this, turret.active() ? owner(server) : null);
+            emitter.tick(server, this);
+        }
     }
 
     @Override
@@ -361,6 +484,9 @@ public final class DroneEntity extends LivingEntity {
         super.addAdditionalSaveData(output);
         output.putLong("DroneNumber", getDroneNumber());
         power.save(output);
+        emitter.save(output);
+        turret.save(output);
+        recoil.save(output);
         if (!armor.isEmpty()) {
             output.store("DroneArmor", ItemStack.CODEC, armor.getItem(0));
         }
@@ -381,6 +507,10 @@ public final class DroneEntity extends LivingEntity {
         entityData.set(NUMBER, Math.max(0L, savedNumber));
         ownerId = input.read("DroneOwner", UUIDUtil.CODEC).orElse(null);
         power.load(input, original);
+        emitter.load(input, original, this);
+        turret.load(input, original);
+        if (original && power.enabled()) recoil.load(input);
+        else recoil.clear();
         armor.clearContent();
         if (original) {
             input.read("DroneArmor", ItemStack.CODEC).filter(DroneArmor::fits)
