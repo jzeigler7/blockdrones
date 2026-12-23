@@ -8,6 +8,8 @@ BLOCK-000 established the development environment. [BLOCK-001](BLOCK-001.md) add
 
 [BLOCK-008](BLOCK-008.md) adds owner-controlled FOLLOW squads and a resettable formation playtest. Autonomous player defense remains separate.
 
+[BLOCK-009](BLOCK-009.md) is the owner-approved next sprint: contextual squad dispatch, short-code tactical action items, reusable laser actions and defensive shell. More complex inventory-enabled maneuvers are staged candidates.
+
 1. Research and recommend a technology stack; obtain owner approval.
 2. Bootstrap from an official template or development kit, verify reproducible build and mod loading, and establish tests and development run commands. Preserve documentation and existing Git history. Do not implement gameplay during bootstrap.
 3. Execute [Personal Guardian](PERSONAL_GUARDIAN.md) in small reviewable stages: shared entity mechanics, inventory and equipment, GUI, IDLE and DEFEND_PLAYER, navigation and combat refinements, coordinated multi-defender behavior, then item-enabled tactics and validation.

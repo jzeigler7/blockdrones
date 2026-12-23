@@ -1,6 +1,10 @@
 # Blockdrones session handoff
 
-Updated 2026-12-23 after [BLOCK-008](BLOCK-008.md). Read [README.md](../../README.md) and [AGENTS.md](../../AGENTS.md) and check Git status. The checkout started clean at `3f8f9ab`. FOLLOW changes are local and uncommitted. Preserve the new Java files, tests, fixtures and documentation together. Leave the legacy repository untouched.
+Updated 2026-12-23 after owner approval of [BLOCK-009](BLOCK-009.md). Latest owner push inspected: `2196800` (Squads 12/23 2:01PM). Read [README.md](../../README.md), [AGENTS.md](../../AGENTS.md) and the new ticket; check Git status and the local FOLLOW implementation first. Preserve local/untracked source, tests, fixtures, saves and documentation. BLOCK-008 is referenced by README and handoff but absent from the inspected remote tree; check the local copy rather than recreating or overwriting it. Leave the legacy repository untouched.
+
+## Next implementation sprint
+
+[BLOCK-009](BLOCK-009.md) defines contextual empty-hand dispatch and a separate short-code action console producing reusable hotbar action items. The defensive shell is an action item, not the previously considered triple-click gesture. Complete core dispatch and action system, then straightforward laser modes/defensive shell/cover before exploratory tactical extensions. Deliver a verified resettable Drone Squad Action Lab. These features are approved for implementation planning, not implemented or tested by this documentation push. Recommended GPT-6.3 Astra / high; GPT-6.2 Sol / high fallback.
 
 ## Drone Call Lab
 
