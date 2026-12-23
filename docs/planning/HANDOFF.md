@@ -1,6 +1,6 @@
 # Blockdrones session handoff
 
-Updated 2026-12-23 after owner approval of [BLOCK-009](BLOCK-009.md). Latest owner push inspected: `2196800` (Squads 12/23 2:01PM). Read [README.md](../../README.md), [AGENTS.md](../../AGENTS.md) and the new ticket; check Git status and the local FOLLOW implementation first. Preserve local/untracked source, tests, fixtures, saves and documentation. BLOCK-008 is referenced by README and handoff but absent from the inspected remote tree; check the local copy rather than recreating or overwriting it. Leave the legacy repository untouched.
+Updated 2026-12-23 after owner approval of [BLOCK-009](BLOCK-009.md). FOLLOW baseline now includes owner commits `2196800` and `944a42a` merged at `a9add89`. Read [README.md](../../README.md), [AGENTS.md](../../AGENTS.md), [BLOCK-008](BLOCK-008.md) and the new ticket; check Git status and verify the local build. The previously unversioned FOLLOW documentation, implementation, client controls/HUD and GameTest fixtures are now present remotely. Preserve local/untracked source, tests, fixtures, saves and documentation. Leave the legacy repository untouched.
 
 ## Next implementation sprint
 
