@@ -28,7 +28,7 @@ final class SquadTests {
 
     private static SquadCommand aim(ServerPlayer player, BlockPos pos, int gesture) {
         player.tickCount++;
-        var direction = Vec3.atCenterOf(pos).subtract(player.getEyePosition()).normalize();
+        var direction = Vec3.atCenterOf(pos).add(0, gesture == ActionBar.USE ? 0.499 : 0, 0).subtract(player.getEyePosition()).normalize();
         player.setXRot((float) -Math.toDegrees(Math.asin(direction.y)));
         player.setYRot((float) Math.toDegrees(Math.atan2(-direction.x, direction.z)));
         return new SquadCommand(player.tickCount, gesture, pos, 0, direction);
@@ -64,9 +64,19 @@ final class SquadTests {
         aim(p, pos, 1).handle(p);
         test.assertTrue(d.following(), "blocked owner ray");
         level.removeBlock(wall, false);
+        var other = owner(test);
+        aim(other, pos, 1).handle(other);
+        test.assertTrue(d.following(), "foreign owner cannot dispatch");
+        var distant = p.blockPosition().south(66).above();
+        level.setBlockAndUpdate(distant, Blocks.STONE.defaultBlockState());
+        aim(p, distant, 1).handle(p);
+        test.assertTrue(d.following(), "reject beyond 64");
+        level.removeBlock(distant, false);
         var cmd = aim(p, pos, 1);
         String result = cmd.handle(p);
         test.assertTrue(!d.following() && d.order != null && cmd.handle(p).isEmpty(), "move exactly once " + result);
+        d = LaserTests.reload(test, d);
+        test.assertTrue(d.order != null && SquadOrder.claimed(level, pos), "save and resume in flight");
         run(test, d, p);
         test.assertTrue(!d.turret.active() && d.blockPosition().equals(pos.above(2)), "arrive idle");
         test.assertTrue(squads.recruit(p, d, false), "call worker");
@@ -83,6 +93,12 @@ final class SquadTests {
         run(test, d, p);
         test.assertTrue(d.docked() && d.turret.active() && !SquadOrder.claimed(level, stand), "dock");
         d.discard();
+        var low = member(test, p);
+        low.power().inventory().clearContent();
+        while (low.power().remaining() > 3) low.power().payForTick(level, low.blockPosition(), true);
+        aim(p, pos, 1).handle(p);
+        test.assertTrue(low.following() && low.order == null, "insufficient reserve leaves worker assigned");
+        low.discard();
         level.removeBlock(pos, false);
         level.removeBlock(stand, false);
         test.succeed();
@@ -98,7 +114,16 @@ final class SquadTests {
         level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
         aim(p, pos, 2).handle(p);
         test.assertTrue(d.following(), "stone needs gear");
+        var broken = LaserTests.module(Family.EXTRACTION, 3);
+        broken.setDamageValue(broken.getMaxDamage());
+        cargo.setItem(1, broken);
+        aim(p, pos, 2).handle(p);
+        test.assertTrue(d.following(), "broken module rejected");
         cargo.setItem(1, LaserTests.module(Family.EXTRACTION, 3));
+        for (int i = 2; i < cargo.getContainerSize(); i++) cargo.setItem(i, new ItemStack(Items.DIRT, 64));
+        aim(p, pos, 2).handle(p);
+        test.assertTrue(d.following(), "full cargo");
+        for (int i = 2; i < cargo.getContainerSize(); i++) cargo.setItem(i, ItemStack.EMPTY);
         String result = aim(p, pos, 2).handle(p);
         run(test, d, p);
         test.assertTrue(level.isEmptyBlock(pos) && cargo.countItem(Items.COBBLESTONE) == 1
@@ -134,8 +159,111 @@ final class SquadTests {
         SquadOrder.assign(p, SquadOrder.Kind.KILL, mob.blockPosition(), mob);
         run(test, d, p);
         test.assertTrue(!mob.isAlive() && !d.following() && !d.turret.active(), "pursue only selected hostile");
-        d.discard();
         mob.discard();
+        d.snapTo(p.blockPosition().north(3).above(), 0, 0);
+        test.assertTrue(FollowSquads.get(p.level()).recruit(p, d, false), "recall hunter");
+        var second = test.spawnWithNoFreeWill(EntityTypes.HUSK, new BlockPos(2, 1, 2));
+        second.snapTo(p.blockPosition().south(7), 0, 0);
+        SquadOrder.assign(p, SquadOrder.Kind.KILL, second.blockPosition(), second);
+        var wall = p.blockPosition().south(3);
+        for (int i = 0; i < 6; i++) p.level().setBlockAndUpdate(wall.above(i), Blocks.STONE.defaultBlockState());
+        for (int i = 0; i < 82 && d.order != null; i++) d.order.tick(d, p);
+        test.assertTrue(d.order == null && second.getHealth() == second.getMaxHealth(), "lose sight without phantom hits");
+        for (int i = 0; i < 6; i++) p.level().removeBlock(wall.above(i), false);
+        second.discard();
+        d.discard();
+        test.succeed();
+    }
+
+    static void controls(GameTestHelper test) {
+        var p = owner(test);
+        var bar = new ActionBar();
+        var inv = p.getInventory();
+        inv.setSelectedSlot(4);
+        inv.setItem(4, new ItemStack(Items.DIAMOND, 7));
+        test.assertTrue(SquadAction.parse("std") == SquadAction.STD && SquadAction.parse("BOOM") == null,
+                "registry");
+        var bind = new ActionBar.Input("Std", aim(p, p.blockPosition(), ActionBar.BIND));
+        test.assertTrue(bar.handle(p, bind).equals("Standard Shot") && inv.getSelectedSlot() == 0
+                && bar.state(-1).at(0) == SquadAction.STD && bar.handle(p, bind).isEmpty(), "bind only and select");
+        bar.handle(p, new ActionBar.Input("STD", aim(p, p.blockPosition(), ActionBar.REMOVE)));
+        test.assertTrue(bar.state(-1).at(0) == null && inv.getItem(0).isEmpty(), "discard without item");
+        inv.setSelectedSlot(4);
+        test.assertTrue(bar.bind(p, SquadAction.STD) == 0 && bar.bind(p, SquadAction.STD) == 0,
+                "first empty, reuse existing");
+        inv.setSelectedSlot(7);
+        test.assertTrue(bar.bind(p, SquadAction.CAN) == 7 && bar.state(-1).at(7) == SquadAction.CAN
+                && inv.getItem(7).isEmpty(), "virtual only");
+        for (int i = 0; i < 9; i++) if (inv.getItem(i).isEmpty()) inv.setItem(i, new ItemStack(Items.DIRT));
+        test.assertTrue(bar.refresh(p) && bar.state(-1).slots() == 0 && bar.bind(p, SquadAction.RAP) == -1
+                && inv.countItem(Items.DIAMOND) == 7 && inv.countItem(Items.DIRT) == 8, "real items take precedence");
+        test.succeed();
+    }
+
+    static void actions(GameTestHelper test) {
+        var p = owner(test);
+        var d = member(test, p);
+        var level = p.level();
+        var pos = p.blockPosition().south(16);
+        var module = LaserTests.module(Family.COMBAT, 3);
+        d.power().inventory().setItem(3, module);
+        var bar = new ActionBar();
+        for (var action : new SquadAction[]{SquadAction.STD, SquadAction.RAP, SquadAction.CAN, SquadAction.CLU, SquadAction.RING}) {
+            level.setBlockAndUpdate(pos, Blocks.OBSIDIAN.defaultBlockState());
+            d.snapTo(p.blockPosition().north(3).above(), 0, 0);
+            d.emitter.orange = 0;
+            p.tickCount += 4;
+            p.getInventory().setSelectedSlot(bar.bind(p, action));
+            int initial = DroneModule.remaining(module);
+            var input = new ActionBar.Input(action.name(), aim(p, pos, ActionBar.USE));
+            var result = bar.handle(p, input);
+            test.assertTrue(d.order != null && d.following() && bar.handle(p, input).isEmpty(), "single activation " + result);
+            run(test, d, p);
+            int paid = initial - DroneModule.remaining(module);
+            test.assertTrue(d.following() && d.emitter.mode == action.mode && d.emitter.orange > 0
+                    && (action == SquadAction.RING ? paid > 0 : paid == action.mode.cost(module)),
+                    action + " exact trigger and cooldown " + paid + " " + d.emitter.last);
+            if (action == SquadAction.CAN) test.assertTrue(d.getHealth() == 8, "cannon strain");
+            if (action == SquadAction.STD) {
+                p.tickCount += 5;
+                bar.handle(p, new ActionBar.Input("STD", aim(p, pos, ActionBar.USE)));
+                test.assertTrue(d.order == null, "no cooldown bypass");
+            }
+        }
+        d.discard();
+        level.removeBlock(pos, false);
+        test.succeed();
+    }
+
+    static void cover(GameTestHelper test) {
+        var p = owner(test);
+        var d = member(test, p);
+        var level = p.level();
+        var pos = p.blockPosition().south(10).below();
+        for (int i = -1; i <= 1; i++) level.setBlockAndUpdate(pos.east(i), Blocks.STONE.defaultBlockState());
+        var target = aim(p, pos, ActionBar.USE);
+        Maneuver.activate(p, SquadAction.SHEL, target);
+        test.assertTrue(d.order != null && d.following(), "partial shell");
+        for (int i = 0; i < 60; i++) {
+            d.travel(Vec3.ZERO);
+            d.order.tick(d, p);
+        }
+        test.assertTrue(d.position().closerThan(d.order.goal, 0.1) && !d.getBoundingBox().intersects(p.getBoundingBox()), "physical cover");
+        Maneuver.activate(p, SquadAction.SHEL, target);
+        test.assertTrue(d.order == null && d.following(), "toggle off");
+        d.snapTo(p.blockPosition().north(3).above(), 0, 0);
+        d.power().inventory().setItem(3, new ItemStack(Items.COBBLESTONE, 5));
+        var result = Maneuver.activate(p, SquadAction.WALL, target);
+        run(test, d, p);
+        int count = 0;
+        for (int i = -1; i <= 1; i++) for (int h = 0; h <= 2; h++) {
+            var cell = pos.east(i).above(h);
+            if (level.getBlockState(cell).is(Blocks.COBBLESTONE)) count++;
+            level.removeBlock(cell, false);
+        }
+        test.assertTrue(count == 5 && d.power().inventory().countItem(Items.COBBLESTONE) == 0 && d.following(),
+                "partial wall spends five " + count + " " + result);
+        d.discard();
         test.succeed();
     }
 }

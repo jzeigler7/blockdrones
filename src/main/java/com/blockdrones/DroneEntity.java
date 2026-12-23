@@ -564,6 +564,7 @@ public final class DroneEntity extends LivingEntity {
     @Override
     protected void handleKillingBlow() {
         super.handleKillingBlow();
+        cancelOrder();
         if (level() instanceof ServerLevel server) {
             if (ownerId != null) {
                 leaveSquad();
@@ -632,6 +633,7 @@ public final class DroneEntity extends LivingEntity {
         ownerId = input.read("DroneOwner", UUIDUtil.CODEC).orElse(null);
         power.load(input, original);
         emitter.load(input, original, this);
+        if (input.getBooleanOr("TemporaryAction", false)) emitter.cancel();
         turret.load(input, original);
         order = original && power.enabled() && !turret.active() ? SquadOrder.load(input, this) : null;
         if (original && power.enabled()) recoil.load(input);

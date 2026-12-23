@@ -1,4 +1,5 @@
 {
+  "key.blockdrones.actions": "Squad action console",
   "entity.blockdrones.drone": "Drone",
   "entity.blockdrones.drone.numbered": "Drone BD-%s",
   "item.blockdrones.drone_placer": "Drone Placer (Creative)",

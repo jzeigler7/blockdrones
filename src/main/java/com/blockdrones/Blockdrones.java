@@ -93,6 +93,8 @@ public final class Blockdrones {
         modBus.addListener(DroneRoster::register);
         modBus.addListener(FollowCommand::register);
         modBus.addListener(SquadCommand::register);
+        modBus.addListener(ActionBar::register);
+        NeoForge.EVENT_BUS.addListener(ActionBar::tick);
         NeoForge.EVENT_BUS.addListener(FollowCommand::syncCount);
         LogUtils.getLogger().info("Blockdrones initialized");
     }

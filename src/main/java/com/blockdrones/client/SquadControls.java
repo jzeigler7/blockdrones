@@ -1,5 +1,6 @@
 package com.blockdrones.client;
 
+import com.blockdrones.ActionBar;
 import com.blockdrones.Blockdrones;
 import com.blockdrones.FollowCommand;
 import com.blockdrones.SquadCommand;
@@ -16,6 +17,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
@@ -25,6 +27,13 @@ public final class SquadControls {
             Integer.getInteger("blockdrones.doubleMs", 250), Integer.getInteger("blockdrones.holdMs", 450));
     private static BlockPos pending;
     private static int sequence;
+    private static int pendingSlot;
+
+    @SubscribeEvent
+    static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+        GESTURE.reset();
+        pending = null;
+    }
 
     static int next() { return ++sequence; }
 
@@ -60,11 +69,14 @@ public final class SquadControls {
 
     private static boolean empty(Minecraft client) {
         var player = client.player;
-        return active(client) && player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty();
+        return active(client) && ActionHud.selected(client) == null && player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty();
     }
 
     private static void input(int action) {
         var client = Minecraft.getInstance();
+        if (active(client) && ActionHud.selected(client) != null && action == InputConstants.PRESS) {
+            ActionHud.send(ActionHud.selected(client), ActionBar.USE);
+        }
         if (!empty(client)) {
             GESTURE.reset();
             return;
@@ -86,6 +98,7 @@ public final class SquadControls {
             GESTURE.reset();
             ClientPacketDistributor.sendToServer(target);
         } else if (SquadCommand.terrain(state)) {
+            pendingSlot = client.player.getInventory().getSelectedSlot();
             pending = target.pos();
             send(client, GESTURE.press(now));
         } else GESTURE.reset();
@@ -103,7 +116,7 @@ public final class SquadControls {
     static void tick(ClientTickEvent.Post event) {
         var client = Minecraft.getInstance();
         if (!GESTURE.pending()) return;
-        if (!empty(client)) GESTURE.reset();
+        if (!empty(client) || client.player.getInventory().getSelectedSlot() != pendingSlot) GESTURE.reset();
         else send(client, GESTURE.poll(Util.getMillis()));
     }
 }

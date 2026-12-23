@@ -233,6 +233,15 @@ final class FollowTests {
                 && nearby.stream().allMatch(DroneEntity::following) && !distant.following(),
                 "nearest hundred beat earlier drone number");
         test.assertTrue(!squads.recruit(owner, distant, false), "aiming cannot exceed the cap");
+        var request = new SquadCommand(1, 0, origin, 0, Vec3.ZERO);
+        long start = System.nanoTime();
+        Maneuver.activate(owner, SquadAction.SHEL, request);
+        long elapsed = System.nanoTime() - start;
+        test.assertTrue(nearby.stream().filter(d -> d.order != null).count() == 17
+                && squads.size(owner.getUUID()) == 100, "shell takes at most seventeen of one hundred");
+        System.out.println("BLOCK-009 shell selection (100 members): " + elapsed + " ns");
+        Maneuver.activate(owner, SquadAction.SHEL, request);
+        test.assertTrue(nearby.stream().noneMatch(d -> d.order != null), "release entire shell");
         nearby.getLast().shutDown();
         test.assertTrue(squads.size(owner.getUUID()) == 99 && squads.recruit(owner, distant, false),
                 "power loss frees one place");

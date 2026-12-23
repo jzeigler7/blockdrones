@@ -27,7 +27,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public record SquadCommand(int sequence, int gesture, BlockPos pos, int entity, Vec3 direction) implements CustomPacketPayload {
     public static final int TAP = 1, DOUBLE = 2, HOLD = 3;
     private static final Type<SquadCommand> TYPE = new Type<>(Identifier.fromNamespaceAndPath(Blockdrones.MOD_ID, "dispatch"));
-    private static final StreamCodec<FriendlyByteBuf, SquadCommand> CODEC = StreamCodec.composite(
+    static final StreamCodec<FriendlyByteBuf, SquadCommand> CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, SquadCommand::sequence, ByteBufCodecs.VAR_INT, SquadCommand::gesture,
             BlockPos.STREAM_CODEC, SquadCommand::pos, ByteBufCodecs.VAR_INT, SquadCommand::entity,
             Vec3.STREAM_CODEC, SquadCommand::direction, SquadCommand::new);
@@ -80,8 +80,7 @@ public record SquadCommand(int sequence, int gesture, BlockPos pos, int entity, 
         var input = INPUTS.computeIfAbsent(player, ignored -> new Input());
         if (sequence <= input.sequence || !input.budget.accept(player.tickCount)) return false;
         input.sequence = sequence;
-        return player.isAlive() && !player.isSpectator() && player.containerMenu == player.inventoryMenu
-                && player.getMainHandItem().isEmpty();
+        return player.isAlive() && !player.isSpectator() && player.containerMenu == player.inventoryMenu;
     }
 
     HitResult pick(ServerPlayer player) {
@@ -95,14 +94,18 @@ public record SquadCommand(int sequence, int gesture, BlockPos pos, int entity, 
         if (!ray.loaded(level, 0)) return null;
         var hit = ray.trace(level, player);
         if (hit == null || hit.getType() == HitResult.Type.MISS) return null;
-        if (hit instanceof EntityHitResult direct) return direct.getEntity().getId() == entity ? hit : null;
+        if (hit instanceof EntityHitResult direct) {
+            var target = direct.getEntity();
+            return target.getId() == entity && level.getWorldBorder().isWithinBounds(target.blockPosition()) ? hit : null;
+        }
         return entity == 0 && hit instanceof BlockHitResult block && !block.isWorldBorderHit()
                 && pos.equals(block.getBlockPos()) && level.getWorldBorder().isWithinBounds(pos)
                 && player.mayInteract(level, pos) ? block : null;
     }
 
     String handle(ServerPlayer player) {
-        if (!accept(player, sequence) || !player.getOffhandItem().isEmpty()
+        if (!accept(player, sequence) || !player.getMainHandItem().isEmpty()
+                || ActionBar.selected(player) || !player.getOffhandItem().isEmpty()
                 || gesture < TAP || gesture > HOLD) return "";
         var hit = pick(player);
         if (hit instanceof EntityHitResult direct && direct.getEntity() instanceof LivingEntity mob

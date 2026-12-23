@@ -161,12 +161,16 @@ final class FollowSquads extends SavedData {
     }
 
     List<DroneEntity> available(ServerPlayer player) {
+        return members(player, false);
+    }
+
+    List<DroneEntity> members(ServerPlayer player, boolean includeBusy) {
         var members = new ArrayList<DroneEntity>();
         var squad = squads.get(player.getUUID());
         if (squad == null) return members;
         for (UUID id : squad.members.keySet()) {
             if (player.level().getEntity(id) instanceof DroneEntity drone && drone.canManage(player)
-                    && drone.power().enabled() && drone.order == null && drone.emitter.aim == 0
+                    && drone.power().enabled() && (includeBusy || drone.order == null && drone.emitter.aim == 0)
                     && !drone.turret.active() && player.distanceToSqr(drone) <= RANGE * RANGE) members.add(drone);
         }
         return members;

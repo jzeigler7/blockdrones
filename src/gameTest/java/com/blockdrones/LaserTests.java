@@ -53,7 +53,7 @@ final class LaserTests {
         return drone;
     }
 
-    private static DroneEntity reload(GameTestHelper test, DroneEntity drone) {
+    static DroneEntity reload(GameTestHelper test, DroneEntity drone) {
         var level = test.getLevel();
         var problems = new ProblemReporter.Collector();
         var out = TagValueOutput.createWithContext(problems, level.registryAccess());

@@ -27,12 +27,13 @@ import net.neoforged.neoforge.event.level.BlockDropsEvent;
 
 /** One job per chassis. All transitions and reservations run on the level thread. */
 final class SquadOrder {
-    enum Kind { MOVE, POST, DOCK, MINE, FARM_CROPS, KILL }
+    enum Kind { MOVE, POST, DOCK, MINE, FARM_CROPS, KILL, ACTION }
 
     private static final Map<ServerLevel, Map<Object, UUID>> CLAIMS = new WeakHashMap<>();
     final Kind kind;
     final BlockPos origin;
     private final UUID victim;
+    Maneuver action;
     private final FollowFlight flight = new FollowFlight();
     private final HarvestJob work;
     Vec3 goal;
@@ -44,8 +45,16 @@ final class SquadOrder {
         this.origin = origin;
         this.victim = victim;
         this.goal = goal;
-        sight = Vec3.atCenterOf(origin);
+        sight = origin == null ? Vec3.ZERO : Vec3.atCenterOf(origin);
         work = kind == Kind.MINE || kind == Kind.FARM_CROPS ? new HarvestJob(origin, state, kind == Kind.FARM_CROPS) : null;
+    }
+
+    static boolean temporary(DroneEntity drone, Maneuver action, Vec3 goal, BlockPos claim) {
+        var order = new SquadOrder(Kind.ACTION, claim, null, goal, null);
+        order.action = action;
+        if (claim != null && !order.reserve(drone)) return false;
+        drone.order = order;
+        return true;
     }
 
     static boolean claimed(ServerLevel level, Object key) {
@@ -58,6 +67,7 @@ final class SquadOrder {
     }
 
     void release(DroneEntity drone) {
+        if (origin == null) return;
         var claims = CLAIMS.get(drone.level());
         if (claims != null) claims.remove(victim == null ? origin : victim, drone.getUUID());
     }
@@ -81,9 +91,20 @@ final class SquadOrder {
         return kind == Kind.POST || kind == Kind.DOCK || kind == Kind.KILL;
     }
 
+    static boolean approach(DroneEntity drone, Vec3 goal) {
+        var level = (ServerLevel) drone.level();
+        if (!new LaserRay(drone.position(), goal).loaded(level, 1)) return false;
+        Vec3 delta = goal.subtract(drone.position());
+        if (delta.lengthSqr() < 1E-6 || FollowFlight.terrainClear(drone, level, delta.normalize().scale(0.2))) return true;
+        for (var direction : net.minecraft.core.Direction.values()) {
+            if (FollowFlight.terrainClear(drone, level, direction.getUnitVec3().scale(0.2))) return true;
+        }
+        return false;
+    }
+
     private boolean ready(DroneEntity drone, ServerPlayer player, LivingEntity mob) {
         var level = player.level();
-        if (!new LaserRay(drone.position(), goal).loaded(level, 1)) return false;
+        if (!approach(drone, goal)) return false;
         var power = drone.power();
         var estimate = power.estimate(level, drone.blockPosition());
         if (estimate.hoverTicks(power.remaining()) < 10 + drone.position().distanceTo(goal) * 6) return false;
@@ -132,6 +153,7 @@ final class SquadOrder {
     }
 
     Vec3 move(DroneEntity drone, ServerLevel level) {
+        if (action != null && !drone.following()) return Vec3.ZERO;
         if (drone.emitter.aim > 0 || drone.position().closerThan(goal, 0.001)) return Vec3.ZERO;
         Vec3 destination = goal;
         // First clear the plate, crop or owner's head. Descend only over the destination.
@@ -144,17 +166,21 @@ final class SquadOrder {
     void tick(DroneEntity drone, ServerPlayer owner) {
         var level = (ServerLevel) drone.level();
         if (owner == null || owner.level() != level || !drone.canManage(owner) || !drone.power().enabled()
-                || ++ticks > (work == null ? 600 : 1200) || !level.isLoaded(origin)
+                || ++ticks > (action != null || work != null ? 1200 : 600) || action == null && !level.isLoaded(origin)
                 || !level.getWorldBorder().isWithinBounds(BlockPos.containing(goal))) {
             stop(drone, owner, "Order interrupted");
             return;
         }
-        if (work != null) {
+        if (action != null) {
+            if (!drone.following()) drone.cancelOrder();
+            else action.tick(this, drone, owner);
+        } else if (work != null) {
             work.tick(this, drone, owner);
         } else if (kind == Kind.KILL) {
             pursue(drone, owner);
         } else if (drone.position().closerThan(goal, 0.001)) {
-            if (kind == Kind.DOCK && (!drone.docked() || !level.getBlockState(origin).is(Blockdrones.TRIPOD.get()))) {
+            if (kind == Kind.DOCK && (!owner.mayInteract(level, origin) || !drone.docked()
+                    || !level.getBlockState(origin).is(Blockdrones.TRIPOD.get()))) {
                 stop(drone, owner, "Tripod unavailable");
                 return;
             }
@@ -168,7 +194,7 @@ final class SquadOrder {
     }
 
     void stop(DroneEntity drone, ServerPlayer owner, String reason) {
-        if (reason != null && owner != null) owner.sendOverlayMessage(Component.literal("BD-" + drone.getDroneNumber() + "  " + reason));
+        if (reason != null && owner != null && owner.connection != null) owner.sendOverlayMessage(Component.literal("BD-" + drone.getDroneNumber() + "  " + reason));
         drone.cancelOrder();
     }
 
@@ -206,6 +232,7 @@ final class SquadOrder {
     }
 
     boolean track(DroneEntity drone, ServerPlayer owner) {
+        if (action != null) return action.track(drone, owner);
         if (owner == null || owner.level() != drone.level() || !drone.canManage(owner)
                 || victim == null || !observe(drone, owner)) return false;
         drone.emitter.follow(sight);
@@ -213,6 +240,8 @@ final class SquadOrder {
     }
 
     boolean safe(DroneEntity drone, ServerPlayer owner, HitResult hit, Mode mode) {
+        if (hit.getType() == HitResult.Type.BLOCK && (owner == null || !owner.mayBuild())) return false;
+        if (action != null && hit instanceof EntityHitResult contact) return Turret.hostile(drone, owner, contact.getEntity());
         if (hit instanceof EntityHitResult direct && !direct.getEntity().getUUID().equals(victim)) return false;
         return drone.turret.safe(drone, owner, hit, mode);
     }
@@ -226,6 +255,10 @@ final class SquadOrder {
     }
 
     void save(ValueOutput out) {
+        if (action != null) {
+            out.putBoolean("TemporaryAction", true);
+            return;
+        }
         out.putString("Order", kind.name());
         out.store("OrderStart", BlockPos.CODEC, origin);
         out.store("OrderGoal", Vec3.CODEC, goal);
@@ -242,7 +275,7 @@ final class SquadOrder {
         var goal = in.read("OrderGoal", Vec3.CODEC).orElse(null);
         if (origin == null || goal == null || !goal.closerThan(drone.position(), 160)) return null;
         for (var kind : Kind.values()) {
-            if (!kind.name().equals(in.getStringOr("Order", ""))) continue;
+            if (kind == Kind.ACTION || !kind.name().equals(in.getStringOr("Order", ""))) continue;
             var victim = in.read("OrderVictim", UUIDUtil.CODEC).orElse(null);
             if ((kind == Kind.KILL) != (victim != null)) return null;
             var state = in.read("OrderBlock", BlockState.CODEC).orElse(null);

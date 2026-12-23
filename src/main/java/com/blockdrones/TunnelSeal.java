@@ -89,6 +89,11 @@ final class TunnelSeal {
         var level = (ServerLevel) drone.level();
         if (!passed(drone) || owner == null || owner.level() != level || !drone.canManage(owner) || !owner.mayBuild()
                 || !drone.power().enabled() || ++turns > DroneEntity.MAX_TURN_TICKS + 1) return false;
+        return place(drone, owner);
+    }
+
+    boolean place(DroneEntity drone, ServerPlayer owner) {
+        var level = owner.level();
         int slot = material(drone);
         if (slot < 0) return false;
         Vec3 pivot = drone.lensPivot();
