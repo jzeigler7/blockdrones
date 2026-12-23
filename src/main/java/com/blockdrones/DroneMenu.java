@@ -21,7 +21,7 @@ public final class DroneMenu extends AbstractContainerMenu {
     static final int EXTRA_START = CHEST_SLOT + 1;
     static final int PLAYER_START = EXTRA_START + DronePower.SLOTS;
     private final @Nullable DroneEntity drone;
-    private final SimpleContainerData status = new SimpleContainerData(15);
+    private final SimpleContainerData status = new SimpleContainerData(16);
     public static final int ASSIGN_TURRET = 3;
     public static final int CLEAR_DIRECTIVE = 10;
     public static final int MODE_FILTER = 4;
@@ -160,8 +160,10 @@ public final class DroneMenu extends AbstractContainerMenu {
         }
         var turret = drone.turret;
         if (id == ASSIGN_TURRET && player instanceof net.minecraft.server.level.ServerPlayer owner) {
+            drone.leaveSquad();
             if (!turret.active()) turret.toggle(drone, owner);
         } else if (id == CLEAR_DIRECTIVE) {
+            drone.leaveSquad();
             turret.stop(drone, Turret.State.OFF);
         } else if (id == RETREAT) {
             turret.retreat = !turret.retreat;
@@ -213,6 +215,7 @@ public final class DroneMenu extends AbstractContainerMenu {
             status.set(12, laser.ring.heading);
             status.set(13, laser.ring.tilt);
             status.set(14, drone.turret.retreat ? 1 : 0);
+            status.set(15, drone.following() ? 1 : 0);
             if (powered()) {
                 status.set(5, 0);
             }
@@ -238,6 +241,7 @@ public final class DroneMenu extends AbstractContainerMenu {
     }
 
     public Component directive() {
+        if (status.get(15) != 0) return Component.translatable("blockdrones.follow");
         return Component.translatable("blockdrones.turret." + status.get(9));
     }
 

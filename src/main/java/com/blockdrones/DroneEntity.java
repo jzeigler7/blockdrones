@@ -64,6 +64,7 @@ public final class DroneEntity extends LivingEntity {
             SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BYTE);
     private @Nullable Rotations previousFacing, currentFacing;
     private @Nullable UUID ownerId;
+    private @Nullable FollowSquads squads;
     private final DronePower power = new DronePower();
     private final SimpleContainer armor = new SimpleContainer(1);
     final LaserEmitter emitter = new LaserEmitter();
@@ -111,6 +112,9 @@ public final class DroneEntity extends LivingEntity {
                 entityData.set(NUMBER, DroneIds.next(server));
             }
             if (ownerId != null && isAlive()) {
+                squads = FollowSquads.get(server);
+                if (!power.enabled() || turret.active()) leaveSquad();
+                else squads.loaded(ownerId, this);
                 DroneRoster.get(server).add(ownerId, this);
             }
         }
@@ -119,6 +123,9 @@ public final class DroneEntity extends LivingEntity {
     @Override
     public void onRemovedFromLevel() {
         if (level() instanceof ServerLevel server && ownerId != null) {
+            if (getRemovalReason() != null && getRemovalReason().shouldDestroy()) leaveSquad();
+            else if (squads != null) squads.unloaded(ownerId, getUUID());
+            squads = null;
             DroneRoster.get(server).remove(ownerId, this);
         }
         super.onRemovedFromLevel();
@@ -380,7 +387,16 @@ public final class DroneEntity extends LivingEntity {
         return false;
     }
 
+    boolean following() {
+        return squads != null && ownerId != null && squads.contains(ownerId, getUUID());
+    }
+
+    void leaveSquad() {
+        if (squads != null && ownerId != null) squads.leave(ownerId, getUUID());
+    }
+
     void shutDown() {
+        leaveSquad();
         if (turret.active()) turret.stop(this, Turret.State.NO_POWER);
         emitter.cancel();
         recoil.clear();
@@ -438,7 +454,20 @@ public final class DroneEntity extends LivingEntity {
             super.travel(input);
             return;
         }
-        var drive = power.payForTick(server, blockPosition(), turret.escaping() || (flight != null && fast));
+        Vec3 follow = Vec3.ZERO;
+        if (squads != null && following()) {
+            var player = owner(server);
+            var slot = squads.observe(this, player);
+            if (slot != null && slot.goal != null) {
+                follow = slot.flight.step(this, server, slot, player);
+                if (emitter.aim == 0 && turnTicks(slot.forward) > 0 && hasTurningRoom(getBoundingBox())) {
+                    turn(slot.forward, 1);
+                }
+            }
+        }
+        double followDistance = follow.length();
+        var drive = power.payForTick(server, blockPosition(), turret.escaping() || (flight != null && fast)
+                || followDistance > DronePower.Drive.NORMAL.step + 1E-8);
         if (drive == DronePower.Drive.OFF) {
             shutDown();
             super.travel(input);
@@ -453,7 +482,10 @@ public final class DroneEntity extends LivingEntity {
         }
         resetFallDistance();
         double step = Math.min(distanceLeft, drive.step);
-        Vec3 thrust = flight == null ? turret.thrust(this, drive.step) : flight.getUnitVec3().scale(step);
+        Vec3 thrust;
+        if (flight != null) thrust = flight.getUnitVec3().scale(step);
+        else if (followDistance > 0) thrust = followDistance > drive.step ? follow.scale(drive.step / followDistance) : follow;
+        else thrust = turret.thrust(this, drive.step);
         setDeltaMovement(impulse);
         // Keep the remaining displacement separate from vanilla's velocity cutoff. Even
         // tiny Rapid kicks travel their full distance and overlapping beams add as vectors.
@@ -521,6 +553,7 @@ public final class DroneEntity extends LivingEntity {
         super.handleKillingBlow();
         if (level() instanceof ServerLevel server) {
             if (ownerId != null) {
+                leaveSquad();
                 DroneRoster.get(server).remove(ownerId, this);
             }
             flight = null;

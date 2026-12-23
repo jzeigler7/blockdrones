@@ -153,7 +153,7 @@ final class DroneScreen extends AbstractContainerScreen<DroneMenu> {
     private void updateControls() {
         boolean creative = minecraft.player != null && minecraft.player.isCreative();
         boolean selected = menu.turretSelected();
-        var name = Component.translatable(selected ? "blockdrones.turret" : "blockdrones.turret.0");
+        var name = selected ? Component.translatable("blockdrones.turret") : menu.directive();
         boolean failed = selected && !menu.automatic();
         directive.setMessage(failed ? menu.directive().copy().withColor(0xffbf66) : name);
         directive.active = menu.getCarried().isEmpty();

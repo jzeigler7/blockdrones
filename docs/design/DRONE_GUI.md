@@ -6,6 +6,10 @@ Owner review: 2026-12-17. The owner approved the earlier interactive GUI concept
 
 After reviewing the BLOCK-002 commands, the owner found the proposed interaction cumbersome even for testing. This was feedback on the design before a personal client playtest. Gameplay and manual playtests should work without chat commands. The player chooses objectives, and the drone handles individual movements. Keep low-level flight steps in automated tests. Do not add directional buttons to the menus.
 
+## Squad counter
+
+[BLOCK-008](../planning/BLOCK-008.md#drone-call-lab) adds the owner's current FOLLOW count and capacity above the right side of the hotbar, for example `8/100`. It sits above the vanilla status bars, hides with F1 and stays hidden in spectator mode. The server sends the owner a count when membership changes, including loaded and unloaded members. When the last drone leaves, `0/100` holds for 1.5 seconds and fades over 0.75 seconds. Joining during the fade restores the live count right away. Starting without a squad shows no counter.
+
 ## Civilization panel
 
 Provide a civilization-wide control panel accessible from gameplay at any time, independent of the player's proximity to a drone. Organize it around five views.
@@ -32,7 +36,7 @@ The dropdown assigns **TURRET** or clears the directive with **IDLE**. The adjac
 | Section | Initial content |
 | --- | --- |
 | Inventory | Drone inventory (18 slots default), player's inventory/hotbar, specialized armor and three dedicated Extraction, Agricultural and Combat module equipment slots per [LASERS.md](LASERS.md) and [BLOCK-007](../planning/BLOCK-007.md). Additional future equipment placeholders may be omitted or disabled; no fake functionality. One chest expands storage to 36 slots. |
-| Directives | TURRET is the first active directive. Select IDLE to disengage. Future work includes DEFEND_PLAYER, queued and suspended assignments and the parameters in the DEFEND_PLAYER specification. |
+| Directives | Select TURRET in the menu or assign [FOLLOW](../planning/BLOCK-008.md) with Caps Lock. The button displays the current directive. Select IDLE to disengage one drone. Future work includes DEFEND_PLAYER and queued and suspended assignments. |
 | Status | Hearts, burn time, illuminated power button, equipment wear bars and directive selection. |
 
 The actual in-game UI should support normal item movement, equipment validation and appropriate item stack limits, not just a read-only inventory visualization. Preserve contents on close, reconnect and server restart. Use stable entity identity to route requests. Validate all updates on server, including ownership, interaction distance, allowed item types, entity still alive, and applicable directive parameters. Handle destruction/invalidated menu gracefully. Exact range and layout are adjustable.

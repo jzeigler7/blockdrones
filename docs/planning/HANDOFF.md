@@ -1,6 +1,124 @@
 # Blockdrones session handoff
 
-Updated 2026-12-22 after [Drone Circuit Lab](BLOCK-007.md#drone-circuit-lab). Read [README.md](../../README.md) and [AGENTS.md](../../AGENTS.md) and check Git status. The checkout is at `45622ab` with local changes. Preserve all untracked BLOCK-006 and BLOCK-007 sources, tests, models, textures and sounds together. Leave the legacy repository untouched.
+Updated 2026-12-23 after [BLOCK-008](BLOCK-008.md). Read [README.md](../../README.md) and [AGENTS.md](../../AGENTS.md) and check Git status. The checkout started clean at `3f8f9ab`. FOLLOW changes are local and uncommitted. Preserve the new Java files, tests, fixtures and documentation together. Leave the legacy repository untouched.
+
+## Drone Call Lab
+
+Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. Use **Dev** and choose **Singleplayer → Drone Call Lab**. The disposable save is at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Call Lab`.
+
+1. Stay on diamond. Face the purple stripe behind you and tap Caps Lock on the single drone 61 blocks away. Check for `1/100`, then double-tap to dismiss.
+2. Face the blue stripe. Hold Caps Lock and sweep across the eight distant drones. Check for `8/100`, double-tap and watch `0/100` fade.
+3. Face the cyan lane. Double-tap and walk straight toward the gold tile while the nearest 100 approach. Check for `100/100` and a clear path. Use F5 twice from first person to see the rows behind you. Double-tap to dismiss.
+
+Close Minecraft and run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\CallLab-template\Restore.ps1` from the project root. It archives the played copy and restores `runs\CallLab-template\Drone Call Lab`.
+
+The owner chose 64 blocks for all calls and a hard limit of 100, nearest eligible first. The HUD shows saved membership. Front recruits move ahead while climbing or sidestepping to let a walking owner pass. Keep client and server on FOLLOW protocol 3. The last integrated client run got one distant drone, all eight on one sweep and the nearest 100 of 109. All 100 formed up without blocking the 37-block walk. Seven JUnit tests and 76 GameTests passed. Verified 35 reset files. See [coverage and limits](BLOCK-008.md#call-lab-follow-up). Await owner feedback on the range and front approach before choosing another ticket.
+
+## Earlier Drone Hundred Lab
+
+Find the prepared save at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Hundred Lab`. Launch IntelliJ **Client** with Java 25 and `Blockdrones.main`, or launch with `.\gradlew.bat runClient`. Use **Dev** and choose **Singleplayer → Drone Hundred Lab**.
+
+1. On diamond, double-tap Caps Lock and give the 100 fueled, armored drones eight seconds to form ten rows of ten. F5 twice from first person looks back at them.
+2. Follow cyan upstairs. Turn left on each orange tile. Pause between the emerald walls, turn around, walk down and turn right twice. Keep walking to diamond so every row has room.
+3. Reset for a full climb. Follow the same course through the emerald walls and keep going to gold. Face down the cyan strip and let the entire line arrive. The last drone needs about a minute to reach the upper floor after you stop. Double-tap to dismiss everyone.
+
+Close Minecraft and run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\HundredLab-template\Restore.ps1` from the project root. This archives the played save and copies `runs\HundredLab-template\Drone Hundred Lab` into the client saves.
+
+In the 100-drone client reversal the full formation came back together about 1.6 seconds after returning to diamond. On a separate climb all 100 crossed the winding landing and settled upstairs about 54 seconds after the player reached gold. Simulated single-player input only. Seven JUnit tests and 75 GameTests passed, including a 50-drone reversal and a 100-drone climb past low obstacles. Verified all 35 reset files. See [verification and limits](BLOCK-008.md#hundred-lab-follow-up).
+
+This lab needs open space for a 16.75-block-wide formation extending 25 blocks behind the player. See [large squads](BLOCK-008.md#large-squads).
+
+## Earlier Drone Turnaround Lab
+
+Find the prepared save at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Turnaround Lab`. Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. Use **Dev** and open **Singleplayer → Drone Turnaround Lab**.
+
+1. Double-tap Caps Lock on diamond. Give the six fueled drones four seconds to form up.
+2. Follow cyan up the stairs and turn left on each orange tile. Halfway up the second flight, turn around between the emerald walls and walk straight back down. Turn right twice to return to diamond.
+3. Check for two rows of three with F5 twice. Repeat the trip, pausing between the emerald walls before descending. For a shorter turn, reverse on the landing.
+
+With Minecraft closed, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\TurnaroundLab-template\Restore.ps1` from the project root. This archives the previous playthrough and restores `runs\TurnaroundLab-template\Drone Turnaround Lab`.
+
+Walking back partway up a winding staircase now reverses the squad. A camera turn alone leaves the queue in place. Followers wait to the sides downstairs until the player passes. In the integrated client all six regrouped twice with simulated walking input and no sampled overlap. Seven JUnit tests and all 74 GameTests passed. Verified all 33 reset files. See [coverage and limits](BLOCK-008.md#turnaround-lab-follow-up).
+
+## Earlier Drone Stair Lab
+
+The [BLOCK-008 stair update](BLOCK-008.md#drone-stair-lab) follows elevation changes on upright stair blocks, including blind turns and rooms directly above one another. The lead checks each segment for clearance. Returning followers reuse the route on the correct floor.
+
+Launch IntelliJ **Client** on Java 25 with `Blockdrones.main` as **Dev** or run `.\gradlew.bat runClient`. Choose **Singleplayer → Drone Stair Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Stair Lab`.
+
+1. Double-tap Caps Lock on diamond, wait four seconds, then follow cyan upstairs. Pause on gold and use F5 twice to count six.
+2. Turn left twice on orange through the switchback. Regroup on the top gold tile. Turn around and descend, turning right twice. Stop on the middle gold tile before continuing to diamond.
+3. With Minecraft closed, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\StairLab-template\Restore.ps1` from the project root. This archives the previous run.
+
+Seven JUnit tests and all 73 GameTests passed. All six regrouped on every floor in both directions in the integrated client with simulated input. Verified 33 reset files. See [test coverage and limits](BLOCK-008.md#stair-lab-follow-up).
+
+## Earlier Drone Indoor Lab
+
+The [BLOCK-008 indoor update](BLOCK-008.md#drone-indoor-lab) sends owner movement orders to their own FOLLOW squad through blind forks. Temporary wooden panels and one last-resort extraction cut restore from level data when clear. See [limits and permissions](BLOCK-008.md#branches-and-temporary-access). A conflicting edit takes priority.
+
+Launch IntelliJ **Client** on Java 25 with `Blockdrones.main` as **Dev** or run `.\gradlew.bat runClient`. Choose **Singleplayer → Drone Indoor Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Indoor Lab`.
+
+1. Double-tap Caps Lock on diamond. Wait four seconds, follow cyan and turn on orange. Stop on each gold tile and press F5 twice to check both rows.
+2. Pass the oak door and trapdoor. Keep walking past the plate that seals the hall. Watch for a single opening and check the repair. The course is one-way.
+3. Close Minecraft. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\IndoorLab-template\Restore.ps1` from the project root to archive and reset.
+
+Seven JUnit tests and 72 GameTests passed. In the integrated client all six stayed on course during complete sight loss and regrouped twice. Verified the panels, wall and 33 reset files. Simulated single-player input only. See [verification](BLOCK-008.md#indoor-lab-follow-up).
+
+## Earlier Drone Corner Lab
+
+The [BLOCK-008 corner follow-up](BLOCK-008.md#drone-corner-lab) adds single-file flight around blind bends. The lead drone checks local clearance at each turn. The squad remembers up to four previous passages for returns and still checks each step. The later Indoor Lab adds route orders at forks.
+
+Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` as **Dev** or run `.\gradlew.bat runClient`. Choose **Singleplayer → Drone Corner Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Corner Lab`.
+
+1. Double-tap Caps Lock on diamond and wait four seconds. Follow cyan and turn at orange through the two-bend and four-bend tunnels.
+2. Stop on each gold tile facing down the course. F5 twice from first person shows all six regrouping. Backtrack to diamond with S, adjusting your facing at the turns.
+3. Close Minecraft and run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\CornerLab-template\Restore.ps1` from the project root. It archives the played copy before restoring.
+
+Seven JUnit tests and 69 required GameTests passed. In the integrated client all six crossed both tunnels in both directions and regrouped at each stop, including after all six lost sight together. Verified all 33 restored files. Simulated single-player input only.
+
+## Earlier Drone Return Lab
+
+The [Return Lab follow-up](BLOCK-008.md#drone-return-lab) addresses blocked reversals, two stranded drones, missed selections during a hold and new recruits flying into view. Use the updated build on both sides of a multiplayer connection. The FOLLOW packet now carries the sampled direction.
+
+Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` as **Dev** or run `.\gradlew.bat runClient`. Choose **Singleplayer → Drone Return Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Return Lab`.
+
+1. Hold Caps Lock once and sweep over the three nearest drones. Watch them climb or pass to the side. Double-tap to dismiss and double-tap again at spawn to call all six.
+2. Follow cyan. Hold S without turning just past the doorway and halfway through the glass tunnel. Repeat after reaching the far gold tile. Use F5 twice from first person to count all six returning to position.
+3. Close Minecraft and run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\ReturnLab-template\Restore.ps1` from the project root to archive and reset.
+
+Seven JUnit tests and all 68 required GameTests passed. One hold selected three drones in the integrated client. All six regrouped after reversing at the door, mid-tunnel, through the full tunnel and through paired doors. Reset and verified all 33 files. The run used simulated input.
+
+## Earlier Drone Passage Lab
+
+The [first passage change](BLOCK-008.md#drone-passage-lab) puts followers in single file at narrow passages. Launch IntelliJ **Client** with `Blockdrones.main` as **Dev** or run `.\gradlew.bat runClient` with Java 25. Open **Singleplayer → Drone Passage Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Passage Lab`.
+
+1. Double-tap Caps Lock at spawn. Give the six drones four seconds to form up.
+2. Walk along cyan through the doorway, glass tunnel and open double doors. Wait on each gold tile facing forward. F5 twice from first person shows the line spreading back into two rows.
+3. With Minecraft closed, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\PassageLab-template\Restore.ps1` from the project root. It archives the previous run. All 33 restored files matched.
+
+Seven JUnit tests and all 67 required GameTests passed. In the integrated client all six stayed centered and recovered their assigned positions at each station. A single open door panel in a one-block frame leaves too little clearance.
+
+## Earlier Drone Pathfinder Lab
+
+The [BLOCK-008 follow-up](BLOCK-008.md#drone-pathfinder-lab) adds obstacle recovery and armor-based formation order. Open **Client** as **Dev** or run `.\gradlew.bat runClient` with Java 25. Choose **Singleplayer → Drone Pathfinder Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Pathfinder Lab`.
+
+1. Tap Caps Lock on BD-1, wait three seconds and walk across the pressure plate to gold. Press F5 twice and watch the drone escape the closing gate.
+2. Double-tap to dismiss at gold. Continue along cyan to diamond. Double-tap to call the group. The wider radius can include BD-1. Look back for diamond corners.
+3. With Minecraft closed, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\PathfinderLab-template\Restore.ps1`. The gate is single-use. The reset archives the previous copy.
+
+Both stations passed in the integrated client. Seven JUnit tests and 66 GameTests passed. All 33 restored files matched. The search is limited to 48 cells or 160 ticks per attempt. Loss of sight allows eight seconds of searching from the last observation. Sealed spaces, sustained separation and complex mazes can still leave drones waiting. Await feedback on detours and armor placement, then approval for the next ticket.
+
+## Earlier Drone Squad Lab
+
+The owner replaced Tab and Shift+Caps Lock with **Caps Lock** for single or held selection and **double-tap Caps Lock** for the squad toggle. That version used ten blocks. The current call includes visible powered TURRETs within 64 blocks. [BLOCK-008](BLOCK-008.md#verification) passed seven JUnit tests and 64 GameTests. Integrated client checks used simulated key events, including a save/restart. No second live client or physical keyboard test.
+
+Launch **Client** as **Dev** or run `.\gradlew.bat runClient` with Java 25. Choose **Singleplayer → Drone Squad Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Squad Lab`.
+
+1. Tap Caps Lock on BD-1. Double-tap to dismiss. Double-tap again from diamond. BD-7 behind the wall stays put. BD-8 is now in range.
+2. Press F5 twice from first person. Walk and turn to watch the formation. Double-tap to dismiss, then hold Caps Lock across visible IDLE drones within 64 blocks.
+3. With Minecraft closed, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\SquadLab-template\Restore.ps1` from the project root. It archives the old copy. All 32 restored files matched the template.
+
+The rear camera can be obscured by the front row. Use F5 twice from first person for a clearer view.
 
 ## Current state
 
@@ -25,11 +143,11 @@ The 14 previous BLOCK-007 playtests have moved out of Singleplayer to `runs\Play
 
 **Orange Laser Proving Ground 5** is archived. Use its **07** station for TNT and **08** for Harvest. Its older five-block markers predate the new 7.5-block kick. Reset with Minecraft closed using `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\Orange5-template\Restore.ps1`.
 
-## Verification and next decision
+## Earlier verification
 
 - [Circuit Lab verification](BLOCK-007.md#circuit-lab-verification) covers the new loop. Three full laps kept the rider on the seat through all four bends and the four-block elevation change. Seven unit tests and 62 GameTests passed. The 14 older BLOCK-007 test saves are archived.
 - [Angle Lab verification](BLOCK-007.md#angle-lab-verification) covers the owner's Patrol report. A mounted drone now keeps its tunnel angle on exit and turns from there to its next target. The integrated client held the angle across both exits. The final build passed seven unit tests and all 62 GameTests. The ticket records a transient Ring test failure and a separate test-world save error on earlier runs.
 - [Rail Lab verification](BLOCK-007.md#rail-lab-verification) covers the recipe, boarding, moving defense and tunnel clearance. The owner chose the nearest visible free stand or cart, with release on IDLE and emergency escape. Seven unit tests and 61 required GameTests passed. All four client stations worked and all 33 installed files matched the template. Use the same build on both sides. No second client or experimental rail walkthrough this pass.
 - [Escape Lab verification](BLOCK-007.md#escape-lab-verification) covers airborne firing, fast green cuts and red placement with the first drop or spare cargo. Below 25% health **Escape and fire** is the default. Saved policies persist, including **Hold position** at 03. The owner confirmed 24 Ring beams by default, 24 HP per distinct victim and a 144 HP direct cap. Bounded routes can fail, and green and red actions require the owner in the same dimension.
 - [Original verification](BLOCK-007.md#verification) covers all 12 general stations and two-client ownership, reconnect and beam synchronization before the balance passes.
-- Await owner feedback on the circuit bends, slopes and tunnel transitions, then approval for the next ticket. For cross-cutting follow-up work use **GPT-6.3 Astra / high** if available, with **GPT-6.2 Sol / high** as fallback. Preserve the [December 18 decisions](../design/2026-12-18_DESIGN_DECISIONS.md).
+- Circuit feedback remains open. Preserve the [December 18 decisions](../design/2026-12-18_DESIGN_DECISIONS.md).

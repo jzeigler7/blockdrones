@@ -14,6 +14,30 @@ Each tier has a hollow frame icon and a matching shell. The eye and circuitry li
 
 **Destroyed drones explode and can damage terrain.** Lethal falls and water count. An empty drone deals half an ordinary creeper's blast damage. TNT and gunpowder increase it. Keep tests away from builds. See [BLOCK-004](docs/planning/BLOCK-004.md) for the drop rules and a Creative playtest.
 
+## Trying FOLLOW
+
+Aim at one of your powered **IDLE** drones up to **64 blocks** away and tap **Caps Lock**. To recruit several, hold the key once and sweep across them. Drones in front of you rise above you or pass to the side before settling into rows at eye level. Press **F5 twice** from first person to look back at the formation.
+
+**Double-tap Caps Lock** to dismiss your squad to **IDLE**. With an empty squad, the same gesture calls your nearest visible powered drones within 64 blocks, including **TURRET** drones on stands or carts. Squads hold up to 100. Right-click reach is unchanged.
+
+Watch the count above the right side of the hotbar. When the squad empties, `0/100` lingers briefly and fades. Try [Drone Call Lab](docs/planning/BLOCK-008.md#drone-call-lab) in Singleplayer to call a drone 61 blocks away, sweep across eight more and walk through a group of 100 incoming drones.
+
+In **[Drone Pathfinder Lab](docs/planning/BLOCK-008.md#drone-pathfinder-lab)**, lead a follower through a closing gate, then call the group to see the strongest armor take the corners. Blocked drones can backtrack and fly around or over obstacles. Outside a known passage, they can search near the last place they saw you for up to eight seconds.
+
+Walk through a narrow opening and the squad falls into single file. Keep walking until there is room behind you for the rows to spread out again. Try the doorway, glass tunnel and open double doors in **[Drone Passage Lab](docs/planning/BLOCK-008.md#drone-passage-lab)**. Drones need one full block of clearance. A single open door panel takes up part of that space.
+
+You can also back through the same opening. Drones in your way back up with you, then move aside to let the rest of the squad through. Try sweeping and reversing in **[Drone Return Lab](docs/planning/BLOCK-008.md#drone-return-lab)**.
+
+In a narrow tunnel you can keep walking around blind corners. The lead drone checks the way around each bend and the others follow the same path. Try the two-turn and four-turn tunnels in **[Drone Corner Lab](docs/planning/BLOCK-008.md#drone-corner-lab)**.
+
+Your FOLLOW squad receives your route through branching tunnels even when everyone loses sight. Try **[Drone Indoor Lab](docs/planning/BLOCK-008.md#drone-indoor-lab)** for winding halls, rooms and a gate that seals behind you. Drones can temporarily take down obstructing wooden doors and trapdoors. If a narrow route seals completely, an equipped lead drone can cut one ordinary block as a last resort. The opening closes again once clear.
+
+Walk up or down stairs to take the squad between floors. In **[Drone Stair Lab](docs/planning/BLOCK-008.md#drone-stair-lab)**, follow cyan up the straight flight, turn left twice at the orange landing and regroup on the top floor. Turn around and lead the squad back down.
+
+You can turn around partway up a winding staircase. Start walking down and the drones reverse along the steps and wait to the sides at the bottom. Try the immediate return and the paused return in **[Drone Turnaround Lab](docs/planning/BLOCK-008.md#drone-turnaround-lab)**.
+
+For a larger squad, try **[Drone Hundred Lab](docs/planning/BLOCK-008.md#drone-hundred-lab)**. Double-tap Caps Lock on diamond to call 100 drones at once. Walk to the end of the cyan strip after crossing the stairs so all ten rows have space to regroup.
+
 ## Trying the integrated laser
 
 To revisit the **BLOCK-007 Laser Range**, use the [restore instructions](docs/planning/BLOCK-007.md#laser-range) before opening the development client. In other Creative worlds search for **Module**. Shift-click to equip Extraction, Agricultural and Combat modules. A second module in the same family goes to cargo.
