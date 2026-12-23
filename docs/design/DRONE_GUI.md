@@ -50,3 +50,7 @@ Prioritize a functional, readable interface over final styling. Expose enough of
 - Assign supported directives, observe the active directive and real action change, and manually control power.
 - Health, fuel, equipment and directive choices reflect actual server state.
 - Two players cannot modify each other's drones; test disconnect/reconnect and death while GUI is open.
+
+## Squad actions
+
+[BLOCK-009](../planning/BLOCK-009.md) adds a separate **J** console, with a remappable gameplay binding, code list, Enter to equip and Esc to cancel. The hotbar shows session-only controls over empty slots. Q clears the selected control. Selecting the same code again finds the existing slot. To move a control, clear it, select an empty slot and enter the code again. Filling the slot with a real item, dying or disconnecting clears it. Inventory and container screens only show physical stacks. The drone menu reports finite orders while active. Temporary maneuvers keep FOLLOW displayed.

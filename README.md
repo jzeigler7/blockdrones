@@ -38,6 +38,21 @@ You can turn around partway up a winding staircase. Start walking down and the d
 
 For a larger squad, try **[Drone Hundred Lab](docs/planning/BLOCK-008.md#drone-hundred-lab)**. Double-tap Caps Lock on diamond to call 100 drones at once. Walk to the end of the cyan strip after crossing the stairs so all ten rows have space to regroup.
 
+## Squad orders in Survival
+
+Open **Drone Squad Action Lab** as **Dev**. [The lab guide](docs/planning/BLOCK-009.md#drone-squad-action-lab) includes the reset command and station map. Double-tap Caps Lock at spawn and walk a few blocks along cyan, past the signs.
+
+With both hands empty, keep the crosshair on the target. **Right-click** ordinary ground to send one follower to hover, **double-click** a block to mine it or **hold** to post an unbraced turret. Tap an empty tripod to dock, a ripe crop to farm or a hostile mob to pursue it. Each dispatch removes one drone from FOLLOW. Recall finished workers with Caps Lock. Use the drone menu to stop TURRET or dismiss and call the whole group.
+
+Press **J**, type a code and press **Enter**. Aim and right-click to use the selected control. These temporary actions keep the drone in FOLLOW. The control is reusable. **Q** clears it. Real items always take priority over virtual slots.
+
+| Code | Action |
+| --- | --- |
+| STD / RAP | One Standard or Rapid shot |
+| CAN / CLU / RING | Charged Cannon, six-beam Cluster or configured Ring |
+| SHEL | Toggle a physical guard around you |
+| WALL | Aim at solid ground to build up to six blocks of cover from cargo |
+
 ## Trying the integrated laser
 
 To revisit the **BLOCK-007 Laser Range**, use the [restore instructions](docs/planning/BLOCK-007.md#laser-range) before opening the development client. In other Creative worlds search for **Module**. Shift-click to equip Extraction, Agricultural and Combat modules. A second module in the same family goes to cargo.

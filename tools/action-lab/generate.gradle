@@ -1,0 +1,6 @@
+allprojects {
+    afterEvaluate {
+        sourceSets.gameTest.java.srcDir("tools/action-lab/builder")
+        neoForge.runs.server.gameDirectory = file("runs/009/host")
+    }
+}

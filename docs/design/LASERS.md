@@ -117,6 +117,10 @@ The owner approved a limited placement action for [TURRET](../catalogs/TURRET.md
 
 After the chassis passes and leaves an air gap, turn back toward the entrance. Red reaches eight blocks and needs a clear path, an empty destination, a sturdy adjacent face, owner permission, mob griefing and a successful placement event. Check for occupants. On success show a red beam with a low placement tone and consume exactly one block. Skip the seal if validation fails. This action has no recoil. General construction and manual red aiming remain outside scope.
 
+### Squad use
+
+[BLOCK-009](../planning/BLOCK-009.md) uses the same red placement checks for a ground-supported 3 by 2 shield. Each success spends one eligible cargo block. An assigned farm worker uses a real Agricultural module, its tier cooldown and one hoe-equivalent wear per mature harvest. A seed or crop from cargo pays for each successful replant. Tactical orange controls issue production orders in Survival. The separate V trigger is still Creative-only. RAP requests one trigger per press. All five modes share existing costs, aim, collision and cooldowns.
+
 ## 6. Other colors (approved direction, future tickets)
 
 | Color | Role | Resource / constraint |

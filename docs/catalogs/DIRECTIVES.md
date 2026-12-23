@@ -32,10 +32,10 @@ Descriptions below record the owner's directions and indicate details to specify
 
 | Working directive | Purpose and scope | Details to define |
 | --- | --- | --- |
-| MINE | Acquire mineral resources; mining equipment and inventory constrain operation. Legacy mining/visual harvesting are strong reference candidates. Multiple squads may work in separate areas for a facility. | Resource priorities, excavation and exploration policy, boundaries, quota, behavior when inventory fills/equipment breaks, delivery and reporting. |
+| MINE | [Single exposed block](../planning/BLOCK-009.md) implemented. Equipment and cargo constrain the current single cut. Legacy mining/visual harvesting are strong reference candidates. Multiple squads may work in separate areas for a facility. | Resource priorities, excavation and exploration policy, boundaries, quota, behavior when inventory fills/equipment breaks, delivery and reporting. |
 | LOG | Harvest trees in configurable area; can coordinate in a grid with other drones. | Tree detection, area partitioning, harvest method, replanting relationship, completion. |
 | PLANT_TREES | Plant trees individually or in coordinated grids. | Saplings, terrain, spacing, area, planting conditions. |
-| FARM_CROPS | Distinct crop-farming behavior (planting/harvesting division open). | Crop types, farmland, planting, harvest maturity, irrigation, facility interface. |
+| FARM_CROPS | [A connected patch](../planning/BLOCK-009.md) of wheat, carrots, potatoes and beetroot. Collect real drops and replant from cargo. | Crop types, farmland, planting, harvest maturity, irrigation, facility interface. |
 | HUNT | Pursue designated mobs for desired drops. | Target selection, loot acquisition, search limits, combat delegation and failure. |
 | PILLAGE | Enter a village and extract items from discovered chests. Reference legacy implementation selectively. | Village bounds, chest discovery under line-of-sight constraints, target filters, inventory limits, ownership, completion. |
 
@@ -75,6 +75,7 @@ These are desired behavior families, not a settled list of distinct directive cl
 | Working directive / family | Purpose and scope | Details to define |
 | --- | --- | --- |
 | [TURRET](TURRET.md) | First implemented directive. Dock on a visible tripod and engage nearby enemies using the allowed orange modes. | Tune target priorities and Ring after playtesting. |
+| KILL | [Explicit order](../planning/BLOCK-009.md) to pursue one selected hostile mob. Ends in IDLE. | Further combat policy remains open. |
 | DEFEND_PLAYER | Planned guardian directive. Follow and protect the assigned player from vanilla hostile mobs. See [detailed specification](DEFEND_PLAYER.md). | Stage baseline solo protection before group and item-enabled tactics; tune in playtests. |
 | ATTACK | Engage designated hostile targets. | Single versus multiple mobs, drone opponents, range, targeting, engagement and completion. |
 | SELF_DEFENSE | Respond to immediate threats during other assignments. | Threat detection, whether protected by escort, attack versus flee, resume prior directive. |
@@ -136,7 +137,7 @@ This is a documentation convention, not a mandate for a specific Java interface 
 
 ## 5. Open decisions and next review
 
-- TURRET is implemented. DEFEND_PLAYER remains planned for the Personal Guardian milestone. MINE and other directives remain future candidates; derive actions only when needed.
+- FOLLOW and TURRET are implemented. [Contextual dispatch](../planning/BLOCK-009.md) includes MOVE, an unbraced or exact tripod assignment, single-block MINE, local FARM_CROPS and one-target KILL. DEFEND_PLAYER and general mining remain future work.
 - Settle combat policy architecture later with concrete combat scenarios; do not create a separate directive for every enemy count or hardcode every maneuver.
 - Define powered-down IDLE wake/landing behavior, general unassigned behavior, emergency fuel and maintenance fallback, and what constitutes valid protection by an escort.
 - Decide the division between facility, port, force and general command directives; avoid duplicative management abstractions.

@@ -1,0 +1,161 @@
+package com.blockdrones;
+
+import net.minecraft.core.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.*;
+import net.minecraft.world.level.block.state.properties.*;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+@EventBusSubscriber(modid="blockdrones")
+public class ActionLab {
+    static final Block orange = Blocks.CONCRETE.pick(DyeColor.ORANGE);
+    static final Block teal = Blocks.CONCRETE.pick(DyeColor.CYAN);
+    static final Block black = Blocks.POLISHED_BLACKSTONE;
+    static ServerLevel l;
+    static int ticks;
+
+    static void fill(int x,int y,int z,int X,int Y,int Z,Block b) {
+        for(BlockPos p : BlockPos.betweenClosed(x,y,z,X,Y,Z)) l.setBlock(p,b.defaultBlockState(),2);
+    }
+    static void put(int x,int y,int z,Block b) {
+        l.setBlock(new BlockPos(x,y,z),b.defaultBlockState(),2);
+    }
+    static void sign(int x,int y,int z,DyeColor dye,String... lines) {
+        put(x,y,z+1,black);
+        put(x,y,z,Blocks.DARK_OAK_WALL_SIGN);
+        var sign=(SignBlockEntity)l.getBlockEntity(new BlockPos(x,y,z));
+        var text=SignText.EMPTY.asMutable().setTextGlowing(true).setColor(dye);
+        for(int i=0;i<lines.length;i++)text.setLine(i,Component.literal(lines[i]));
+        sign.setText(text.asImmutable(),SignTextSlot.FRONT);
+        sign.setWaxed(true);
+        sign.setChanged();
+    }
+
+
+    static void drone(int i) {
+        int x = i % 9 * 2 - 8, z = -5 - 4 * (i / 9);
+        put(x,63,z,Blocks.SEA_LANTERN);
+        var d = new DroneEntity(Blockdrones.DRONE.get(),l);
+        d.armor().setItem(0,new ItemStack(Blockdrones.ARMOR.get(i % 7).get()));
+        d.initializeOwner(UUIDUtil.createOfflinePlayerUUID("Dev"));
+        d.snapTo(x+.5,65.0625,z+.5,0,0);
+        var cargo = d.power().inventory();
+        cargo.setItem(0,new ItemStack(Items.COAL_BLOCK,32));
+        cargo.setItem(1,new ItemStack(Items.COBBLESTONE,12));
+        if (i % 3 == 0) {
+            cargo.setItem(2,LaserTests.module(DroneModule.Family.EXTRACTION,3));
+            cargo.setItem(3,LaserTests.module(DroneModule.Family.AGRICULTURAL,3));
+            cargo.setItem(4,new ItemStack(Items.WHEAT_SEEDS,10));
+            cargo.setItem(5,new ItemStack(Items.BEETROOT_SEEDS,10));
+        } else {
+            d.emitter.modules.setItem(2,LaserTests.module(DroneModule.Family.COMBAT,i % 2 == 0 ? 5 : 3));
+            cargo.setItem(2,new ItemStack(Blockdrones.TRIPOD_ITEM.get()));
+        }
+        if (!d.setPowered(true) || !l.addFreshEntity(d)) throw new IllegalStateException();
+    }
+
+    static void cabin() {
+        fill(-23,63,-12,-13,63,-3,Blocks.SPRUCE_PLANKS);
+        fill(-23,64,-12,-13,67,-3,Blocks.OAK_PLANKS);
+        fill(-22,64,-11,-14,67,-4,Blocks.AIR);
+        for (int x : new int[]{-23,-13}) for (int z : new int[]{-12,-3}) fill(x,64,z,x,67,z,Blocks.SPRUCE_LOG);
+        fill(-13,64,-8,-13,66,-6,Blocks.AIR);
+        fill(-21,65,-3,-15,66,-3,Blocks.GLASS);
+        for (int i=0;i<5;i++) fill(-24,68+i,-13+i,-12,68+i,-2-i,Blocks.DARK_OAK_PLANKS);
+        put(-18,68,-8,Blocks.SEA_LANTERN);
+        put(-21,64,-11,Blocks.CRAFTING_TABLE);
+        put(-20,64,-11,Blocks.FURNACE);
+        for (int j=0;j<2;j++) {
+            put(-16-j,64,-11,Blocks.BARREL);
+            var barrel=(BarrelBlockEntity)l.getBlockEntity(new BlockPos(-16-j,64,-11));
+            if (j==0) {
+                for (int i=0;i<9;i++) barrel.setItem(i,new ItemStack(Items.BREAD,8));
+                barrel.setItem(9,new ItemStack(Items.COAL_BLOCK,64));
+                barrel.setItem(10,new ItemStack(Items.COBBLESTONE,64));
+                barrel.setItem(11,new ItemStack(Items.WHEAT_SEEDS,32));
+                barrel.setItem(12,new ItemStack(Items.CARROT,32));
+                barrel.setItem(13,new ItemStack(Items.POTATO,32));
+                barrel.setItem(14,new ItemStack(Items.BEETROOT_SEEDS,32));
+            } else {
+                for (int i=0;i<7;i++) barrel.setItem(i,new ItemStack(Blockdrones.ARMOR.get(i).get()));
+                for (int i=0;i<12;i++) barrel.setItem(9+i,LaserTests.module(DroneModule.Family.values()[i%3],3));
+            }
+            barrel.setChanged();
+        }
+    }
+
+    static void range() {
+        fill(-25,63,28,25,63,52,Blocks.SMOOTH_STONE);
+        for (int x=-24;x<=24;x+=8) {
+            fill(x-1,63,29,x+1,63,45,x==0 ? teal : Blocks.POLISHED_ANDESITE);
+            fill(x-2,64,45,x+2,67,46,Blocks.BRICKS);
+            put(x,65,45,Blocks.TARGET);
+            var mob=EntityTypes.HUSK.create(l,EntitySpawnReason.TRIGGERED);
+            mob.snapTo(x+.5,64,40.5,180,0);
+            mob.setNoAi(true);
+            mob.setPersistenceRequired();
+            l.addFreshEntity(mob);
+        }
+        fill(14,64,34,18,67,34,Blocks.GLASS);
+        sign(18,65,28,DyeColor.LIGHT_BLUE,"Glass lane","Blocked shot","Check first hit","and cooldown");
+        sign(-3,65,28,DyeColor.YELLOW,"Husk lane","Empty tap","sends KILL","or J for STD");
+        sign(3,65,28,DyeColor.ORANGE,"Orange range","RAP  CLU  CAN","RING sweep","Stay back!");
+    }
+
+    @SubscribeEvent public static void tick(ServerTickEvent.Post e) {
+        var s=e.getServer();
+        if (!s.isDedicatedServer() || !s.getWorldData().getLevelName().equals("Drone Squad Action Lab")) return;
+        l=s.overworld();
+        if (++ticks==8) {
+            var rules=l.getGameRules();
+            rules.set(GameRules.SPAWN_MOBS,false,s);
+            rules.set(GameRules.RANDOM_TICK_SPEED,0,s);
+            rules.set(GameRules.ADVANCE_TIME,false,s);
+            rules.set(GameRules.ADVANCE_WEATHER,false,s);
+            rules.set(GameRules.RESPAWN_RADIUS,0,s);
+            s.clockManager().setTotalTicks(l.dimensionType().defaultClock().orElseThrow(),6000);
+            l.setRespawnData(LevelData.RespawnData.of(l.dimension(),new BlockPos(0,64,0),0,0));
+        }
+        if (ticks==10) {
+            cabin();
+            fill(-1,63,0,1,63,27,teal);
+            fill(-16,63,7,12,63,7,Blocks.SMOOTH_STONE);
+            put(0,63,0,Blocks.DIAMOND_BLOCK);
+            for (int i=0;i<18;i++) drone(i);
+            sign(-3,65,3,DyeColor.LIGHT_BLUE,"01 Recruit","Double-tap","Caps Lock","18 on lamps");
+            sign(3,65,3,DyeColor.LIME,"02 Actions","J then code","Enter to equip","Use / Q drops");
+            sign(6,65,3,DyeColor.YELLOW,"03 SHEL","Call 1 or 18","Use to toggle","physical cover");
+            sign(-9,65,3,DyeColor.YELLOW,"Cabin behind","Two barrels","Fill hotbar","J tests full");
+            for (int x : new int[]{-6,0,6,11}) {
+                fill(x-1,63,9,x+1,63,11,black);
+                put(x,64,10,x==0 ? Blocks.IRON_ORE : x==6 ? Blocks.EMERALD_BLOCK :
+                        x==-6 ? Blocks.GOLD_BLOCK : Blockdrones.TRIPOD.get());
+            }
+            sign(6,66,12,DyeColor.LIME,"04 Hover","Empty hands","Tap emerald","then IDLE");
+            sign(0,66,12,DyeColor.YELLOW,"05 Mine","Double click","iron ore","Check cargo");
+            sign(-6,66,12,DyeColor.YELLOW,"06 Post","Hold on gold","Free TURRET","No tripod");
+            sign(11,66,12,DyeColor.LIGHT_BLUE,"07 Dock","Tap tripod","Braced","TURRET");
+            for (int i=0;i<4;i++) for (int j=0;j<3;j++) {
+                var crop=(CropBlock)new Block[]{Blocks.WHEAT,Blocks.CARROTS,Blocks.POTATOES,Blocks.BEETROOTS}[i];
+                put(-14+i,63,9+j,Blocks.FARMLAND);
+                l.setBlock(new BlockPos(-14+i,64,9+j),crop.getStateForAge(j==1 ? 1 : crop.getMaxAge()),2);
+            }
+            fill(-15,63,9,-15,63,11,Blocks.WATER);
+            sign(-13,66,13,DyeColor.LIME,"08 Farm","Tap ripe crop","Middle young","Check seeds");
+            fill(-8,63,20,-4,63,22,orange);
+            sign(-9,65,22,DyeColor.YELLOW,"09 WALL","J then WALL","Aim at orange","6 cargo blocks");
+            range();
+            System.out.println("ACTION LAB READY");
+        }
+        if (ticks==55) s.halt(false);
+    }
+}

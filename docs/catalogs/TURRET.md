@@ -13,6 +13,10 @@ The server requires power and a combat module with enough durability for an allo
 - Losing usable combat gear, disabling every mode, powering off or running out of fuel ends the directive. A paid final Cluster can finish. Replace missing gear and start again.
 - The directive, docking destination, selected modes, Ring configuration, pending aim and cooldown survive save/load. The server rechecks targets before firing. Manual Creative firing is disabled during TURRET.
 
+## Squad dispatch
+
+[BLOCK-009](../planning/BLOCK-009.md) adds two approaches for a FOLLOW member. Hold Use on terrain with empty hands for an unbraced post, or tap a free Drone Tripod to reserve that exact stand. Neither order deploys a carried tripod or searches for a substitute. Normal TURRET targeting, filters, recoil and critical health policy take over on arrival. The menu and minecart workflows above still use local discovery.
+
 ## Minecart with Tripod
 
 Use **Tools & Utilities** or combine one minecart with one Drone Tripod in any crafting grid. Picking up a tripod unlocks the recipe. The cart uses vanilla rails and accepts one drone. It follows powered rails, carries the drone as a passenger and drops the combined item on ordinary Survival destruction.

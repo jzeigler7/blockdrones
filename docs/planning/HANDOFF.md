@@ -1,10 +1,16 @@
 # Blockdrones session handoff
 
-Updated 2026-12-23 after owner approval of [BLOCK-009](BLOCK-009.md). FOLLOW baseline now includes owner commits `2196800` and `944a42a` merged at `a9add89`. Read [README.md](../../README.md), [AGENTS.md](../../AGENTS.md), [BLOCK-008](BLOCK-008.md) and the new ticket; check Git status and verify the local build. The previously unversioned FOLLOW documentation, implementation, client controls/HUD and GameTest fixtures are now present remotely. Preserve local/untracked source, tests, fixtures, saves and documentation. Leave the legacy repository untouched.
+Updated 2026-12-23 for [BLOCK-009](BLOCK-009.md). Changes are local. Read README and AGENTS, check the tree, preserve all owner saves and leave the legacy repository untouched. Earlier labs below are historical. The next decision is owner playtest feedback and approval of the next scope.
 
-## Next implementation sprint
+## Drone Squad Action Lab
 
-[BLOCK-009](BLOCK-009.md) defines contextual empty-hand dispatch and a separate short-code action console producing reusable hotbar action items. The defensive shell is an action item, not the previously considered triple-click gesture. Complete core dispatch and action system, then straightforward laser modes/defensive shell/cover before exploratory tactical extensions. Deliver a verified resettable Drone Squad Action Lab. These features are approved for implementation planning, not implemented or tested by this documentation push. Recommended GPT-6.3 Astra / high; GPT-6.2 Sol / high fallback.
+Launch **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient` from the project root. Use **Dev** and select **Singleplayer > Drone Squad Action Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Squad Action Lab`.
+
+1. Double-tap Caps Lock on diamond and follow cyan past the signs. With both hands empty, tap emerald, double-click iron ore, hold on gold and tap the tripod. Tap a ripe crop and a husk. Each order takes one follower. Recall IDLE workers with Caps Lock.
+2. Press J, type SHEL and hit Enter. Right-click to form and release. Try WALL on orange, then STD, RAP, CLU, CAN and RING at the range. Keep clear of blasts. Q removes a control. Use the cabin barrels for full-bar and equipment checks.
+3. Close the game. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\ActionLab-template\Restore.ps1` to archive the played copy and restore `runs\ActionLab-template\Drone Squad Action Lab`. All 38 files matched.
+
+[Verification and defaults](BLOCK-009.md#verification) cover eight passing JUnit tests, 82 passing dedicated GameTests and simulated single-player input. Both sides need the updated mod. The console uses session-only controls. RAP is discrete, SHEL takes up to 17 and WALL uses one builder. No live multiplayer pair or physical input test. Six stretch codes remain unregistered. The owner has not yet evaluated timing or balance.
 
 ## Drone Call Lab
 
@@ -126,7 +132,7 @@ The rear camera can be obscured by the front row. Use F5 twice from first person
 
 ## Current state
 
-[Personal Guardian](PERSONAL_GUARDIAN.md) has the universal chassis, hover, inventory, owner controls, armor, lighting and death blasts through [BLOCK-006](BLOCK-006.md). The integrated [laser](../design/LASERS.md) now supports instant green harvesting, red tunnel sealing and five orange modes, plus 21 modules with exact fractional wear. Only Creative owners can test-fire nearby drones. The fourth LED remains dark. [TURRET](../catalogs/TURRET.md) is the first autonomous directive. The Minecart with Tripod has a shapeless recipe. DEFEND_PLAYER, other colors and general manufacturing remain separate.
+[Personal Guardian](PERSONAL_GUARDIAN.md) has the universal chassis, hover, inventory, owner controls, armor, lighting and death blasts through [BLOCK-006](BLOCK-006.md). The integrated [laser](../design/LASERS.md) now supports instant green harvesting, red tunnel sealing and five orange modes, plus 21 modules with exact fractional wear. Only Creative owners can test-fire nearby drones with V. Survival squad orders use the action console. The fourth LED remains dark. [TURRET](../catalogs/TURRET.md) is the first autonomous directive. The Minecart with Tripod has a shapeless recipe. DEFEND_PLAYER, other colors and general manufacturing remain separate.
 
 ## Drone Circuit Lab
 
