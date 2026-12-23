@@ -92,6 +92,7 @@ public final class Blockdrones {
                 DispenserBlock.registerBehavior(TRIPOD_MINECART_ITEM.get(), new MinecartDispenseItemBehavior(TRIPOD_MINECART.get()))));
         modBus.addListener(DroneRoster::register);
         modBus.addListener(FollowCommand::register);
+        modBus.addListener(SquadCommand::register);
         NeoForge.EVENT_BUS.addListener(FollowCommand::syncCount);
         LogUtils.getLogger().info("Blockdrones initialized");
     }

@@ -140,7 +140,7 @@ final class LaserEmitter {
     }
 
     void trigger(DroneEntity drone, ServerPlayer player, boolean repeat) {
-        if (drone.turret.active()) return;
+        if (drone.turret.active() || drone.order != null) return;
         if (repeat && (mode != Mode.RAPID || aim > 0 || player.containerMenu != player.inventoryMenu)) return;
         if (!player.isCreative() || !drone.canOpen(player)) return;
         Vec3 eye = player.getEyePosition();
@@ -197,7 +197,7 @@ final class LaserEmitter {
         return last = harvest(drone, owner, point, obstacle);
     }
 
-    private Result harvest(DroneEntity drone, ServerPlayer owner, Vec3 point, BlockPos selected) {
+    Result harvest(DroneEntity drone, ServerPlayer owner, Vec3 point, BlockPos selected) {
         var level = owner.level();
         Vec3 start = LaserRay.lens(drone, point);
         Vec3 pivot = drone.lensPivot();
@@ -226,7 +226,9 @@ final class LaserEmitter {
                 return candidate != null && DroneModule.remaining(stack) >= candidate.wear();
             });
         }
-        LaserHarvest harvest = LaserHarvest.choose(this, state);
+        LaserHarvest harvest = drone.order == null ? LaserHarvest.choose(this, state)
+                : drone.order.harvest(drone, state);
+        if (harvest == null) return Result.MISSING;
         Result result = harvest.perform(level, drone, owner, pos);
         if (result == Result.HARVESTED) {
             green = drone.turret.escaping() ? Math.ceilDiv(harvest.cooldown(), 5) : harvest.cooldown();
@@ -242,7 +244,7 @@ final class LaserEmitter {
         if (aim > 0) {
             var owner = drone.owner(level);
             advance(drone, owner);
-            if (!drone.turret.active() && owner != null && aim == 0) owner.sendOverlayMessage(last.message());
+            if (!drone.turret.active() && drone.order == null && owner != null && aim == 0) owner.sendOverlayMessage(last.message());
         }
     }
 
@@ -253,7 +255,8 @@ final class LaserEmitter {
             return;
         }
         boolean automatic = drone.turret.active();
-        boolean authorized = automatic ? drone.turret.track(drone, owner)
+        boolean authorized = drone.order != null ? drone.order.track(drone, owner)
+                : automatic ? drone.turret.track(drone, owner)
                 : owner != null && owner.isCreative() && drone.canOpen(owner);
         if (!authorized || target == null || aimPoint == null
                 || (mode != Mode.HARVEST && !hasCharge()) || (repeating && (owner == null || owner.containerMenu != owner.inventoryMenu))

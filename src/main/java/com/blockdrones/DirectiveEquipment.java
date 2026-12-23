@@ -7,6 +7,17 @@ import net.minecraft.world.item.ItemStack;
 
 /** Fulfil a directive prerequisite from physical cargo, keeping the replaced stack intact. */
 final class DirectiveEquipment {
+    static boolean available(DroneEntity drone, DroneModule.Family family, Predicate<ItemStack> suitable) {
+        var current = drone.emitter.modules.getItem(family.ordinal());
+        if (family.accepts(current) && suitable.test(current)) return true;
+        var cargo = drone.power().inventory();
+        for (int i = 0; i < cargo.getContainerSize(); i++) {
+            var stack = cargo.getItem(i);
+            if (family.accepts(stack) && suitable.test(stack)) return true;
+        }
+        return false;
+    }
+
     static boolean module(DroneEntity drone, DroneModule.Family family, Predicate<ItemStack> suitable) {
         return equip(drone, drone.emitter.modules, family.ordinal(), stack -> family.accepts(stack) && suitable.test(stack));
     }

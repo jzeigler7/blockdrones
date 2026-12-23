@@ -90,7 +90,7 @@ final class FollowFlight {
         return drone.position().add(escape);
     }
 
-    private Vec3 navigate(DroneEntity drone, ServerLevel level, Vec3 goal, boolean knownGoal) {
+    Vec3 navigate(DroneEntity drone, ServerLevel level, Vec3 goal, boolean knownGoal) {
         var delta = goal.subtract(drone.position());
         double distance = delta.length();
         if (knownGoal && distance < 1E-5) {

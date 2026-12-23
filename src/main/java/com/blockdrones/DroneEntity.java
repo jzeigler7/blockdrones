@@ -68,6 +68,7 @@ public final class DroneEntity extends LivingEntity {
     private final DronePower power = new DronePower();
     private final SimpleContainer armor = new SimpleContainer(1);
     final LaserEmitter emitter = new LaserEmitter();
+    @Nullable SquadOrder order;
     final Turret turret = new Turret();
     private @Nullable Vec3 pendingBlast;
     private @Nullable Direction flight;
@@ -113,7 +114,8 @@ public final class DroneEntity extends LivingEntity {
             }
             if (ownerId != null && isAlive()) {
                 squads = FollowSquads.get(server);
-                if (!power.enabled() || turret.active()) leaveSquad();
+                if (order != null && !order.reserve(this)) cancelOrder();
+                if (!power.enabled() || turret.active() || order != null) leaveSquad();
                 else squads.loaded(ownerId, this);
                 DroneRoster.get(server).add(ownerId, this);
             }
@@ -125,6 +127,7 @@ public final class DroneEntity extends LivingEntity {
         if (level() instanceof ServerLevel server && ownerId != null) {
             if (getRemovalReason() != null && getRemovalReason().shouldDestroy()) leaveSquad();
             else if (squads != null) squads.unloaded(ownerId, getUUID());
+            if (order != null) order.release(this);
             squads = null;
             DroneRoster.get(server).remove(ownerId, this);
         }
@@ -395,7 +398,15 @@ public final class DroneEntity extends LivingEntity {
         if (squads != null && ownerId != null) squads.leave(ownerId, getUUID());
     }
 
+    void cancelOrder() {
+        if (order == null) return;
+        order.release(this);
+        order = null;
+        emitter.cancel();
+    }
+
     void shutDown() {
+        cancelOrder();
         leaveSquad();
         if (turret.active()) turret.stop(this, Turret.State.NO_POWER);
         emitter.cancel();
@@ -455,7 +466,9 @@ public final class DroneEntity extends LivingEntity {
             return;
         }
         Vec3 follow = Vec3.ZERO;
-        if (squads != null && following()) {
+        if (order != null) {
+            follow = order.move(this, server);
+        } else if (squads != null && following()) {
             var player = owner(server);
             var slot = squads.observe(this, player);
             if (slot != null && slot.goal != null) {
@@ -582,6 +595,7 @@ public final class DroneEntity extends LivingEntity {
         }
         if (level() instanceof ServerLevel server && isAlive()) {
             TripodBlock.attach(server, this);
+            if (order != null) order.tick(this, owner(server));
             turret.tick(this, turret.active() ? owner(server) : null);
             emitter.tick(server, this);
             if (getVehicle() instanceof TripodMinecart cart) alignToRailPassage(cart);
@@ -595,6 +609,7 @@ public final class DroneEntity extends LivingEntity {
         power.save(output);
         emitter.save(output);
         turret.save(output);
+        if (order != null) order.save(output);
         recoil.save(output);
         if (!armor.isEmpty()) {
             output.store("DroneArmor", ItemStack.CODEC, armor.getItem(0));
@@ -618,6 +633,7 @@ public final class DroneEntity extends LivingEntity {
         power.load(input, original);
         emitter.load(input, original, this);
         turret.load(input, original);
+        order = original && power.enabled() && !turret.active() ? SquadOrder.load(input, this) : null;
         if (original && power.enabled()) recoil.load(input);
         else recoil.clear();
         armor.clearContent();

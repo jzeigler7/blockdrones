@@ -160,9 +160,11 @@ public final class DroneMenu extends AbstractContainerMenu {
         }
         var turret = drone.turret;
         if (id == ASSIGN_TURRET && player instanceof net.minecraft.server.level.ServerPlayer owner) {
+            drone.cancelOrder();
             drone.leaveSquad();
             if (!turret.active()) turret.toggle(drone, owner);
         } else if (id == CLEAR_DIRECTIVE) {
+            drone.cancelOrder();
             drone.leaveSquad();
             turret.stop(drone, Turret.State.OFF);
         } else if (id == RETREAT) {
@@ -179,7 +181,7 @@ public final class DroneMenu extends AbstractContainerMenu {
             ring.count = count;
             ring.heading = packed / 91 % 360;
             ring.tilt = packed % 91;
-        } else if (id == 2 && player.isCreative() && !turret.active()) {
+        } else if (id == 2 && player.isCreative() && drone.order == null && !turret.active()) {
             drone.emitter.cycle();
         } else if (id == 0 || id == 1) {
             status.set(5, drone.setPowered(id == 1) ? 0 : 1);
@@ -215,7 +217,7 @@ public final class DroneMenu extends AbstractContainerMenu {
             status.set(12, laser.ring.heading);
             status.set(13, laser.ring.tilt);
             status.set(14, drone.turret.retreat ? 1 : 0);
-            status.set(15, drone.following() ? 1 : 0);
+            status.set(15, drone.following() ? 1 : drone.order == null ? 0 : 2 + drone.order.kind.ordinal());
             if (powered()) {
                 status.set(5, 0);
             }
@@ -241,7 +243,8 @@ public final class DroneMenu extends AbstractContainerMenu {
     }
 
     public Component directive() {
-        if (status.get(15) != 0) return Component.translatable("blockdrones.follow");
+        if (status.get(15) >= 2) return Component.literal(SquadOrder.Kind.values()[status.get(15) - 2].name());
+        if (status.get(15) == 1) return Component.translatable("blockdrones.follow");
         return Component.translatable("blockdrones.turret." + status.get(9));
     }
 

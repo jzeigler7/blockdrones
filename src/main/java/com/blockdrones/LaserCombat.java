@@ -68,6 +68,7 @@ final class LaserCombat {
         if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK
                 && !LaserRay.hasGap(drone, block)) return Result.GAP;
 
+        if (drone.order != null && !drone.order.safe(drone, owner, hit, mode)) return Result.BLOCKED;
         if (drone.turret.active() && !drone.turret.safe(drone, owner, hit, mode)) return Result.BLOCKED;
 
         // Reserve the entire trigger on the first emitted beam, including misses and last uses.

@@ -118,6 +118,12 @@ final class Turret {
         state = State.DOCKING;
     }
 
+    void posted(DroneEntity drone) {
+        stop(drone, State.OFF);
+        scanDelay = 0;
+        state = drone.docked() ? State.WATCHING : State.FREE;
+    }
+
     private static @Nullable BlockPos nearest(DroneEntity drone) {
         var level = (ServerLevel) drone.level();
         var origin = drone.blockPosition();
@@ -126,7 +132,8 @@ final class Turret {
         double distance = Double.POSITIVE_INFINITY;
         for (var pos : BlockPos.betweenClosed(origin.offset(-SEARCH, -SEARCH, -SEARCH),
                 origin.offset(SEARCH, SEARCH, SEARCH))) {
-            if (!level.isLoaded(pos) || !level.getBlockState(pos).is(Blockdrones.TRIPOD.get())) continue;
+            if (!level.isLoaded(pos) || !level.getBlockState(pos).is(Blockdrones.TRIPOD.get())
+                    || SquadOrder.claimed(level, pos)) continue;
             Vec3 plate = Vec3.atCenterOf(pos).add(0, 0.45, 0);
             double d = eye.distanceToSqr(plate);
             if (d >= distance || !new LaserRay(eye, plate).loaded(level, 1)) continue;
@@ -198,6 +205,7 @@ final class Turret {
     }
 
     static void observeDrops(BlockDropsEvent event) {
+        if (event.getBreaker() instanceof DroneEntity worker && worker.order != null) worker.order.drops(event);
         if (event.getBreaker() instanceof DroneEntity drone && drone.turret.escape != null) {
             drone.turret.escape.observeDrops(event);
         }

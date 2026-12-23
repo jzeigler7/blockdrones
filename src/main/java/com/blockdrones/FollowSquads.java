@@ -160,10 +160,22 @@ final class FollowSquads extends SavedData {
         return squad == null ? 0 : squad.members.size();
     }
 
+    List<DroneEntity> available(ServerPlayer player) {
+        var members = new ArrayList<DroneEntity>();
+        var squad = squads.get(player.getUUID());
+        if (squad == null) return members;
+        for (UUID id : squad.members.keySet()) {
+            if (player.level().getEntity(id) instanceof DroneEntity drone && drone.canManage(player)
+                    && drone.power().enabled() && drone.order == null && drone.emitter.aim == 0
+                    && !drone.turret.active() && player.distanceToSqr(drone) <= RANGE * RANGE) members.add(drone);
+        }
+        return members;
+    }
+
     boolean canRecruit(ServerPlayer player, DroneEntity drone, boolean group) {
         return size(player.getUUID()) < FollowCommand.CAPACITY && drone.canManage(player)
                 && drone.level() == player.level() && drone.power().enabled() && !drone.following()
-                && (group || drone.turret.state == Turret.State.OFF)
+                && (group || drone.order == null && drone.turret.state == Turret.State.OFF)
                 && player.distanceToSqr(drone) <= RANGE * RANGE && visible(player, drone);
     }
 
@@ -174,6 +186,7 @@ final class FollowSquads extends SavedData {
     }
 
     private void join(ServerPlayer player, DroneEntity drone) {
+        drone.cancelOrder();
         drone.turret.stop(drone, Turret.State.OFF);
         drone.emitter.cancel();
         add(player.getUUID(), drone.getUUID());
