@@ -58,6 +58,7 @@ final class DroneBlasts {
         for (var stack = power.takeStack(); !stack.isEmpty(); stack = power.takeStack()) {
             drone.spawnAtLocation(level, stack, offset);
         }
+        drone.spawnAtLocation(level, power.chest.removeItemNoUpdate(0), offset);
     }
 
     static float consumeExplosives(Container inventory) {

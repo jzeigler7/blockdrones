@@ -5,6 +5,7 @@ import java.util.List;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.dispenser.MinecartDispenseItemBehavior;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -12,12 +13,16 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.MinecartItem;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.equipment.ArmorMaterials;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
@@ -37,6 +42,11 @@ public final class Blockdrones {
     static final DeferredBlock<TripodBlock> TRIPOD = BLOCKS.registerBlock("tripod", TripodBlock::new,
             properties -> properties.noOcclusion().strength(2.5F, 6F).sound(SoundType.METAL));
     static final DeferredItem<BlockItem> TRIPOD_ITEM = ITEMS.registerSimpleBlockItem(TRIPOD);
+    public static final DeferredHolder<EntityType<?>, EntityType<TripodMinecart>> TRIPOD_MINECART =
+            ENTITIES.registerEntityType("tripod_minecart", TripodMinecart::new, MobCategory.MISC,
+                    builder -> builder.noLootTable().sized(0.98F, 0.7F).clientTrackingRange(8));
+    static final DeferredItem<MinecartItem> TRIPOD_MINECART_ITEM = ITEMS.registerItem("tripod_minecart",
+            props -> new MinecartItem(TRIPOD_MINECART.get(), props.stacksTo(1)));
     private static final DeferredRegister.DataComponents COMPONENTS =
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MOD_ID);
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> WEAR =
@@ -72,10 +82,13 @@ public final class Blockdrones {
         ITEMS.register(modBus);
         COMPONENTS.register(modBus);
         modBus.addListener(LaserPackets::register);
+        NeoForge.EVENT_BUS.addListener(Turret::observeDrops);
         MENUS.register(modBus);
         ATTACHMENTS.register(modBus);
         modBus.addListener(Blockdrones::registerAttributes);
         modBus.addListener(Blockdrones::creativeItems);
+        modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
+                DispenserBlock.registerBehavior(TRIPOD_MINECART_ITEM.get(), new MinecartDispenseItemBehavior(TRIPOD_MINECART.get()))));
         modBus.addListener(DroneRoster::register);
         LogUtils.getLogger().info("Blockdrones initialized");
     }
@@ -88,6 +101,7 @@ public final class Blockdrones {
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(PLACER.get());
             event.accept(TRIPOD_ITEM.get());
+            event.accept(TRIPOD_MINECART_ITEM.get());
             MODULES.forEach(item -> event.accept(item.get()));
         } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             ARMOR.forEach(item -> event.accept(item.get()));

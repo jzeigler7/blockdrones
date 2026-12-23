@@ -24,11 +24,19 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 @EventBusSubscriber(modid = Blockdrones.MOD_ID)
 public final class DroneGameTests {
     private static final BlockPos CENTER = new BlockPos(2, 1, 2);
+
+    static DroneEntity deniedBuilder;
+
+    @SubscribeEvent
+    static void denyPlacement(BlockEvent.EntityPlaceEvent event) {
+        if (deniedBuilder != null && event.getEntity() == deniedBuilder) event.setCanceled(true);
+    }
 
     @SubscribeEvent
     static void registerTests(RegisterEvent event) {
@@ -59,6 +67,8 @@ public final class DroneGameTests {
         register(event, "drone_armor_persistence", DroneArmorTests::persistence);
         register(event, "drone_armor_water", DroneArmorTests::water);
         register(event, "drone_lights", DronePowerTests::lights);
+        register(event, "drone_chest", LaserTests::chest);
+        register(event, "laser_ring_plane", LaserTests::ringPlane);
         register(event, "laser_modules", LaserTests::modules);
         register(event, "laser_harvest", LaserTests::harvest);
         register(event, "laser_progression", LaserTests::progression);
@@ -75,11 +85,20 @@ public final class DroneGameTests {
         register(event, "laser_recoil", LaserTests::recoil);
         register(event, "laser_ring", LaserTests::ring);
         register(event, "turret_supplies", LaserTests::supplies);
+        register(event, "turret_long_tunnel", LaserTests::longTunnel);
+        register(event, "turret_seal", LaserTests::seal);
+        register(event, "turret_tunnel", LaserTests::tunnel);
         register(event, "turret_route", LaserTests::route);
+        register(event, "turret_fire_escape", LaserTests::fireDuringEscape);
+        register(event, "turret_watch", LaserTests::watch);
         register(event, "turret_escape", LaserTests::escape);
         register(event, "laser_ring_damage", LaserTests::ringDamage);
         register(event, "turret_targeting", LaserTests::targeting);
         register(event, "turret", LaserTests::turret);
+        register(event, "tripod_cart", TripodCartTests::cart);
+        register(event, "tripod_rails", TripodCartTests::rails);
+        register(event, "tripod_pose", TripodCartTests::pose);
+        register(event, "tripod_approach", TripodCartTests::approach);
         register(event, "laser_tripod", LaserTests::tripod);
         register(event, "laser_safety", LaserTests::safety);
     }

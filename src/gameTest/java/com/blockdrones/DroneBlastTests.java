@@ -80,6 +80,8 @@ public final class DroneBlastTests {
         cargo.setItem(1, new ItemStack(Items.TNT));
         cargo.setItem(2, new ItemStack(Items.TNT, 8));
         cargo.setItem(17, new ItemStack(Items.DIAMOND, 5));
+        drone.power().chest.setItem(0, new ItemStack(Items.CHEST));
+        cargo.setItem(35, new ItemStack(Items.EMERALD, 2));
         test.hurt(drone, drone.damageSources().generic(), 20F);
         test.assertTrue(blasts.isEmpty(), "Explosion inside damage processing");
         test.assertItemEntityNotPresent(Items.DIAMOND);
@@ -91,6 +93,8 @@ public final class DroneBlastTests {
             test.assertItemEntityCountIs(Items.TNT, CENTER, 3, 7);
             test.assertItemEntityCountIs(Items.GUNPOWDER, CENTER, 3, 9);
             test.assertItemEntityCountIs(Items.DIAMOND, CENTER, 3, 5);
+            test.assertItemEntityCountIs(Items.CHEST, CENTER, 3, 1);
+            test.assertItemEntityCountIs(Items.EMERALD, CENTER, 3, 2);
             test.assertBlockPresent(Blocks.OBSIDIAN, CENTER.below());
             test.assertBlockNotPresent(Blocks.GLASS, CENTER.east());
             test.assertBlockNotPresent(Blocks.DIRT, CENTER.west());

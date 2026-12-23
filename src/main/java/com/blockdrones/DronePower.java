@@ -3,9 +3,11 @@ package com.blockdrones;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.CompoundContainer;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.level.storage.ValueInput;
@@ -27,12 +29,37 @@ final class DronePower {
     }
 
     static final int SLOTS = 18;
-    private final SimpleContainer inventory = new SimpleContainer(SLOTS) {
-        @Override
-        public void setChanged() {
-            estimate = null;
+    private SimpleContainer storage(int size) {
+        return new SimpleContainer(size) {
+            @Override
+            public void setChanged() {
+                estimate = null;
+            }
+        };
+    }
+
+    final SimpleContainer chest = storage(1);
+    private final SimpleContainer base = storage(SLOTS);
+    final SimpleContainer extra = storage(SLOTS);
+    private final Cargo inventory = new Cargo();
+
+    // Stable slot identities across live equipment changes. Simulation only
+    // enumerates the second bank while a real chest is installed.
+    final class Cargo extends CompoundContainer {
+        Cargo() {
+            super(base, extra);
         }
-    };
+
+        @Override
+        public int getContainerSize() {
+            return chest.isEmpty() ? SLOTS : SLOTS * 2;
+        }
+
+        ItemStack addItem(ItemStack stack) {
+            var rest = base.addItem(stack);
+            return chest.isEmpty() ? rest : extra.addItem(rest);
+        }
+    }
     private @Nullable CargoEstimate estimate;
     private int remaining;
     private boolean enabled;
@@ -45,7 +72,7 @@ final class DronePower {
         return remaining;
     }
 
-    SimpleContainer inventory() {
+    Cargo inventory() {
         return inventory;
     }
 
@@ -73,7 +100,7 @@ final class DronePower {
         long reserve = 0;
         int freeSlots = 0;
         int remainderSpace = 0;
-        for (var stack : inventory.getItems()) {
+        for (var stack : inventory) {
             if (stack.isEmpty()) {
                 freeSlots++;
                 remainderSpace++;
@@ -86,7 +113,7 @@ final class DronePower {
             }
         }
         // Ignition can revisit blocked stacks once ordinary fuels have freed their slots.
-        for (var stack : inventory.getItems()) {
+        for (var stack : inventory) {
             var remainder = stack.getCraftingRemainder();
             if (remainder == null) {
                 continue;
@@ -130,6 +157,13 @@ final class DronePower {
         return drive;
     }
 
+    private int firstEmpty() {
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            if (inventory.getItem(i).isEmpty()) return i;
+        }
+        return -1;
+    }
+
     private boolean ignite(ServerLevel level, BlockPos pos) {
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);
@@ -141,7 +175,7 @@ final class DronePower {
             if (remainder != null) {
                 // A single item frees its own slot. Leave stacked fuel intact
                 // if the inventory cannot also hold its container.
-                int destination = stack.getCount() == 1 ? slot : inventory.getItems().indexOf(ItemStack.EMPTY);
+                int destination = stack.getCount() == 1 ? slot : firstEmpty();
                 ItemStack container = remainder.create();
                 if (destination < 0 || container.getCount() > inventory.getMaxStackSize(container)) {
                     continue;
@@ -178,19 +212,29 @@ final class DronePower {
     }
 
     void save(ValueOutput output) {
-        ContainerHelper.saveAllItems(output, inventory.getItems());
+        ContainerHelper.saveAllItems(output, base.getItems());
+        if (!chest.isEmpty()) {
+            output.store("DroneChest", ItemStack.CODEC, chest.getItem(0));
+            ContainerHelper.saveAllItems(output.child("ExtraCargo"), extra.getItems());
+        }
         output.putInt("BurnTicks", remaining);
         output.putBoolean("Powered", enabled);
     }
 
     void load(ValueInput input, boolean original) {
         inventory.clearContent();
+        chest.clearContent();
         if (!original) {
             remaining = 0;
             enabled = false;
             return;
         }
-        ContainerHelper.loadAllItems(input, inventory.getItems());
+        ContainerHelper.loadAllItems(input, base.getItems());
+        input.read("DroneChest", ItemStack.CODEC).filter(stack -> stack.is(Items.CHEST) && stack.getCount() == 1)
+                .ifPresent(stack -> {
+                    chest.setItem(0, stack);
+                    ContainerHelper.loadAllItems(input.childOrEmpty("ExtraCargo"), extra.getItems());
+                });
         remaining = Math.max(0, input.getIntOr("BurnTicks", 0));
         enabled = input.getBooleanOr("Powered", false);
     }

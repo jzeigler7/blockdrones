@@ -53,7 +53,11 @@ public final class DroneScreens {
             if (beam.kick().lengthSqr() > 0 && level.getEntity(beam.drone()) instanceof com.blockdrones.DroneEntity drone) {
                 DroneRenderer.launch(drone, beam.kick());
             }
-            int color = beam.green() ? 0x55ff68 : 0xff7415;
+            int color = switch (beam.color()) {
+                case ORANGE -> 0xff7415;
+                case GREEN -> 0x55ff68;
+                case RED -> 0xff253d;
+            };
             var dust = new DustParticleOptions(color, 0.85F);
             int steps = Math.min(384, (int) Math.ceil(12 * beam.start().distanceTo(beam.end())));
             for (int i = 0; i <= steps; i++) {

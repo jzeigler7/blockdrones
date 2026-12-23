@@ -33,6 +33,7 @@ import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import org.jspecify.annotations.Nullable;
@@ -47,6 +48,8 @@ public final class DroneEntity extends LivingEntity {
     // Vanilla tracking quantizes rotations to 1/256 turn, enough to hide Rapid's small corrections.
     private static final EntityDataAccessor<Rotations> FACING =
             SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.ROTATIONS);
+    private static final EntityDataAccessor<Boolean> ESCAPING =
+            SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Long> CHARGE_END =
             SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> NUMBER =
@@ -86,6 +89,7 @@ public final class DroneEntity extends LivingEntity {
     protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
         data.define(FACING, new Rotations(0, 0, 0));
+        data.define(ESCAPING, false);
         data.define(CHARGE_END, 0L);
         data.define(NUMBER, 0L);
         data.define(HUE, -1);
@@ -132,12 +136,16 @@ public final class DroneEntity extends LivingEntity {
         return entityData.get(FACING);
     }
 
+    public boolean escaping() {
+        return entityData.get(ESCAPING);
+    }
+
     public long chargeEnd() {
         return entityData.get(CHARGE_END);
     }
 
     public boolean docked() {
-        return TripodBlock.supports(this);
+        return getVehicle() instanceof TripodMinecart || TripodBlock.supports(this);
     }
 
     public float chargeProgress() {
@@ -173,16 +181,62 @@ public final class DroneEntity extends LivingEntity {
 
     // Follow the shortest yaw arc. A large turn can take longer than the remaining charge.
     boolean turn(Vec3 direction, int remaining) {
-        var goal = angles(direction);
+        return turn(angles(direction), remaining);
+    }
+
+    // A unit cube sweeps a sphere of radius sqrt(3)/2 when turning. The tripod
+    // seat follows the base, so it doesn't constrain the launch angle.
+    public boolean hasTurningRoom(AABB box) {
+        var swept = box.inflate((Math.sqrt(3) - 1) / 2);
+        if (docked()) swept = swept.setMinY(box.minY);
+        return level().noBlockCollision(this, swept);
+    }
+
+    public static float squareAngle(float angle) {
+        return 90F * Math.round(angle / 90F);
+    }
+
+    private void alignToRailPassage(TripodMinecart cart) {
+        // A live shot needs its exact aim. Once free, keep the constrained pose
+        // as the starting angle for the next turn, even after leaving the tunnel.
+        if (emitter.aim > 0 || (getXRot() % 90 == 0 && getYRot() % 90 == 0)) return;
+        var box = getBoundingBox();
+        float pitch = squareAngle(getXRot());
+        float yaw = squareAngle(getYRot());
+        if (!hasTurningRoom(box)) {
+            setFacing(pitch, yaw);
+            return;
+        }
+        // Start turning one rail step ahead. Ignore teleports and stationary carts.
+        var step = cart.position().subtract(cart.oldPosition());
+        if (step.lengthSqr() > 0 && step.lengthSqr() <= 1 && !hasTurningRoom(box.expandTowards(step))) {
+            turn(new Rotations(pitch, yaw, 0), 2);
+        }
+    }
+
+    // Looking straight up or down leaves yaw unconstrained. Square the edges with the shaft.
+    boolean facePassage(Direction axis) {
+        var goal = angles(axis.getUnitVec3());
+        if (axis.getAxis().isVertical()) {
+            goal = new Rotations(goal.x(), squareAngle(goal.y()), 0);
+        }
+        return turn(goal, 1);
+    }
+
+    private boolean turn(Rotations goal, int remaining) {
         int steps = Math.max(turnTicks(goal), remaining);
         float yaw = steps <= 1 ? goal.y() : Mth.rotLerp(1F / steps, getYRot(), goal.y());
         float pitch = steps <= 1 ? goal.x() : Mth.lerp(1F / steps, getXRot(), goal.x());
+        setFacing(pitch, yaw);
+        return steps <= 1;
+    }
+
+    private void setFacing(float pitch, float yaw) {
         setYRot(yaw);
         setYHeadRot(yaw);
         setYBodyRot(yaw);
         setXRot(pitch);
         entityData.set(FACING, new Rotations(pitch, yaw, 0));
-        return steps <= 1;
     }
 
     public @Nullable Identifier shell() {
@@ -220,7 +274,7 @@ public final class DroneEntity extends LivingEntity {
             var cargo = power.estimate(server, blockPosition());
             fuel = DroneLight.fuel(cargo.hoverTicks(power.remaining()));
             if (fuel != DroneLight.OFF) {
-                space = DroneLight.fraction((float) cargo.freeSlots() / DronePower.SLOTS);
+                space = DroneLight.fraction((float) cargo.freeSlots() / power.inventory().getContainerSize());
             }
         }
         entityData.set(FUEL_LIGHT, (byte) fuel.ordinal());
@@ -232,6 +286,7 @@ public final class DroneEntity extends LivingEntity {
         super.updateDataBeforeSync();
         if (level() instanceof ServerLevel server) {
             refreshAppearance(server);
+            entityData.set(ESCAPING, turret.escaping());
             boolean charging = isAlive() && emitter.mode == LaserEmitter.Mode.CANNON && emitter.aim > 0;
             entityData.set(CHARGE_END, charging ? server.getGameTime() + emitter.aim : 0L);
         }
@@ -344,7 +399,7 @@ public final class DroneEntity extends LivingEntity {
     }
 
     Vec3 recoil(Vec3 direction, LaserEmitter.Mode mode) {
-        if (!(level() instanceof ServerLevel server) || TripodBlock.supports(this)) return Vec3.ZERO;
+        if (!(level() instanceof ServerLevel server) || docked()) return Vec3.ZERO;
         var start = position();
         var kick = recoil.add(direction.scale(-mode.recoilPerBeam()));
         if (!new LaserRay(start, start.add(kick)).loaded(server, 1)) {
@@ -358,7 +413,27 @@ public final class DroneEntity extends LivingEntity {
     }
 
     @Override
+    protected boolean canRide(Entity vehicle) {
+        // Explicit reassignment can board again during vanilla's automatic pickup delay.
+        if (vehicle instanceof TripodMinecart) return turret.state == Turret.State.DOCKING && power.enabled();
+        return super.canRide(vehicle);
+    }
+
+    @Override
+    public void rideTick() {
+        // The cart has already moved. Aim and trace from this tick's seat,
+        // not the previous position vanilla normally updates after riding.
+        if (getVehicle() instanceof TripodMinecart cart) cart.positionRider(this);
+        super.rideTick();
+    }
+
+    @Override
     public void travel(Vec3 input) {
+        if (getVehicle() instanceof TripodMinecart) {
+            recoil.clear();
+            resetFallDistance();
+            return;
+        }
         if (!(level() instanceof ServerLevel server) || !isAlive() || !power.enabled()) {
             super.travel(input);
             return;
@@ -476,6 +551,7 @@ public final class DroneEntity extends LivingEntity {
             TripodBlock.attach(server, this);
             turret.tick(this, turret.active() ? owner(server) : null);
             emitter.tick(server, this);
+            if (getVehicle() instanceof TripodMinecart cart) alignToRailPassage(cart);
         }
     }
 

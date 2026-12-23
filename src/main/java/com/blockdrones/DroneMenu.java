@@ -1,5 +1,6 @@
 package com.blockdrones;
 
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -9,18 +10,20 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.jspecify.annotations.Nullable;
 
 /** Chest click handling and synchronization, backed by the live drone on the server. */
 public final class DroneMenu extends AbstractContainerMenu {
     static final int ARMOR_SLOT = DronePower.SLOTS;
     static final int MODULE_START = ARMOR_SLOT + 1;
-    static final int PLAYER_START = MODULE_START + DroneModule.Family.values().length;
-    public static final int ARMOR_X = 187;
-    public static final int ARMOR_Y = 61;
+    public static final int CHEST_SLOT = MODULE_START + DroneModule.Family.values().length;
+    static final int EXTRA_START = CHEST_SLOT + 1;
+    static final int PLAYER_START = EXTRA_START + DronePower.SLOTS;
     private final @Nullable DroneEntity drone;
-    private final SimpleContainerData status = new SimpleContainerData(20);
-    public static final int DIRECTIVE = 3;
+    private final SimpleContainerData status = new SimpleContainerData(15);
+    public static final int ASSIGN_TURRET = 3;
+    public static final int CLEAR_DIRECTIVE = 10;
     public static final int MODE_FILTER = 4;
     public static final int RETREAT = 9;
     private static final int RING_SETTINGS = 1000;
@@ -28,12 +31,13 @@ public final class DroneMenu extends AbstractContainerMenu {
     DroneMenu(int id, Inventory inventory, @Nullable DroneEntity drone) {
         super(Blockdrones.MENU.get(), id);
         this.drone = drone;
-        var cargo = drone == null ? new SimpleContainer(DronePower.SLOTS) : drone.power().inventory();
+        var power = drone == null ? new DronePower() : drone.power();
+        var cargo = power.inventory();
         for (int i = 0; i < DronePower.SLOTS; i++) {
             addSlot(new Slot(cargo, i, 8 + 18 * (i % 9), 18 + 18 * (i / 9)));
         }
         var armor = drone == null ? new SimpleContainer(1) : drone.armor();
-        addSlot(new Slot(armor, 0, ARMOR_X, ARMOR_Y) {
+        addSlot(new Slot(armor, 0, 207, 64) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return DroneArmor.fits(stack);
@@ -43,10 +47,10 @@ public final class DroneMenu extends AbstractContainerMenu {
             public int getMaxStackSize() {
                 return 1;
             }
-        });
+        }.setBackground(icon("armor")));
         var modules = drone == null ? new SimpleContainer(DroneModule.Family.values().length) : drone.emitter.modules;
         for (var family : DroneModule.Family.values()) {
-            addSlot(new Slot(modules, family.ordinal(), ARMOR_X, moduleY(family)) {
+            addSlot(new Slot(modules, family.ordinal(), 193 + 30 * family.ordinal(), 104) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return family.accepts(stack);
@@ -55,6 +59,40 @@ public final class DroneMenu extends AbstractContainerMenu {
                 @Override
                 public int getMaxStackSize() {
                     return 1;
+                }
+            }.setBackground(icon(family.name().toLowerCase(java.util.Locale.ROOT))));
+        }
+        addSlot(new Slot(power.chest, 0, 237, 64) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return stack.is(Items.CHEST) && power.extra.isEmpty();
+            }
+
+            @Override
+            public int getMaxStackSize() {
+                return 1;
+            }
+
+            @Override
+            public boolean mayPickup(Player player) {
+                return power.extra.isEmpty();
+            }
+        }.setBackground(icon("chest")));
+        for (int i = 0; i < DronePower.SLOTS; i++) {
+            addSlot(new Slot(power.extra, i, 8 + 18 * (i % 9), -18 + 18 * (i / 9)) {
+                @Override
+                public boolean isActive() {
+                    return expanded();
+                }
+
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return isActive();
+                }
+
+                @Override
+                public boolean mayPickup(Player player) {
+                    return isActive();
                 }
             });
         }
@@ -70,10 +108,11 @@ public final class DroneMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int slot, int button, ContainerInput input, Player player) {
-        if (stillValid(player)) {
-            status.set(5, 0);
-            super.clicked(slot, button, input, player);
-        }
+        if (!stillValid(player) || (slot >= EXTRA_START && slot < PLAYER_START && !expanded())) return;
+        // Item-specific pickup handlers run before vanilla checks Slot.mayPickup.
+        if (slot == CHEST_SLOT && input == ContainerInput.PICKUP && !getSlot(slot).mayPickup(player)) return;
+        status.set(5, 0);
+        super.clicked(slot, button, input, player);
     }
 
     @Override
@@ -91,8 +130,9 @@ public final class DroneMenu extends AbstractContainerMenu {
         if (index < PLAYER_START) {
             moved = moveItemStackTo(stack, PLAYER_START, slots.size(), true);
         } else {
-            moved = moveItemStackTo(stack, ARMOR_SLOT, PLAYER_START, false)
-                    || moveItemStackTo(stack, 0, DronePower.SLOTS, false);
+            moved = moveItemStackTo(stack, ARMOR_SLOT, EXTRA_START, false)
+                    || moveItemStackTo(stack, 0, DronePower.SLOTS, false)
+                    || (expanded() && moveItemStackTo(stack, EXTRA_START, PLAYER_START, false));
         }
         if (!moved) {
             return ItemStack.EMPTY;
@@ -119,8 +159,10 @@ public final class DroneMenu extends AbstractContainerMenu {
             return false;
         }
         var turret = drone.turret;
-        if (id == DIRECTIVE && player instanceof net.minecraft.server.level.ServerPlayer owner) {
-            turret.toggle(drone, owner);
+        if (id == ASSIGN_TURRET && player instanceof net.minecraft.server.level.ServerPlayer owner) {
+            if (!turret.active()) turret.toggle(drone, owner);
+        } else if (id == CLEAR_DIRECTIVE) {
+            turret.stop(drone, Turret.State.OFF);
         } else if (id == RETREAT) {
             turret.retreat = !turret.retreat;
         } else if (id >= MODE_FILTER && id < MODE_FILTER + 5) {
@@ -165,17 +207,12 @@ public final class DroneMenu extends AbstractContainerMenu {
             status.set(6, drone.getId() & 0xffff);
             status.set(7, drone.getId() >>> 16);
             status.set(8, laser.mode.ordinal());
-            status.set(9, laser.green);
-            status.set(10, laser.orange);
-            status.set(11, laser.aim);
-            status.set(12, laser.readiness(drone).ordinal());
-            status.set(13, laser.last.ordinal());
-            status.set(14, drone.turret.state.ordinal());
-            status.set(15, drone.turret.allowed);
-            status.set(16, laser.ring.count);
-            status.set(17, laser.ring.heading);
-            status.set(18, laser.ring.tilt);
-            status.set(19, drone.turret.retreat ? 1 : 0);
+            status.set(9, drone.turret.state.ordinal());
+            status.set(10, drone.turret.allowed);
+            status.set(11, laser.ring.count);
+            status.set(12, laser.ring.heading);
+            status.set(13, laser.ring.tilt);
+            status.set(14, drone.turret.retreat ? 1 : 0);
             if (powered()) {
                 status.set(5, 0);
             }
@@ -188,40 +225,44 @@ public final class DroneMenu extends AbstractContainerMenu {
     }
 
     public boolean automatic() {
-        var state = Turret.State.values()[status.get(14)];
+        var state = Turret.State.values()[status.get(9)];
         return state == Turret.State.ESCAPING || state == Turret.State.DOCKING || state == Turret.State.WATCHING || state == Turret.State.FREE;
     }
 
     public boolean retreat() {
-        return status.get(19) != 0;
+        return status.get(14) != 0;
     }
 
-    public boolean ring() {
-        return status.get(8) == LaserEmitter.Mode.RING.ordinal();
+    public boolean turretSelected() {
+        return status.get(9) != Turret.State.OFF.ordinal();
     }
 
     public Component directive() {
-        return Component.translatable("blockdrones.turret." + status.get(14));
+        return Component.translatable("blockdrones.turret." + status.get(9));
     }
 
     public boolean allowed(int index) {
-        return (status.get(15) & (1 << index)) != 0;
+        return (status.get(10) & (1 << index)) != 0;
     }
 
     public int setting(int index) {
-        return status.get(16 + index);
+        return status.get(11 + index);
     }
 
     public boolean powered() {
         return status.get(0) != 0;
     }
 
-    public static int moduleY(DroneModule.Family family) {
-        return ARMOR_Y + 24 * (family.ordinal() + 1);
+    public boolean expanded() {
+        return getSlot(CHEST_SLOT).hasItem();
     }
 
-    public ItemStack module(DroneModule.Family family) {
-        return getSlot(MODULE_START + family.ordinal()).getItem();
+    public boolean equipment(int index) {
+        return index >= ARMOR_SLOT && index <= CHEST_SLOT;
+    }
+
+    private static Identifier icon(String name) {
+        return Identifier.fromNamespaceAndPath(Blockdrones.MOD_ID, "slot/" + name);
     }
 
     public int droneId() {
@@ -234,19 +275,6 @@ public final class DroneMenu extends AbstractContainerMenu {
 
     public boolean rapid() {
         return status.get(8) == LaserEmitter.Mode.RAPID.ordinal();
-    }
-
-    public Component readiness() {
-        return LaserEmitter.Result.values()[status.get(12)].message();
-    }
-
-    public Component last() {
-        return LaserEmitter.Result.values()[status.get(13)].message();
-    }
-
-    public String timing() {
-        return String.format(java.util.Locale.ROOT, "G %.2fs  O %.2fs  Aim %.2fs",
-                status.get(9) / 20F, status.get(10) / 20F, status.get(11) / 20F);
     }
 
     public int seconds() {

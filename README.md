@@ -5,9 +5,10 @@ Blockdrones is a standalone Minecraft Java Edition mod about intelligent, resour
 Run `.\gradlew.bat runClient` and create a Creative world. No cheats or chat commands are needed.
 
 1. Search the Creative inventory for **Drone Placer** and **Coal**. Use the placer on a block face.
-2. Right-click your drone, shift-click coal into its inventory and select **Turn on**. Remove its support block to test hovering.
+2. Right-click your drone, shift-click coal into its inventory and press the square power icon beside the hearts. The icon glows light blue when powered and red when off. Remove its support block to test hovering.
 3. Press **K** in-game to see your loaded drones and control power remotely. Switching off an airborne drone makes it fall.
-4. Search Creative for **Drone Armor**. Shift-click a piece from your inventory in the nearby drone menu to equip it. Check protection and remaining durability beside the slot. See the [armor playtest](docs/planning/BLOCK-005.md).
+4. Search Creative for **Drone Armor**. Shift-click a piece from your inventory in the nearby drone menu to equip it. Check the armor sprite and its wear bar. See the [armor playtest](docs/planning/BLOCK-005.md).
+5. Equip a normal **Chest** in the chest outline beside the armor. The two new rows at the top double cargo from 18 to 36 slots. Empty those rows to remove the chest.
 
 Each tier has a hollow frame icon and a matching shell. The eye and circuitry light up in a color derived from the owner. The four front lights show health, estimated hover time, free cargo slots and danger, from left to right. **Danger stays dark** until drones can perceive threats. All lights go out on shutdown or exhaustion. See the [visual guide](docs/planning/BLOCK-006.md).
 
@@ -15,15 +16,19 @@ Each tier has a hollow frame icon and a matching shell. The eye and circuitry li
 
 ## Trying the integrated laser
 
-In the development client, choose **Singleplayer → BLOCK-007 Laser Range** for the [prepared stations and reset instructions](docs/planning/BLOCK-007.md#laser-range). In other Creative worlds search for **Module**. Shift-click to equip Extraction, Agricultural and Combat modules. A second module in the same family goes to cargo.
+To revisit the **BLOCK-007 Laser Range**, use the [restore instructions](docs/planning/BLOCK-007.md#laser-range) before opening the development client. In other Creative worlds search for **Module**. Shift-click to equip Extraction, Agricultural and Combat modules. A second module in the same family goes to cargo.
 
-Open a powered drone, click the mode button to cycle from **Harvest** through **Standard**, **Rapid**, **Cluster**, **Cannon** and **Ring**, then press Esc. Stand beside the drone, aim at a block or entity and press **V**. Stay within interaction range through the shot. This test key is Creative-only. Green harvests drop real loot where the block was. Orange shots can hit friendly targets and damage terrain. See the [laser specification](docs/design/LASERS.md). Leave air between the drone and its block target. The drone turns smoothly before each beam. Hold **V** in Rapid to keep firing while you move the crosshair. Release to stop. Select Ring to edit its shot count, starting yaw and tilt in the main menu. Click **Apply**.
+Open a powered drone with **IDLE**, choose **Laser settings** and click the mode button to cycle from **Harvest** through **Standard**, **Rapid**, **Cluster**, **Cannon** and **Ring**, then press Esc. Stand beside the drone, aim at a block or entity and press **V**. Stay within interaction range through the shot. This test key is Creative-only. Green harvests drop real loot where the block was. Orange shots can hit friendly targets and damage terrain. See the [laser specification](docs/design/LASERS.md). Leave air between the drone and its block target. The drone turns smoothly before each beam. Hold **V** in Rapid to keep firing while you move the crosshair. Release to stop. Ring automatically fits its plane to nearby visible enemies. Edit shot count and fallback angles on the settings page and click **Apply Ring**.
 
 ## Trying TURRET
 
-Open a powered drone and choose **Start TURRET**. It can equip a usable combat module and deploy a tripod from cargo if needed. Open **TURRET settings** to choose the allowed modes and change the default critical-health behavior from **Escape and fire** to **Hold position**. The drone flies to the nearest free visible tripod within five blocks on each axis and engages visible threats within ten blocks. Destroying the stand leaves [TURRET](docs/catalogs/TURRET.md) running with recoil. Removing the module ends it.
+Open a powered drone, expand **IDLE** and select **TURRET**. Select **IDLE** again to stop it. It can equip a usable combat module and deploy a tripod from cargo if needed. Open **TURRET settings** to choose the allowed modes and change the default critical-health behavior from **Escape and fire** to **Hold position**. The drone flies to the nearest free visible tripod or tripod cart within five blocks on each axis and engages visible threats within ten blocks. Destroying the stand leaves [TURRET](docs/catalogs/TURRET.md) running with recoil. Removing the module ends it.
 
-Try **[TURRET Survival Lab](docs/planning/HANDOFF.md#turret-survival-lab)** to compare a four-zombie Ring sweep, automatic equipment, climbing, tunnelling, escape routes and instant recoil. Cannon whistles and shakes during its five-second charge, then kicks back 7.5 blocks in open space. A Drone Tripod absorbs the kick. Cannon still costs 2 HP and the drone refuses lethal recoil.
+For rail defense, combine a **Minecart** and **Drone Tripod** in any crafting grid or find **Minecart with Tripod** under Tools & Utilities. Place it on rails with one full block clear above it. Select **TURRET** on a nearby equipped drone. A loaded cart fits a two-block tunnel and stops before a one-block opening. **IDLE** and emergency escape undock the drone. The drone keeps its tunnel angle on exit until it needs to aim again. Try the five tracks in **[Drone Circuit Lab](docs/planning/HANDOFF.md#drone-circuit-lab)**. The fifth track loops through four curves, a climb, a glass bridge and a covered descent.
+
+In open flight a retreating drone keeps firing. During a tunnel escape it cuts with green and seals the entrance with red. It tries to recover the first cut's drop and can spend one ordinary building block from cargo as backup.
+
+Restore **[Drone Escape Lab](docs/planning/BLOCK-007.md#drone-escape-lab)** to compare a Ring sweep at three elevations, chest locking, automatic equipment, Rapid fire during ascent, tunnel cutting and sealing, escape routes and instant recoil. Cannon whistles and shakes during its five-second charge, then kicks back 7.5 blocks in open space. A Drone Tripod absorbs the kick. Cannon still costs 2 HP and the drone refuses lethal recoil.
 
 ## Development
 

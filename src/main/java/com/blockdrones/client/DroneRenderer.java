@@ -7,11 +7,13 @@ import java.util.function.Function;
 import com.blockdrones.Blockdrones;
 import com.blockdrones.DroneEntity;
 import com.blockdrones.DroneLight;
+import com.blockdrones.TripodMinecart;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -20,6 +22,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.MinecartRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -69,6 +72,7 @@ public final class DroneRenderer extends LivingEntityRenderer<DroneEntity, Drone
         Vec3 launch = Vec3.ZERO;
         float charge;
         boolean docked;
+        boolean centered;
         DroneLight health;
         DroneLight fuel;
         DroneLight space;
@@ -92,6 +96,8 @@ public final class DroneRenderer extends LivingEntityRenderer<DroneEntity, Drone
     @SubscribeEvent
     static void registerRenderer(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Blockdrones.DRONE.get(), DroneRenderer::new);
+        event.registerEntityRenderer(Blockdrones.TRIPOD_MINECART.get(),
+                context -> new MinecartRenderer(context, ModelLayers.MINECART));
     }
 
     private DroneRenderer(EntityRendererProvider.Context context) {
@@ -171,7 +177,19 @@ public final class DroneRenderer extends LivingEntityRenderer<DroneEntity, Drone
         var facing = drone.renderFacing(partialTicks);
         state.bodyRot = facing.y();
         state.xRot = facing.x();
+        state.docked = drone.docked();
         state.charge = drone.chargeProgress();
+        state.centered = drone.escaping() || drone.getVehicle() instanceof TripodMinecart;
+        if (state.centered && (state.charge > 0 || state.bodyRot % 90 != 0 || state.xRot % 90 != 0)) {
+            // Interpolating a turn sweeps the corners outside the unit hitbox.
+            // Protect intermediate frames while the cart and its facing updates arrive.
+            var box = drone.getBoundingBox().move(drone.getPosition(partialTicks).subtract(drone.position()));
+            if (!drone.hasTurningRoom(box)) {
+                state.charge = 0;
+                state.bodyRot = DroneEntity.squareAngle(state.bodyRot);
+                state.xRot = DroneEntity.squareAngle(state.xRot);
+            }
+        }
         var launch = LAUNCHES.get(drone);
         state.launch = Vec3.ZERO;
         if (launch != null) {
@@ -179,7 +197,6 @@ public final class DroneRenderer extends LivingEntityRenderer<DroneEntity, Drone
             if (age >= 4) LAUNCHES.remove(drone);
             else state.launch = launch.offset().scale(Math.min(1, (4 - age) / 3));
         }
-        state.docked = drone.docked();
         var shell = drone.shell();
         state.texture = shell == null ? TEXTURE : SHELLS.apply(shell);
         state.lights = shell == null ? LIGHTS : ARMORED_LIGHTS;
@@ -204,10 +221,12 @@ public final class DroneRenderer extends LivingEntityRenderer<DroneEntity, Drone
                     amount * Math.sin(phase * 2.17));
         }
         super.setupRotations(state, pose, bodyRot, scale);
-        // Pitch the chassis, shell and lights together about the optical axis.
-        pose.translate(0, DroneEntity.LENS_HEIGHT, 0);
+        // Tight shafts and rail tunnels require a centered cube. Compensate for
+        // LivingEntityRenderer's extra 0.001 translation in the model frame.
+        float pivot = state.centered ? 0.5F : DroneEntity.LENS_HEIGHT;
+        pose.translate(0, pivot, 0);
         pose.rotateDegrees(Axis.XP, -state.xRot);
-        pose.translate(0, -DroneEntity.LENS_HEIGHT, 0);
+        pose.translate(0, state.centered ? -0.501F : -pivot, 0);
     }
 
     @Override

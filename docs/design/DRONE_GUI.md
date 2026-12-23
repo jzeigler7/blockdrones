@@ -22,21 +22,18 @@ The owner approved [BLOCK-003](../planning/BLOCK-003.md) to start with loaded ow
 
 ## Individual drone menu
 
-[BLOCK-005](../planning/BLOCK-005.md) adds one armor slot in the status panel, distinct from the 18 cargo slots. Show protection, remaining and maximum durability, and fractional health. Shift-clicking armor from the player fills an empty equipment slot first. Extra pieces go to cargo. Shift-clicking equipped armor returns it to the player.
+The owner's compact layout supersedes the initial status panel. Right-click an owned drone. Keep the drone ID, 18 cargo slots, player inventory, [armor](../planning/BLOCK-005.md), three [module slots](LASERS.md), hearts and remaining burn time on the main screen. Shift-click prioritizes matching equipment slots. Item bars show wear. The 16×16 power button glows light blue when on and red when off. Empty equipment slots use outlines of the armor, chest, pickaxe, sprout and sword. The separate exterior drone lights are unchanged.
 
-[BLOCK-007](../planning/BLOCK-007.md) adds the three module slots, family validation, usable wear readings and supported laser state to the existing menu. A directive can equip a required module from cargo when it starts. Preserve existing armor slot and 18 cargo slots.
+Equip one ordinary Minecraft chest beside armor to show 18 extra slots above the original two rows. The empty slot shows a three-quarter chest outline with the latch on the right face. A single occupied extra slot locks the chest, even when there is space in the original rows. Empty both extra rows before removing or swapping the chest. Keep all slot IDs stable. Inactive slots must reject input on both sides. Both banks participate in fuel selection, equipment swaps, drops and the free-space indicator.
 
-The main menu keeps cargo, equipment, owner status, power and manual firing controls together. **Start TURRET** assigns the directive directly. **TURRET settings** opens its own screen with the allowed modes, live status, critical-health policy and [Ring settings](LASERS.md#ring). **Main menu** returns to the inventory. The Ring fields are also available directly on the main menu when Ring is selected. The mode button and manual test key are unavailable while TURRET is active.
-
-Right-click an owned drone to access its inventory, status and power. This is the only player interface for depositing and withdrawing items. Both menus can switch power. Display stable drone ID, owner, faction color/name where available, active directive and power state. Default to owner-only access. Do not expose enemy hidden data.
+The dropdown assigns **TURRET** or clears the directive with **IDLE**. The adjacent button opens **TURRET settings** for the allowed modes, critical-health policy and Ring configuration. If assignment fails, show the reason and keep settings accessible for correction. Choose TURRET again to retry. While IDLE, Creative owners have **Laser settings** for manual test mode and Ring configuration. Keep inventory interaction on the main screen. Omit diagnostic text, power labels, numeric health and wear, dock status, cooldowns and mode readouts there.
 
 ## Tabs / sections
 | Section | Initial content |
 | --- | --- |
-| Inventory | Drone inventory (18 slots default), player's inventory/hotbar, specialized armor and three dedicated Extraction, Agricultural and Combat module equipment slots per [LASERS.md](LASERS.md) and [BLOCK-007](../planning/BLOCK-007.md). Additional future equipment placeholders may be omitted or disabled; no fake functionality. Chest expansion to 36 slots when supported. |
-| Directives | TURRET is the first active directive. Future work includes selectors for IDLE and DEFEND_PLAYER, queued and suspended assignments and the parameters in the DEFEND_PLAYER specification. |
-| Status | Current/max health, fuel, power state, armor and module durability, laser mode/readiness where supported, ownership and superior where applicable. Manual power on/off. |
-| Debug | Actual active directive, current action, target, visible threats, distance to owner, navigation state, interruption state, last transition or failure. |
+| Inventory | Drone inventory (18 slots default), player's inventory/hotbar, specialized armor and three dedicated Extraction, Agricultural and Combat module equipment slots per [LASERS.md](LASERS.md) and [BLOCK-007](../planning/BLOCK-007.md). Additional future equipment placeholders may be omitted or disabled; no fake functionality. One chest expands storage to 36 slots. |
+| Directives | TURRET is the first active directive. Select IDLE to disengage. Future work includes DEFEND_PLAYER, queued and suspended assignments and the parameters in the DEFEND_PLAYER specification. |
+| Status | Hearts, burn time, illuminated power button, equipment wear bars and directive selection. |
 
 The actual in-game UI should support normal item movement, equipment validation and appropriate item stack limits, not just a read-only inventory visualization. Preserve contents on close, reconnect and server restart. Use stable entity identity to route requests. Validate all updates on server, including ownership, interaction distance, allowed item types, entity still alive, and applicable directive parameters. Handle destruction/invalidated menu gracefully. Exact range and layout are adjustable.
 
@@ -47,5 +44,5 @@ Prioritize a functional, readable interface over final styling. Expose enough of
 - Open the owned drone menu and identify it consistently across save/load.
 - Insert, remove and equip permitted real items; reject invalid/unauthorized operations.
 - Assign supported directives, observe the active directive and real action change, and manually control power.
-- Health, fuel, equipment and debug information reflect actual server state.
+- Health, fuel, equipment and directive choices reflect actual server state.
 - Two players cannot modify each other's drones; test disconnect/reconnect and death while GUI is open.

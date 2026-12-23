@@ -6,7 +6,7 @@ Owner review: 2026-12-17. Gameplay decisions below reflect the owner’s latest 
 - One universal one-block cube entity (1 × 1 × 1 block); no separate worker or soldier classes. Stable internal identifier plus persistent human-readable drone ID. Owner and faction membership persist; one faction per player. The representation/allocation of IDs is an engineering decision, but display IDs must not change across saves or collide in their defined scope.
 - Drones never naturally despawn; ordinary entity unloading is distinct from deletion. Server is authoritative. Persist equipment, inventories, health, fuel, ownership, current directive, queue and suspended directives as implemented. Support multiplayer and avoid client-only assumptions.
 - Powered drones fly and hover. Flight obeys collisions. Unpowered drones fall and can sustain fall damage. Water contact is lethal regardless of ordinary armor. [Direct rain lethality and functional sponge insulation](2026-12-18_DESIGN_DECISIONS.md#2-water-rain-and-emergency-survival) are approved future mechanics. Exposure geometry, waterlogged blocks and precise contact rules remain open.
-- Orange beams push the chassis back along the shot line over 14 ticks. [TURRET](../catalogs/TURRET.md) automates docking and combat. Resting on a Drone Tripod prevents this movement. Cannon also costs 2 HP through armor and the drone refuses lethal recoil. See [recoil and docking](LASERS.md#recoil-docking-and-sound).
+- Orange beams push the chassis back along the shot line over 14 ticks. [TURRET](../catalogs/TURRET.md) automates docking and combat. A Drone Tripod or [Minecart with Tripod](../catalogs/TURRET.md#minecart-with-tripod) absorbs the kick. A cart and its docked drone need two blocks of headroom on flat track. Cannon also costs 2 HP through armor and the drone refuses lethal recoil. See [recoil and docking](LASERS.md#recoil-docking-and-sound).
 - Biological effects such as poison and hunger do not affect drones. Define the full status-effect matrix separately; beneficial potions and invisibility are desired. Do not assume all negative effects are biological or all effects are supported.
 
 ## Visual feedback
@@ -20,7 +20,7 @@ Owner review: 2026-12-17. Gameplay decisions below reflect the owner’s latest 
 | Normal flight | ~4.3 blocks/s |
 | Accelerated flight | ~7 blocks/s initial test value; consumes more fuel, sufficient for ordinary sprint following subject to constraints |
 | Perception | 32 blocks initial range; omnidirectional visual line of sight, never through walls |
-| Inventory | 18 slots, chest expansion to 36 when implemented |
+| Inventory | 18 slots, 36 with a vanilla chest equipped |
 | Default directive | IDLE (candidate default; newly assigned guardian uses DEFEND_PLAYER) |
 | Death | Fiery explosion, scaled by carried TNT/gunpowder |
 
@@ -56,7 +56,7 @@ The owner approved the [armor inventory sprite concept sheet](art/DRONE_ARMOR_IT
 
 **Decision (2026-12-21):** Every drone has an integrated multifunctional emitter, not separately equippable lasers. The three drone-specific module families (Extraction, Agricultural and Combat) have seven material variants each and dedicated slots alongside the armor slot. See the canonical [laser specification](LASERS.md) and [BLOCK-007](../planning/BLOCK-007.md) for green harvesting, red placement (future), orange combat modes, instantaneous shots, eligibility, cooldowns, damage-equivalent module wear and actual item costs. No generic mineral charge or one-shot guarantee. Standard orange begins at 12 HP direct damage with terrain-only-impact explosions weaker than TNT; exact balance is tunable. This supersedes the earlier laser items and green placement concept.
 
-Future/shared equipment may include optics, chest expansion and utility items. Only implement slots and functionality needed for current work; unused planned capabilities do not justify speculative systems.
+One chest adds 18 real slots. Future equipment may include optics and utility items. Only implement slots and functionality needed for current work; unused planned capabilities do not justify speculative systems.
 
 ## Inventory and environmental consequences
 - Real chest-like inventory, server-validated transfers and equipment access. No item creation or hidden supplies. Armor and tool-module state, including fractional wear, must survive save/load.

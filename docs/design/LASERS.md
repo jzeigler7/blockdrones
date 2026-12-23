@@ -8,7 +8,7 @@ All drones have one integrated multifunctional emitter; laser colors indicate th
 
 The owner's core principle is parity with the player's personal resource economy: preserve the correct tool type, material progression, harvesting eligibility and meaningful wear. A drone cannot successfully harvest diamond-bearing ore for its proper drops with a tool below the vanilla requirement, nor obsidian without a diamond-equivalent or better tool. Model these requirements against the exact selected Minecraft version and its real block/tool rules and loot tables, not a hand-maintained invented tier hierarchy. Gold is not a universally superior mining material.
 
-For both active colors, turn the whole drone smoothly in yaw and pitch to align the eye with the actual beam. Choose each random deviation before turning. Follow the shorter yaw arc with a provisional maximum of 36 degrees per axis per server tick. Clients interpolate the synchronized poses between ticks. A beam waits for alignment, including after movement during the turn. Keep the one-block collision box.
+For all active colors, turn the whole drone smoothly in yaw and pitch to align the eye with the actual beam. Choose each random deviation before turning. Follow the shorter yaw arc with a provisional maximum of 36 degrees per axis per server tick. Clients interpolate the synchronized poses between ticks. A beam waits for alignment, including after movement during the turn. Keep the one-block collision box.
 
 Reject block targets touching the drone, including its support, and require air along the segment outside the body between lens and impact. Check each beam against current obstructions. A rejected trigger spends nothing. These checks do not protect nearby blocks from the splash of a legal shot.
 
@@ -51,6 +51,8 @@ Provisional cooldowns (seconds after firing, independent of block hardness):
 | Diamond | 0.75 |
 | Netherite | 0.60 |
 
+During [TURRET escape](../catalogs/TURRET.md), a successful green cut starts one fifth of the listed cooldown, rounded up to whole ticks. Iron takes 4 ticks instead of 20. Changing directives leaves a running cooldown intact. Manual harvesting retains the table above. Wear and harvest eligibility are unchanged.
+
 The bare-hand cooldown and numeric table are test defaults, not release balance. Use single shared green cooldown across module changes; define ties/selection for multiple eligible equipped families deterministically. Extraction starts with one durability equivalent per eligible pickaxe/axe harvest and one-third for shovel-equivalent harvest, reflecting three vs one primary crafting materials. Agricultural wear starts at one hoe-equivalent point for an eligible harvest. Retain fractional wear on the physical module, do not round it away, reset it on transfer, or create extra free operations. Calibrate these defaults as needed through tests. Green range starts at a bounded, tunable 8 blocks for isolated test scenarios; final range is open.
 
 ## 4. Orange — combat and targeted destruction
@@ -83,7 +85,9 @@ Each Cluster ray samples a disk with a radius of 0.16 blocks per block forward, 
 
 ### Ring
 
-Select Ring in the main menu or open **TURRET settings** to set the number of individual shots (1–32,767, default 24), starting yaw (0–359°) and plane tilt (0–90°). Yaw 0 faces south, 90 west, 180 north and 270 east. Tilt 0 is horizontal, 90 vertical. The heading defines a horizontal line in the plane. The other axis tilts upward. The plane passes through the current lens pivot. The sweep returns to its starting direction without duplicating the first beam.
+At the start of each manual or autonomous sweep, fit a plane through the eye using up to 12 nearest visible enemies from the same ten-block scan used by TURRET. Consider level shots and planes through enemy pairs. Try a consistent height above their feet for slopes and also try their centers. Score the predicted hits against their actual boxes at the configured beam spacing. Lock the selected basis for the sweep and preserve it on reload. Individual shots still trace real obstructions. Moving or widely scattered enemies can evade the sweep.
+
+Open **Laser settings** in Creative while **IDLE** or open **TURRET settings** to set the number of individual shots (1–32,767, default 24), fallback yaw (0–359°) and tilt (0–90°) for sweeps without visible enemies. Yaw 0 faces south, 90 west, 180 north and 270 east. Tilt 0 is horizontal, 90 vertical. The heading defines a horizontal line in the plane. The other axis tilts upward. The plane passes through the current lens pivot. The sweep returns to its starting direction without duplicating the first beam.
 
 The first six distinct direct contacts per revolution receive up to 24 HP each before armor. A single target cannot take repeated direct damage during one sweep. A saved sweep remembers these hits. The 144 HP limit applies to direct damage. Terrain power stays at 0.65 per impact and splash remains possible. Ring has a 60-second cooldown and no internal damage. Each beam spends 6 HP equivalent in wear, or 1 iron durability. A default 24-shot sweep spends 24 iron durability. Allow at most one emission per server tick and interpolate between sparse shots. Check the current path, loaded space and air gap for each beam. Skip blocked sectors without charging wear. Insufficient gear stops the sweep. Cooldown restarts on each actual emission. Use **V** in Creative for a manual sweep or allow Ring in [TURRET](../catalogs/TURRET.md).
 
@@ -101,17 +105,22 @@ The server applies recoil opposite the actual beam after spread, including misse
 
 Overlapping kicks add as vectors. The drone moves on the emission tick with peak speed, then brakes over 13 further ticks. The client uses the actual collision-limited launch displacement to show the onset alongside the beam during position interpolation. Obstacles stop blocked movement. Remaining motion survives a save and reload. Green Harvest has no recoil.
 
-Place a **Drone Tripod** and use the Drone Placer on its top face. Docking is automatic when the center of the drone's base rests on the top plate. The white plate tilts and turns with the base of the drone. At each emission the plate absorbs the entire kick. Lifting off, moving clear or removing the tripod ends support. Normal flight and outside forces still apply.
+Place a **Drone Tripod** and use the Drone Placer on its top face. Docking is automatic when the center of the drone's base rests on the top plate. The white plate tilts and turns with the base of the drone. At each emission the plate absorbs the entire kick. Lifting off, moving clear or removing the tripod ends support. Normal flight and outside forces still apply. A [Minecart with Tripod](../catalogs/TURRET.md#minecart-with-tripod) provides the same recoil protection while carrying a drone. Trace and aim from the current seat position after rail movement.
 
 Each Cannon shot costs **2 HP** of internal damage, a playtest value that applies through armor and on a tripod. At 2 HP or less the drone declines the shot, including if its health drops during the charge. Refusal costs no health, wear or cooldown. This check covers recoil only. Nearby explosions can still be dangerous.
 
 Ring and Cluster share the same spatial pulse. The other modes have distinct sounds. Each Cluster emission plays a separate pulse. During Cannon's five-second charge the chassis visibly vibrates and a kettle whistle rises in pitch and volume. Both follow the synchronized charge and stop on cancellation or firing. Visual shake leaves server aim and collisions unchanged.
 
-## 5. Other colors (approved direction, future tickets)
+## 5. Red tunnel sealing
+
+The owner approved a limited placement action for [TURRET](../catalogs/TURRET.md). Green still creates normal drops. When passing the first opening it has cut, the drone can collect one nearby, unclaimed building block from that specific drop into cargo. A cancelled drop, full inventory or another pickup can prevent collection. Prefer the recovered material. Otherwise spend one common solid building block from cargo, such as dirt, cobblestone, stone, planks, concrete or bricks. Skip equipment, explosives, containers and customized stacks.
+
+After the chassis passes and leaves an air gap, turn back toward the entrance. Red reaches eight blocks and needs a clear path, an empty destination, a sturdy adjacent face, owner permission, mob griefing and a successful placement event. Check for occupants. On success show a red beam with a low placement tone and consume exactly one block. Skip the seal if validation fails. This action has no recoil. General construction and manual red aiming remain outside scope.
+
+## 6. Other colors (approved direction, future tickets)
 
 | Color | Role | Resource / constraint |
 | --- | --- | --- |
-| Red | Block placement/construction | Actual carried blocks; valid placement, no free midair construction. |
 | Blue | Inventory/logistics | Actual transfers to/from legitimate inventories or nearby drones, close proximity and line of sight, no material creation or cost per pulse. |
 | Yellow (gold) | Direct communication/delegation | Proximity and line of sight; obey future command permissions, no automatic faction-wide telemetry. |
 | Purple | Allegiance conversion | Exceptional and extremely difficult to obtain/use; hierarchy conversion is a desired direction, specific acquisition, cost, consent/permissions and rules unresolved. |
@@ -120,7 +129,7 @@ Ring and Cluster share the same spatial pulse. The other modes have distinct sou
 
 These roles replace earlier proposals for green placement and individual colored weapon items. The above does not authorize implementation now; different colors need consistent visual/audio cues when their actions are implemented.
 
-## 6. Testing and architecture
+## 7. Testing and architecture
 
 Separate shared laser mechanics, module/equipment resource accounting, rendering, and future autonomous targeting/directives. Server validates target geometry, power, ownership/permissions, cooldown, resource eligibility and wear; sends only necessary synchronized beam/impact/state data to clients. Preserve the existing one-block chassis, faction lights, armor, death blasts, inventory and menu behavior. Debug signals describe real outcomes; no false danger indicator, no client-only damage, no visual-only action, no hidden world knowledge or unbounded scanning.
 
