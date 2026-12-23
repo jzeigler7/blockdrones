@@ -1,0 +1,38 @@
+{
+  "laser.harvest": {
+    "subtitle": "subtitles.blockdrones.harvest",
+    "sounds": [
+      "blockdrones:laser/harvest"
+    ]
+  },
+  "laser.standard": {
+    "subtitle": "subtitles.blockdrones.standard",
+    "sounds": [
+      "blockdrones:laser/standard"
+    ]
+  },
+  "laser.rapid": {
+    "subtitle": "subtitles.blockdrones.rapid",
+    "sounds": [
+      "blockdrones:laser/rapid"
+    ]
+  },
+  "laser.cluster": {
+    "subtitle": "subtitles.blockdrones.cluster",
+    "sounds": [
+      "blockdrones:laser/cluster"
+    ]
+  },
+  "laser.cannon": {
+    "subtitle": "subtitles.blockdrones.cannon",
+    "sounds": [
+      "blockdrones:laser/cannon"
+    ]
+  },
+  "laser.charge": {
+    "subtitle": "subtitles.blockdrones.charge",
+    "sounds": [
+      "blockdrones:laser/charge"
+    ]
+  }
+}

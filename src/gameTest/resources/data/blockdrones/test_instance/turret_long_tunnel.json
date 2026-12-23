@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "blockdrones:turret_long_tunnel",
+  "structure": "blockdrones:chamber",
+  "max_ticks": 60,
+  "required": true
+}

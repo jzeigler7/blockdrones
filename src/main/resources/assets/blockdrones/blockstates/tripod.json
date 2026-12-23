@@ -1,0 +1,6 @@
+{
+  "multipart": [
+    { "apply": { "model": "blockdrones:block/tripod" } },
+    { "when": { "occupied": "false" }, "apply": { "model": "blockdrones:block/tripod_seat" } }
+  ]
+}

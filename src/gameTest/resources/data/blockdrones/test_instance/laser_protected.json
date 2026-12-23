@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:function",
+  "environment": {
+    "type": "minecraft:game_rules",
+    "rules": {
+      "minecraft:mob_griefing": false
+    }
+  },
+  "function": "blockdrones:laser_protected",
+  "structure": "blockdrones:chamber",
+  "max_ticks": 60,
+  "required": true
+}

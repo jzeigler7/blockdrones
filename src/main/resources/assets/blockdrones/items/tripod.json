@@ -1,0 +1,9 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      { "type": "minecraft:model", "model": "blockdrones:block/tripod" },
+      { "type": "minecraft:model", "model": "blockdrones:block/tripod_seat" }
+    ]
+  }
+}

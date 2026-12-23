@@ -1,0 +1,259 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "minecraft:block/iron_block",
+    "steel": "minecraft:block/iron_block",
+    "rubber": "minecraft:block/black_concrete",
+    "frame": "minecraft:block/netherite_block",
+    "copper": "minecraft:block/copper_block",
+    "indicator": "minecraft:block/light_blue_concrete"
+  },
+  "display": {
+    "gui": {
+      "rotation": [25, 210, 0],
+      "scale": [0.78, 0.78, 0.78]
+    }
+  },
+  "elements": [
+    {
+      "name": "back foot",
+      "from": [6.25, 0, 11.75],
+      "to": [9.75, 1.5, 15.25],
+      "faces": {
+        "down": { "texture": "#rubber" },
+        "up": { "texture": "#rubber" },
+        "north": { "texture": "#rubber" },
+        "south": { "texture": "#rubber" },
+        "west": { "texture": "#rubber" },
+        "east": { "texture": "#rubber" }
+      }
+    },
+    {
+      "name": "back lower strut",
+      "from": [7.25, -0.25, 7.25],
+      "to": [8.75, 6, 8.75],
+      "rotation": {
+        "origin": [8, 12, 8],
+        "x": -27,
+        "y": 0
+      },
+      "faces": {
+        "down": { "texture": "#steel" },
+        "up": { "texture": "#steel" },
+        "north": { "texture": "#steel" },
+        "south": { "texture": "#steel" },
+        "west": { "texture": "#steel" },
+        "east": { "texture": "#steel" }
+      }
+    },
+    {
+      "name": "back cuff",
+      "from": [6.875, 4.25, 6.875],
+      "to": [9.125, 5.5, 9.125],
+      "rotation": {
+        "origin": [8, 12, 8],
+        "x": -27,
+        "y": 0
+      },
+      "faces": {
+        "down": { "texture": "#copper" },
+        "up": { "texture": "#copper" },
+        "north": { "texture": "#copper" },
+        "south": { "texture": "#copper" },
+        "west": { "texture": "#copper" },
+        "east": { "texture": "#copper" }
+      }
+    },
+    {
+      "name": "back upper strut",
+      "from": [7, 5.5, 7],
+      "to": [9, 12, 9],
+      "rotation": {
+        "origin": [8, 12, 8],
+        "x": -27,
+        "y": 0
+      },
+      "faces": {
+        "down": { "texture": "#frame" },
+        "up": { "texture": "#frame" },
+        "north": { "texture": "#frame" },
+        "south": { "texture": "#frame" },
+        "west": { "texture": "#frame" },
+        "east": { "texture": "#frame" }
+      }
+    },
+    {
+      "name": "left foot",
+      "from": [1.5, 0, 3.5],
+      "to": [5, 1.5, 7],
+      "faces": {
+        "down": { "texture": "#rubber" },
+        "up": { "texture": "#rubber" },
+        "north": { "texture": "#rubber" },
+        "south": { "texture": "#rubber" },
+        "west": { "texture": "#rubber" },
+        "east": { "texture": "#rubber" }
+      }
+    },
+    {
+      "name": "left lower strut",
+      "from": [7.25, -0.25, 7.25],
+      "to": [8.75, 6, 8.75],
+      "rotation": {
+        "origin": [8, 12, 8],
+        "x": -27,
+        "y": -120
+      },
+      "faces": {
+        "down": { "texture": "#steel" },
+        "up": { "texture": "#steel" },
+        "north": { "texture": "#steel" },
+        "south": { "texture": "#steel" },
+        "west": { "texture": "#steel" },
+        "east": { "texture": "#steel" }
+      }
+    },
+    {
+      "name": "left cuff",
+      "from": [6.875, 4.25, 6.875],
+      "to": [9.125, 5.5, 9.125],
+      "rotation": {
+        "origin": [8, 12, 8],
+        "x": -27,
+        "y": -120
+      },
+      "faces": {
+        "down": { "texture": "#copper" },
+        "up": { "texture": "#copper" },
+        "north": { "texture": "#copper" },
+        "south": { "texture": "#copper" },
+        "west": { "texture": "#copper" },
+        "east": { "texture": "#copper" }
+      }
+    },
+    {
+      "name": "left upper strut",
+      "from": [7, 5.5, 7],
+      "to": [9, 12, 9],
+      "rotation": {
+        "origin": [8, 12, 8],
+        "x": -27,
+        "y": -120
+      },
+      "faces": {
+        "down": { "texture": "#frame" },
+        "up": { "texture": "#frame" },
+        "north": { "texture": "#frame" },
+        "south": { "texture": "#frame" },
+        "west": { "texture": "#frame" },
+        "east": { "texture": "#frame" }
+      }
+    },
+    {
+      "name": "right foot",
+      "from": [11, 0, 3.5],
+      "to": [14.5, 1.5, 7],
+      "faces": {
+        "down": { "texture": "#rubber" },
+        "up": { "texture": "#rubber" },
+        "north": { "texture": "#rubber" },
+        "south": { "texture": "#rubber" },
+        "west": { "texture": "#rubber" },
+        "east": { "texture": "#rubber" }
+      }
+    },
+    {
+      "name": "right lower strut",
+      "from": [7.25, -0.25, 7.25],
+      "to": [8.75, 6, 8.75],
+      "rotation": {
+        "origin": [8, 12, 8],
+        "x": -27,
+        "y": 120
+      },
+      "faces": {
+        "down": { "texture": "#steel" },
+        "up": { "texture": "#steel" },
+        "north": { "texture": "#steel" },
+        "south": { "texture": "#steel" },
+        "west": { "texture": "#steel" },
+        "east": { "texture": "#steel" }
+      }
+    },
+    {
+      "name": "right cuff",
+      "from": [6.875, 4.25, 6.875],
+      "to": [9.125, 5.5, 9.125],
+      "rotation": {
+        "origin": [8, 12, 8],
+        "x": -27,
+        "y": 120
+      },
+      "faces": {
+        "down": { "texture": "#copper" },
+        "up": { "texture": "#copper" },
+        "north": { "texture": "#copper" },
+        "south": { "texture": "#copper" },
+        "west": { "texture": "#copper" },
+        "east": { "texture": "#copper" }
+      }
+    },
+    {
+      "name": "right upper strut",
+      "from": [7, 5.5, 7],
+      "to": [9, 12, 9],
+      "rotation": {
+        "origin": [8, 12, 8],
+        "x": -27,
+        "y": 120
+      },
+      "faces": {
+        "down": { "texture": "#frame" },
+        "up": { "texture": "#frame" },
+        "north": { "texture": "#frame" },
+        "south": { "texture": "#frame" },
+        "west": { "texture": "#frame" },
+        "east": { "texture": "#frame" }
+      }
+    },
+    {
+      "name": "joint",
+      "from": [5.5, 10, 5.5],
+      "to": [10.5, 13.5, 10.5],
+      "faces": {
+        "down": { "texture": "#copper" },
+        "up": { "texture": "#copper" },
+        "north": { "texture": "#copper" },
+        "south": { "texture": "#copper" },
+        "west": { "texture": "#copper" },
+        "east": { "texture": "#copper" }
+      }
+    },
+    {
+      "name": "bearing",
+      "from": [4.5, 12, 4.5],
+      "to": [11.5, 14, 11.5],
+      "faces": {
+        "down": { "texture": "#frame" },
+        "up": { "texture": "#frame" },
+        "north": { "texture": "#frame" },
+        "south": { "texture": "#frame" },
+        "west": { "texture": "#frame" },
+        "east": { "texture": "#frame" }
+      }
+    },
+    {
+      "name": "blue latch",
+      "from": [6.5, 12.25, 4.375],
+      "to": [9.5, 13.5, 4.5],
+      "faces": {
+        "down": { "texture": "#indicator" },
+        "up": { "texture": "#indicator" },
+        "north": { "texture": "#indicator" },
+        "south": { "texture": "#indicator" },
+        "west": { "texture": "#indicator" },
+        "east": { "texture": "#indicator" }
+      }
+    }
+  ]
+}

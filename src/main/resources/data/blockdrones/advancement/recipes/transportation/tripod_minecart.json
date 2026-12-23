@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_tripod": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "blockdrones:tripod" }] }
+    },
+    "has_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipes": "blockdrones:tripod_minecart" }
+    }
+  },
+  "requirements": [["has_tripod", "has_recipe"]],
+  "rewards": { "recipes": ["blockdrones:tripod_minecart"] }
+}
