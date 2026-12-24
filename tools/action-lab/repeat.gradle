@@ -1,13 +1,36 @@
-// Repeat one registered GameTest without changing normal run configurations.
+// Repeat a registered GameTest or the full suite without changing normal run configurations.
 allprojects {
     afterEvaluate {
         def focus = project.property("focus")
         def reps = project.property("reps")
-        if (!(focus ==~ /[a-z0-9_]+/) || !(reps ==~ /[1-9][0-9]*/)) {
-            throw new GradleException("Provide -Pfocus=<test name> and -Preps=<positive count>")
+        if ((focus != "*" && !(focus ==~ /[a-z0-9_]+/)) || !(reps ==~ /[1-9][0-9]*/)) {
+            throw new GradleException("Provide -Pfocus=<test name or *> and -Preps=<positive count>")
         }
-        neoForge.runs.gameTestServer.programArguments.set([
-            "--tests", "blockdrones:" + focus, "--repeatCount", reps, "--report", "repeat.xml"
-        ])
+        def selection = ["--tests", "blockdrones:" + focus, "--repeatCount", reps]
+        def data = file("src/gameTest/resources/data/blockdrones")
+        if (focus == "*" || new File(data, "test_environment/isolated/" + focus + ".json").isFile()) {
+            // Vanilla --repeatCount groups every copy in the same batch. Keep ordinary
+            // scenarios together, but give each timed server-wide workload its own batch.
+            def copies = tasks.register("arenaCopies", Sync) {
+                into(layout.buildDirectory.dir("arenaCopies"))
+                for (int i = 1; i <= reps.toInteger(); i++) {
+                    def batch = "trial_" + i
+                    from(new File(data, "test_instance")) {
+                        include(focus + ".json")
+                        into("data/blockdrones/test_instance/" + batch)
+                        filter { String line ->
+                            line.replace("blockdrones:isolated/", "blockdrones:" + batch + "/isolated/")
+                        }
+                    }
+                    from(new File(data, "test_environment/isolated")) {
+                        include(focus + ".json")
+                        into("data/blockdrones/test_environment/" + batch + "/isolated")
+                    }
+                }
+            }
+            sourceSets.gameTest.resources.srcDir(copies)
+            selection = ["--tests", "blockdrones:trial_*"]
+        }
+        neoForge.runs.gameTestServer.programArguments.set(selection + ["--report", "repeat.xml"])
     }
 }
