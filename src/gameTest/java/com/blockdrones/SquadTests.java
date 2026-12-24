@@ -1107,9 +1107,82 @@ final class SquadTests {
         level.removeBlock(obstruction, false);
         drops.collect(drone.order, drone, owner, crew, source -> true);
         test.assertTrue(drone.order.goal.closerThan(item.position(), 0.5), "reacquire the moved stack");
+        var helper = member(test, owner);
+        var pickup = new DropSweep(drops);
+        crew = java.util.List.of(drops, pickup);
+        helper.snapTo(point.add(0, 0, -5), 0, 0);
+        SquadOrder.temporary(helper, new Maneuver(SquadAction.RCLW, helper.position()), helper.position());
+        pickup.collect(helper.order, helper, owner, crew, source -> true);
+        test.assertTrue(drops.pursuing() && !pickup.pursuing(), "keep similar approaches stable");
+        helper.snapTo(point.add(0, 0, -1), 0, 0);
+        pickup.collect(helper.order, helper, owner, crew, source -> true);
+        drops.collect(drone.order, drone, owner, crew, source -> true);
+        test.assertTrue(!drops.pursuing() && pickup.pursuing() && helper.order.goal.closerThan(item.position(), 0.5)
+                && item.isAlive(), "nearby helper takes the sole claim without remote pickup");
+        helper.cancelOrder();
+        helper.discard();
         drone.cancelOrder();
         item.discard();
         drone.discard();
+        test.succeed();
+    }
+
+    static void cleanupCrew(GameTestHelper test) {
+        var owner = owner(test);
+        var level = owner.level();
+        var base = owner.blockPosition().south(14);
+        var crew = helpers(test, owner, 5);
+        var diamond = crew.get(2);
+        for (var drone : crew) {
+            if (drone != diamond) drone.power().inventory().setItem(2, LaserTests.module(Family.EXTRACTION, 3));
+        }
+        var floor = BlockPos.betweenClosed(base.offset(-7,-1,-5), base.offset(7,-1,5));
+        for (var p : floor) level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        var wall = BlockPos.betweenClosed(base.west(2), base.east(2).above(3));
+        var stroke = java.util.UUID.randomUUID();
+        for (var p : wall) {
+            var block = p.getY() < base.getY() + 2 || p.getX() == base.getX() ? Blocks.OBSIDIAN : Blocks.COBBLESTONE;
+            level.setBlockAndUpdate(p, block.defaultBlockState());
+            WallHistory.get(level).placed(owner, stroke, p, block.defaultBlockState());
+        }
+        var bar = new ActionBar();
+        owner.getInventory().setSelectedSlot(bar.bind(owner, SquadAction.RCLW));
+        bar.handle(owner, new ActionBar.Input("RCLW", aim(owner, base.above(), ActionBar.USE)));
+        var area = new net.minecraft.world.phys.AABB(base).inflate(8);
+        int parallel = 0, early = 0;
+        for (int t = 0; t < 900 && crew.stream().anyMatch(d -> d.order != null); t++) {
+            for (var d : crew) {
+                if (d.order == null) continue;
+                d.travel(Vec3.ZERO);
+                DronePickup.scan(d, level);
+                d.order.tick(d, owner);
+                if (d.emitter.green > 0) d.emitter.green--;
+            }
+            for (var item : level.getEntitiesOfClass(ItemEntity.class, area)) item.tick();
+            int hard = 0;
+            for (var p : wall) if (level.getBlockState(p).is(Blocks.OBSIDIAN)) hard++;
+            // At least one unassigned cut is still pending. Only diamond can take it.
+            if (hard < 2) continue;
+            int chasing = 0, carrying = 0;
+            for (var d : crew) {
+                test.assertTrue(d.order != null, "stay with the crew until cleanup");
+                if (d == diamond || d.emitter.modules.getItem(0).getDamageValue() == 0) continue;
+                if (d.order.action.recycling.pursuing(d)) chasing++;
+                var cargo = d.power().inventory();
+                if (cargo.countItem(Items.COBBLESTONE) + cargo.countItem(Items.OBSIDIAN) > 0) carrying++;
+            }
+            parallel = Math.max(parallel, chasing);
+            early = Math.max(early, carrying);
+        }
+        test.assertTrue(parallel >= 2 && early >= 2, "finished cutters help with pending obsidian: "
+                + parallel + " pursuing, " + early + " carrying");
+        test.assertTrue(crew.stream().allMatch(d -> d.order == null && d.following())
+                && crew.stream().mapToInt(d -> d.power().inventory().countItem(Items.COBBLESTONE)).sum() == 8
+                && crew.stream().mapToInt(d -> d.power().inventory().countItem(Items.OBSIDIAN)).sum() == 12
+                && level.getEntitiesOfClass(ItemEntity.class, area).isEmpty(), "recover the complete mixed wall");
+        for (var p : wall) test.assertTrue(level.isEmptyBlock(p) && !SquadOrder.claimed(level, p), "released");
+        crew.forEach(DroneEntity::discard);
+        for (var p : floor) level.removeBlock(p, false);
         test.succeed();
     }
 

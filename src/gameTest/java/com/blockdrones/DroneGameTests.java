@@ -71,6 +71,7 @@ public final class DroneGameTests {
         register(event, "reinforce_wall", SquadTests::reinforceWall);
         register(event, "reinforce_log", SquadTests::reinforceLog);
         register(event, "obscured_pickup", SquadTests::obscuredPickup);
+        register(event, "cleanup_crew", SquadTests::cleanupCrew);
         register(event, "wide_recycle", SquadTests::wideRecycle);
         register(event, "four_farmers", SquadTests::fourFarmers);
         register(event, "pickup_range", SquadTests::pickupRange);

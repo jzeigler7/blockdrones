@@ -111,6 +111,7 @@ final class DropSweep {
         double best = Double.POSITIVE_INFINITY;
         Vec3 destination = null;
         UUID next = null;
+        DropSweep transfer = null;
         if (column != null) {
             if (retry > 0) retry--;
             var source = drops.get(chasing);
@@ -128,7 +129,7 @@ final class DropSweep {
                 pending.remove();
                 continue;
             }
-            if (source.distanceToSqr(drone.position()) > best + 256) continue;
+            if (transfer == null && source.distanceToSqr(drone.position()) > best + 256) continue;
             var point = item.getBoundingBox().getCenter();
             boolean visible = drone.position().closerThan(point, FollowSquads.SIGHT)
                     && new LaserRay(drone.lensPivot(), point).loaded(level, 1)
@@ -146,7 +147,20 @@ final class DropSweep {
                 }
                 continue;
             }
-            if (crew != null && crew.stream().anyMatch(other -> other != this && entry.getKey().equals(other.chasing))) continue;
+            DropSweep holder = null;
+            if (crew != null) {
+                for (var other : crew) {
+                    if (other != this && entry.getKey().equals(other.chasing)) {
+                        holder = other;
+                        break;
+                    }
+                }
+            }
+            // Prefer unclaimed items. A free wall helper can take over a
+            // visible stack if it saves a substantial flight. Compare with
+            // the holder's best approach to avoid trading it back on detours.
+            if (holder != null && (column == null || !visible || next != null && transfer == null
+                    || drone.position().distanceTo(point) + 4 >= holder.nearest)) continue;
             // Use the cut as the initial search point for an unseen item.
             // Descend over the cell center. A loose item against a wall is within
             // pickup reach there, but the drone cannot fit directly over the item.
@@ -165,7 +179,8 @@ final class DropSweep {
                 if (column == null) goal = source.add(0, 1.2, 0);
             }
             double cost = goal.distanceToSqr(drone.position()) + (visible ? 0 : 64);
-            if (cost < best) {
+            if (cost < best || transfer != null && holder == null) {
+                transfer = holder;
                 best = cost;
                 destination = goal;
                 next = entry.getKey();
@@ -175,6 +190,7 @@ final class DropSweep {
             chasing = null;
             return drops.isEmpty();
         }
+        if (transfer != null) transfer.releaseTarget();
         if (!next.equals(chasing)) {
             chasing = next;
             pursuit = 0;
