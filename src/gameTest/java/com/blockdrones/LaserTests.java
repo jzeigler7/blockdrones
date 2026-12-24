@@ -269,6 +269,17 @@ final class LaserTests {
     static void combat(GameTestHelper test) {
         var owner = player(test);
         var drone = drone(test, owner);
+        // An empty target produces a full-range miss. Center the lane
+        // inside call_range (32 x 76), including spread, recoil and the
+        // Cannon blast margin, independent of nearby tests or chunk seams.
+        var origin = new BlockPos(16, 4, 16);
+        var target = origin.south(3);
+        drone.snapTo(test.absolutePos(origin), 0, 0);
+        owner.snapTo(test.absolutePos(origin.east(2)), 90, 0);
+        var lane = new LaserRay(drone.lensPivot(), drone.lensPivot().add(0, 0, LaserRay.ORANGE + 1));
+        test.assertTrue(lane.loaded(test.getLevel(), 12), "loaded combat lane including blast margin");
+        var pos = test.absolutePos(target);
+        var selected = new BlockHitResult(Vec3.atCenterOf(pos).relative(Direction.NORTH, 0.5), Direction.NORTH, pos, false);
         var laser = drone.emitter;
         var stack = module(Family.COMBAT, 3);
         laser.modules.setItem(2, stack);
@@ -277,7 +288,7 @@ final class LaserTests {
             int i = mode.ordinal() - 1;
             laser.mode = mode;
             laser.orange = 0;
-            var victim = test.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, TARGET);
+            var victim = test.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, target);
             var shot = new LaserCombat(drone, mode);
             for (int j = 0; j < mode.beams; j++) shot.impact(owner, new EntityHitResult(victim));
             shot.finish(owner);
@@ -285,11 +296,13 @@ final class LaserTests {
             test.assertTrue(Math.abs(victim.getHealth() - health) < 0.01F, "damage " + mode);
             victim.discard();
             // Aim at a fixed point after removing the victim.
-            test.assertValueEqual(laser.request(drone, owner, target(test)), Result.AIMING, "request");
+            test.assertValueEqual(laser.request(drone, owner, selected), Result.AIMING, "request");
             int aimTicks = new int[]{10, 5, 10, 100}[i];
             for (int j = 1; j < aimTicks; j++) laser.advance(drone, owner);
             test.assertValueEqual(DroneModule.remaining(stack), expected, "premature wear");
             laser.advance(drone, owner);
+            test.assertValueEqual(laser.last, Result.FIRED, "emission " + mode + " at " + drone.position()
+                    + " aim left " + laser.aim + " direction " + drone.getLookAngle() + " hp " + drone.getHealth());
             expected -= new int[]{4 * UNIT, 2 * UNIT / 5, 4 * UNIT, 32 * UNIT}[i];
             test.assertValueEqual(DroneModule.remaining(stack), expected, "shot cost " + mode);
             test.assertValueEqual(laser.orange, new int[]{100, 5, 100, 1200}[i], "delay " + mode);
@@ -301,14 +314,15 @@ final class LaserTests {
                 test.assertValueEqual(DroneModule.remaining(stack), expected, "one payment");
             }
             test.assertValueEqual(laser.aim, 0, "all beams fired");
+            test.assertValueEqual(drone.getHealth(), mode == Mode.CANNON ? 8F : 10F, "chassis strain " + mode);
         }
         laser.cycle();
         test.assertValueEqual(laser.mode, Mode.RING, "Ring follows Cannon");
-        test.assertValueEqual(laser.request(drone, owner, target(test)), Result.COOLING, "Ring respects cooldown");
+        test.assertValueEqual(laser.request(drone, owner, selected), Result.COOLING, "Ring respects cooldown");
         laser.cycle();
         laser.cycle();
         laser.modules.setItem(2, module(Family.COMBAT, 6));
-        test.assertValueEqual(laser.request(drone, owner, target(test)), Result.COOLING, "mode bypass");
+        test.assertValueEqual(laser.request(drone, owner, selected), Result.COOLING, "mode bypass");
         test.succeed();
     }
 
