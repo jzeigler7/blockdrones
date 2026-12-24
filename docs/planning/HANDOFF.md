@@ -2,20 +2,20 @@
 
 Updated 2026-12-24 for [BLOCK-009](BLOCK-009.md). Changes are local. Read README and AGENTS, check the tree, preserve all owner saves and leave the legacy repository untouched. Earlier labs below are historical. The next decision is owner playtest feedback and approval of the next scope.
 
-## Drone Crew Lab
+## Drone Reinforcement Lab
 
-Use Java 25 with IntelliJ **Client** on `Blockdrones.main` or `.\gradlew.bat runClient`. As **Dev**, choose **Singleplayer > Drone Crew Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Crew Lab`. Use matching current builds on both sides.
+Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, open **Singleplayer > Drone Reinforcement Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Reinforcement Lab`. Use matching builds on both sides.
 
-1. Stand on diamond. Double-tap Caps Lock for 18 followers. Press **J**, type **SHEL**, hit Enter and right-click. Watch the 17 guards fly around the suspended lights. Tap again to release, turn and reactivate while they regroup.
-2. Equip **WALL** with J and Enter. Tap the gold tile immediately ahead. Equip **RCLW** and right-click a corner of the new wall. Step back to let the drones collect the drops. Watch several green beams and check that the crew stays out until pickup finishes.
-3. Facing down the cyan path, aim at a lower corner of the old panel on the right. Try the top cobblestone on the bend on the left. Only the separate column on emerald should remain. Try another wall on orange, then activate SHEL again.
-4. With the game closed, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\CrewLab-template\Restore.ps1` from the project root. It archives the played copy and restores `runs\CrewLab-template\Drone Crew Lab`.
+1. Stand on diamond facing down the cyan path. Double-tap Caps Lock to recruit the 18 powered drones. With both hands empty, tap the same ripe carrot on the right three times quickly. Watch three farmers harvest and replant 21 beds.
+2. Tap the oak trunk on the left three times. Look for three green beams working through the tree and five logs in cargo across the group. Farmers and loggers finish in IDLE.
+3. Press **J**, type **RCLW**, press **Enter** and tap the middle panel three times promptly. Three initial cutters become five. Check that all 12 blocks and loose items disappear and 12 drones remain in FOLLOW. Stay back to let them pick up the drops.
+4. Close Minecraft. From the project root, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\ReinforcementLab-template\Restore.ps1` to archive the played copy and restore `runs\ReinforcementLab-template\Drone Reinforcement Lab`.
 
-[Current decisions and verification](BLOCK-009.md#crew-decisions) supersede the earlier RCLW rules. Up to eight workers share a wall and its drops. All paid sections of one stroke are included even across gaps. Hand-built panels can match the older-save fallback. Guards can detour around floating blocks and teammates, but blocked cells and enclosed routes can still prevent closure.
+[Repeat orders and verification](BLOCK-009.md#repeat-orders) supersede earlier double-click and RCLW limits. Crouch and double-click to mine a single log. Each additional tap recruits one suitable follower while work and space remain. Up to 16 wall cutters can participate.
 
-Java 25 build, eight unit tests, 102 GameTests and two integrated Survival replays passed. Each replay checked four full shells, three parallel orders and 33 recovered items between player and drones. The three neighboring blocks remained. All 37 reset files matched. Repeat on a fresh copy with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Crew.ps1`. No physical input or live multiplayer pair tested. Next decision is owner feedback on recycling and detours.
+Java 25 build, eight unit tests, 105 GameTests and two Survival client replays passed. All 36 reset files matched. Intermittent RING test failures remain unexplained. No physical input or live multiplayer test. Repeat with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Crew.ps1 -Reinforce`. Next decision is owner feedback on repeat orders.
 
-See [Reclaim](BLOCK-009.md#drone-reclaim-lab), [Stride](BLOCK-009.md#drone-stride-lab), [Grove](BLOCK-009.md#drone-grove-lab) and [Volley](BLOCK-009.md#drone-volley-lab) for earlier test environments.
+See [Crew](BLOCK-009.md#drone-crew-lab), [Reclaim](BLOCK-009.md#drone-reclaim-lab), [Stride](BLOCK-009.md#drone-stride-lab), [Grove](BLOCK-009.md#drone-grove-lab) and [Volley](BLOCK-009.md#drone-volley-lab) for earlier test environments.
 
 ## Earlier Drone Rampart Lab
 

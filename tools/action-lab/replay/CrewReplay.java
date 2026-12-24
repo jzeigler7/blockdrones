@@ -24,6 +24,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 @EventBusSubscriber(modid = "blockdrones", value = Dist.CLIENT)
 public final class CrewReplay {
     private static final String WORLD = "Drone Crew Lab";
+    private static final String REINFORCE = "Drone Reinforcement Lab";
     private static volatile int tick;
     private static int elapsed;
     private static final java.util.Set<String> passed = new java.util.TreeSet<>();
@@ -63,11 +64,26 @@ public final class CrewReplay {
             client.stop();
             return;
         }
-        if (client.player == null || client.level == null || client.getSingleplayerServer() == null
-                || !WORLD.equals(client.getSingleplayerServer().getWorldData().getLevelName())) return;
+        if (client.player == null || client.level == null || client.getSingleplayerServer() == null) return;
+        var world = client.getSingleplayerServer().getWorldData().getLevelName();
+        if (!WORLD.equals(world) && !REINFORCE.equals(world)) return;
         if (client.gui.screen() instanceof net.minecraft.client.gui.screens.PauseScreen) client.gui.screen().onClose();
         if (tick == 0 && (client.gui.screen() != null || !client.player.onGround())) return;
         int t = ++tick;
+        if (REINFORCE.equals(world)) {
+            if (t < 110) aim(client, -8, 64.3, 10);
+            else if (t < 180) aim(client, 9, 65.5, 10);
+            else aim(client, 0, 65.5, 14);
+            switch (t) {
+                case 20, 23 -> key(InputConstants.KEY_CAPSLOCK);
+                case 190 -> key(InputConstants.KEY_J);
+                case 195 -> type(client, "rclw");
+                case 80, 83, 86, 145, 148, 151, 230, 233, 236 -> mouse(client, InputConstants.PRESS);
+                case 81, 84, 87, 146, 149, 152, 231, 234, 237 -> mouse(client, InputConstants.RELEASE);
+                case 1200 -> client.stop();
+            }
+            return;
+        }
         if (t < 85) aim(client, 0, 64, 14);
         else if (t < 103) aim(client, Math.min(6, t - 85), 64 + (t - 85) * 0.4, 14);
         else if (t < 149) aim(client, 0, 65.6, 14);
@@ -98,7 +114,12 @@ public final class CrewReplay {
     public static void inspect(ServerTickEvent.Post event) {
         var server = event.getServer();
         int t = tick;
-        if (t < 30 || server.getPlayerList().getPlayers().isEmpty() || !WORLD.equals(server.getWorldData().getLevelName())) return;
+        if (t < 30 || server.getPlayerList().getPlayers().isEmpty()) return;
+        if (REINFORCE.equals(server.getWorldData().getLevelName())) {
+            ReinforcementReplay.inspect(server, t);
+            return;
+        }
+        if (!WORLD.equals(server.getWorldData().getLevelName())) return;
         var player = server.getPlayerList().getPlayers().getFirst();
         var level = player.level();
         int settled = 0, squad = 0, green = 0, busy = 0;

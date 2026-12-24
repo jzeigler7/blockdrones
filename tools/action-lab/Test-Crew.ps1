@@ -1,9 +1,11 @@
-# Requires the prepared Crew Lab template and a graphical Java 25 dev setup.
+# Requires the matching lab template and a graphical Java 25 dev setup.
+param([switch]$Reinforce)
 $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '..\..')
 try {
-    $template = 'runs\CrewLab-template\Drone Crew Lab'
-    if (!(Test-Path -LiteralPath "$template\level.dat")) { throw 'Missing Drone Crew Lab template' }
+    $lab = if ($Reinforce) { 'Reinforcement' } else { 'Crew' }
+    $template = "runs\${lab}Lab-template\Drone $lab Lab"
+    if (!(Test-Path -LiteralPath "$template\level.dat")) { throw "Missing $lab template" }
     $id = [guid]::NewGuid().ToString('N')
     $dir = "runs\009\crew-$id"
     New-Item -ItemType Directory -Path "$dir\saves" | Out-Null
@@ -13,7 +15,7 @@ try {
     )
     Write-Output "Disposable replay in $dir"
     try {
-        & .\gradlew.bat --offline --console=plain -I tools/action-lab/replay.gradle "-PcrewReplay=$id" runClient
+        & .\gradlew.bat --offline --console=plain -I tools/action-lab/replay.gradle "-PcrewReplay=$id" "-PcrewLab=$lab" runClient
         if ($LASTEXITCODE -ne 0) { throw 'Client run failed' }
         if (!(Select-String -LiteralPath "$dir\logs\latest.log" -SimpleMatch 'CREW_CHECK PASS' -Quiet)) {
             throw "Replay incomplete or failed. See $dir\logs\latest.log"

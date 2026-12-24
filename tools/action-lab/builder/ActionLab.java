@@ -22,7 +22,7 @@ public class ActionLab {
     static final Block black = Blocks.POLISHED_BLACKSTONE;
     static ServerLevel l;
     static int ticks;
-    static boolean grove, stride, reclaim;
+    static boolean grove, stride, reclaim, reinforce;
 
     static void fill(int x,int y,int z,int X,int Y,int Z,Block b) {
         for(BlockPos p : BlockPos.betweenClosed(x,y,z,X,Y,Z)) l.setBlock(p,b.defaultBlockState(),2);
@@ -84,6 +84,10 @@ public class ActionLab {
                 cargo.setItem(3,new ItemStack(Items.OBSIDIAN,3));
             }
         }
+        if (reinforce) {
+            cargo.setItem(2,LaserTests.module(DroneModule.Family.EXTRACTION,5));
+            cargo.setItem(3,LaserTests.module(DroneModule.Family.AGRICULTURAL,5));
+        }
         if (!d.setPowered(true) || !l.addFreshEntity(d)) throw new IllegalStateException();
     }
 
@@ -137,13 +141,14 @@ public class ActionLab {
 
     @SubscribeEvent public static void tick(ServerTickEvent.Post e) {
         var s=e.getServer();
+        reinforce = s.getWorldData().getLevelName().equals("Drone Reinforcement Lab");
         boolean crew = s.getWorldData().getLevelName().equals("Drone Crew Lab");
         reclaim = crew || s.getWorldData().getLevelName().equals("Drone Reclaim Lab");
         stride = s.getWorldData().getLevelName().equals("Drone Stride Lab");
         grove = stride || s.getWorldData().getLevelName().equals("Drone Grove Lab");
         boolean paint = s.getWorldData().getLevelName().equals("Drone Rampart Lab");
         boolean volley = s.getWorldData().getLevelName().equals("Drone Volley Lab");
-        if (!s.isDedicatedServer() || !reclaim && !grove && !paint && !volley && !s.getWorldData().getLevelName().equals("Drone Squad Action Lab")) return;
+        if (!s.isDedicatedServer() || !reinforce && !reclaim && !grove && !paint && !volley && !s.getWorldData().getLevelName().equals("Drone Squad Action Lab")) return;
         l=s.overworld();
         if (++ticks==8) {
             var rules=l.getGameRules();
@@ -161,6 +166,21 @@ public class ActionLab {
             fill(-16,63,7,12,63,7,Blocks.SMOOTH_STONE);
             put(0,63,0,Blocks.DIAMOND_BLOCK);
             for (int i=0;i<18;i++) drone(i);
+            if (reinforce) {
+                fill(-11,63,10,-5,63,12,Blocks.FARMLAND);
+                for (var pos : BlockPos.betweenClosed(-11,64,10,-5,64,12)) {
+                    l.setBlock(pos,((CropBlock)Blocks.CARROTS).getStateForAge(7),2);
+                }
+                fill(7,68,8,11,70,12,Blocks.OAK_LEAVES);
+                fill(9,64,10,9,68,10,Blocks.OAK_LOG);
+                fill(-1,64,14,1,67,14,Blocks.COBBLESTONE);
+                sign(3,67,4,DyeColor.LIGHT_BLUE,"01 Double Caps","Empty hands","Tap repeatedly","to add drones");
+                sign(-12,65,13,DyeColor.YELLOW,"02 Carrots","Tap one ripe","plant 3 times","Watch replant");
+                sign(12,65,13,DyeColor.LIME,"03 Oak","Tap trunk 3x","One enters","Others assist");
+                sign(3,65,15,DyeColor.LIGHT_BLUE,"04 J then RCLW","Tap wall 3x","3 then 4 then 5","Check drops");
+                System.out.println("REINFORCEMENT LAB READY");
+                return;
+            }
             if (reclaim) {
                 fill(-1,63,1,1,63,1,Blocks.GOLD_BLOCK);
                 fill(-1,63,14,1,63,14,orange);

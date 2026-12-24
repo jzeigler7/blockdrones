@@ -137,7 +137,7 @@ This is a documentation convention, not a mandate for a specific Java interface 
 
 ## 5. Open decisions and next review
 
-- FOLLOW and TURRET are implemented. [Contextual dispatch](../planning/BLOCK-009.md) includes MOVE, an unbraced or exact tripod assignment, single-block MINE, local FARM_CROPS, LOG and one-target KILL. PLNT, [ARMR](../planning/BLOCK-009.md#drone-stride-lab) and [RCLW](../planning/BLOCK-009.md#drone-crew-lab) are temporary FOLLOW actions. DEFEND_PLAYER and general mining remain future work.
+- FOLLOW and TURRET are implemented. [Repeated right-clicks](../planning/BLOCK-009.md#repeat-orders) add available followers to FARM_CROPS, LOG and RCLW. [Contextual dispatch](../planning/BLOCK-009.md) includes MOVE, an unbraced or exact tripod assignment, single-block MINE, local FARM_CROPS, LOG and one-target KILL. PLNT, [ARMR](../planning/BLOCK-009.md#drone-stride-lab) and [RCLW](../planning/BLOCK-009.md#repeat-orders) are temporary FOLLOW actions. DEFEND_PLAYER and general mining remain future work.
 - Settle combat policy architecture later with concrete combat scenarios; do not create a separate directive for every enemy count or hardcode every maneuver.
 - Define powered-down IDLE wake/landing behavior, general unassigned behavior, emergency fuel and maintenance fallback, and what constitutes valid protection by an escort.
 - Decide the division between facility, port, force and general command directives; avoid duplicative management abstractions.

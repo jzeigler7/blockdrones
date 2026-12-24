@@ -42,7 +42,7 @@ For a larger squad, try **[Drone Hundred Lab](docs/planning/BLOCK-008.md#drone-h
 
 Open **Drone Squad Action Lab** as **Dev**. [The lab guide](docs/planning/BLOCK-009.md#drone-squad-action-lab) includes the reset command and station map. Double-tap Caps Lock at spawn and walk a few blocks along cyan, past the signs.
 
-With both hands empty, keep the crosshair on the target. **Right-click** ordinary ground to send one follower to hover, **double-click** a block to mine it or **hold** to post an unbraced turret. Tap an empty tripod to dock, a ripe crop to farm or a hostile mob to pursue it. On a natural trunk, tap for one tree or hold for more visible trees. A worker needs an Extraction module for logs. Each dispatch removes one drone from FOLLOW. Recall finished workers with Caps Lock. Use the drone menu to stop TURRET or dismiss and call the whole group.
+With both hands empty, keep the crosshair on the target. **Right-click** ordinary ground to send one follower to hover, **double-click** a block to mine it or **hold** to post an unbraced turret. Tap an empty tripod to dock, a ripe crop to farm or a hostile mob to pursue it. On a natural trunk, tap for one tree or hold for more visible trees. Tap the same ripe plant or trunk again to send another worker while there is room and work left. Crouch and double-click to mine a single natural log. A worker needs an Extraction module for logs. Each dispatch removes one drone from FOLLOW. Recall finished workers with Caps Lock. Use the drone menu to stop TURRET or dismiss and call the whole group.
 
 Press **J**, type a code and press **Enter**. Aim and right-click to use the selected control. These temporary actions keep the drone in FOLLOW. The control is reusable. **Q** clears it. Real items always take priority over virtual slots.
 
@@ -53,11 +53,13 @@ Press **J**, type a code and press **Enter**. Aim and right-click to use the sel
 | RING | One configured sweep |
 | SHEL | Tap to lock in place while guards fly into a box. Right-click a guard or tap again to lift the front guards and release |
 | PLNT | Aim at soil. Tap for one sapling or hold to send one carrier to plant its supply at visible sites |
-| RCLW | Aim at a wall and right-click. Up to eight equipped followers divide the cuts and collect the drops together |
+| RCLW | Right-click a wall to send up to eight cutters. Tap again for one more per tap, up to 16 while cuts remain |
 | WALL | Tap for 3 by 3. Trace the ground for three-high cover. Drag from the ground up and across for a vertical rectangle |
 | ARMR | Right-click to equip the best available player armor from squad cargo. Replaced pieces go back to their carriers |
 
-Start in **[Drone Crew Lab](docs/planning/BLOCK-009.md#drone-crew-lab)** as **Dev**. Double-tap Caps Lock on diamond. Repeat SHEL under the suspended lights. Use WALL on gold, then right-click any visible block of that wall with RCLW. Try the older panel on the right and the bend on the left. The column on emerald should remain. Players can still pick up nearby items first.
+Try **[Drone Reinforcement Lab](docs/planning/BLOCK-009.md#drone-reinforcement-lab)** as **Dev**. Double-tap Caps Lock on diamond. With empty hands, tap the same ripe carrot three times and the same oak trunk three times. Equip RCLW and tap the middle wall three times. Look for three farmers, three loggers and five recyclers.
+
+Open **[Drone Crew Lab](docs/planning/BLOCK-009.md#drone-crew-lab)** as **Dev**. Double-tap Caps Lock on diamond. Repeat SHEL under the suspended lights. Use WALL on gold, then right-click any visible block of that wall with RCLW. Try the older panel on the right and the bend on the left. The column on emerald should remain. Players can still pick up nearby items first.
 
 Open **[Drone Reclaim Lab](docs/planning/BLOCK-009.md#drone-reclaim-lab)** as **Dev**. Double-tap Caps Lock on diamond. Use SHEL repeatedly while turning. SHEL only forms and releases the box. Use WALL on the gold strip beside you, then RCLW on its face. Try RCLW on the older straight wall and the recorded bend. Keep clear of loose drops if you want the drone to pick them up.
 
