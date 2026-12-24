@@ -55,7 +55,8 @@ final class SquadTests {
             if (drone.emitter.green > 0) drone.emitter.green--;
             if (drone.emitter.orange > 0) drone.emitter.orange--;
         }
-        test.assertTrue(drone.order == null, "finite job at " + drone.position());
+        test.assertTrue(drone.order == null, "finite job at " + drone.position()
+                + (drone.order == null ? "" : " to " + drone.order.goal + " " + drone.order.work));
     }
 
     static void dispatch(GameTestHelper test) {
@@ -445,6 +446,63 @@ final class SquadTests {
         farmCrew(test, 3, true);
     }
 
+    static void blockedFarmer(GameTestHelper test) {
+        var owner = owner(test);
+        var level = owner.level();
+        var pos = owner.blockPosition().south(10);
+        var bed = Vec3.atBottomCenterOf(pos);
+        var farmer = helpers(test, owner, 1).getFirst();
+        var carrot = (CropBlock) Blocks.CARROTS;
+        level.setBlockAndUpdate(pos.below(), Blocks.FARMLAND.defaultBlockState());
+        level.setBlockAndUpdate(pos, carrot.getStateForAge(7));
+        aim(owner, pos, SquadCommand.TAP).handle(owner);
+        test.assertTrue(farmer.order != null, "accept the ripe bed");
+
+        // A head-on neighbor and a second one above prevent both the
+        // direct step and the ordinary climb. There is room on either side.
+        var front = member(test, owner);
+        var above = member(test, owner);
+        farmer.snapTo(bed.add(4, 2, 0), 0, 90);
+        front.snapTo(bed.add(3, 2, 0), 0, 0);
+        above.snapTo(bed.add(4, 3, 0), 0, 0);
+        var cargo = farmer.power().inventory();
+        var area = new net.minecraft.world.phys.AABB(pos).inflate(2);
+        for (int t = 0; t < 180 && farmer.order != null; t++) {
+            farmer.travel(Vec3.ZERO);
+            pickup(farmer);
+            farmer.order.tick(farmer, owner);
+            if (farmer.emitter.green > 0) farmer.emitter.green--;
+            if (cargo.countItem(Items.CARROT) > 0 && level.getEntitiesOfClass(ItemEntity.class, area).isEmpty()) break;
+        }
+        int seeds = cargo.countItem(Items.CARROT);
+        test.assertTrue(farmer.order != null && level.isEmptyBlock(pos) && seeds > 0
+                && level.getEntitiesOfClass(ItemEntity.class, area).isEmpty(), "detour, harvest and collect");
+        above.discard();
+
+        // Hold the planting beam blocked beyond the old 40-tick cutoff.
+        // Keep the planter at the firing position and the blocker over the bed.
+        farmer.snapTo(bed.add(0, 2, 0), 0, 90);
+        front.snapTo(bed.add(0, 0.1, 0), 0, 0);
+        for (int t = 0; t < 55 && farmer.order != null; t++) {
+            farmer.travel(Vec3.ZERO);
+            farmer.order.tick(farmer, owner);
+        }
+        test.assertTrue(farmer.order != null && SquadOrder.claimed(level, pos)
+                && level.isEmptyBlock(pos) && cargo.countItem(Items.CARROT) == seeds,
+                "occlusion preserves the assignment and seed");
+        // Raising the blocker opens an angled ray while the vertical ray stays blocked.
+        front.snapTo(bed.add(0, 0.9, 0), 0, 0);
+        run(test, farmer, owner);
+        test.assertTrue(level.getBlockState(pos).is(Blocks.CARROTS) && !SquadCommand.mature(level.getBlockState(pos))
+                && cargo.countItem(Items.CARROT) == seeds - 1 && !SquadOrder.claimed(level, pos),
+                "replant from the side and pay once");
+        front.discard();
+        farmer.discard();
+        level.removeBlock(pos, false);
+        level.removeBlock(pos.below(), false);
+        test.succeed();
+    }
+
     static void fourFarmers(GameTestHelper test) {
         farmCrew(test, 4, true);
         farmCrew(test, 4, false);
@@ -486,7 +544,8 @@ final class SquadTests {
                     for (var pos : beds) if (SquadCommand.mature(level.getBlockState(pos))) overlap = true;
                 }
                 if (meal && d.power().inventory().countItem(Items.BONE_MEAL) == 0) {
-                    for (var pos : beds) test.assertTrue(level.getBlockState(pos).is(Blocks.CARROTS), "cover entire patch before growth");
+                    for (var pos : beds) test.assertTrue(level.getBlockState(pos).is(Blocks.CARROTS),
+                            "cover entire patch before growth " + pos + " " + level.getBlockState(pos));
                     fertilized = true;
                 }
             }

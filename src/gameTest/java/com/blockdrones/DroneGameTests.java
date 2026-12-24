@@ -73,6 +73,7 @@ public final class DroneGameTests {
         register(event, "obscured_pickup", SquadTests::obscuredPickup);
         register(event, "cleanup_crew", SquadTests::cleanupCrew);
         register(event, "wide_recycle", SquadTests::wideRecycle);
+        register(event, "blocked_farmer", SquadTests::blockedFarmer);
         register(event, "four_farmers", SquadTests::fourFarmers);
         register(event, "pickup_range", SquadTests::pickupRange);
         register(event, "flight_facing", SquadTests::flightFacing);

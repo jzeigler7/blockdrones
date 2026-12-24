@@ -259,7 +259,12 @@ final class HarvestJob {
                 if (drone.getY() < pos.getY() + 1.99) {
                     if (drone.getY() > floor + 0.01) order.goal = new Vec3(drone.getX(), floor, drone.getZ());
                     else order.goal = Vec3.atBottomCenterOf(pos).add(0, 0.25, 0);
-                } else order.goal = drone.position();
+                } else {
+                    // A collector can lose its target mid-flight between
+                    // two rows. Leave the cutting lane instead of parking
+                    // a fraction of a block inside the next hover cell.
+                    order.goal = Vec3.atBottomCenterOf(pos.above(4));
+                }
             }
             return false;
         }
@@ -279,7 +284,7 @@ final class HarvestJob {
             // Leave room for other planters even when this carrier ended
             // up without seed. Do not go IDLE on an exposed bed.
             phase = Phase.CLEAR;
-            order.goal = Vec3.atBottomCenterOf(order.origin.above(4));
+            order.goal = drone.position().with(Direction.Axis.Y, pos.getY() + 4);
             obstructed = 0;
         } else order.stop(drone, owner, null);
     }
@@ -295,13 +300,13 @@ final class HarvestJob {
         if (phase == Phase.PLANT) {
             if (!Cultivation.aim(drone, pos)) return;
             var sight = new LaserRay(drone.lensPivot(), Vec3.atBottomCenterOf(pos).add(0, 0.05, 0));
-            var first = sight.trace(level, drone);
-            // A neighboring seedling can appear across a side shot while
-            // the lens turns. Reacquire the bed from above before giving up.
-            if ((first instanceof EntityHitResult hit && hit.getEntity() instanceof DroneEntity
-                    || first instanceof BlockHitResult block && block.getType() == HitResult.Type.BLOCK
-                    && !block.getBlockPos().equals(pos)) && ++obstructed <= 40) {
-                order.goal = Vec3.atBottomCenterOf(pos.above(2));
+            var first = sight.loaded(level, 1) ? sight.trace(level, drone) : null;
+            // A blocked beam does not complete a bed. Keep the seed and
+            // assignment, and look for another clear angle while obstructed.
+            if (first == null || first instanceof EntityHitResult || first instanceof BlockHitResult block
+                    && block.getType() == HitResult.Type.BLOCK && !block.getBlockPos().equals(pos)) {
+                if (++obstructed % 8 == 0) sideView(order, drone, level, sight.end());
+                else if (!overBed(drone)) order.goal = Vec3.atBottomCenterOf(pos.above(2));
                 return;
             }
             obstructed = 0;
@@ -320,9 +325,8 @@ final class HarvestJob {
                 return;
             }
             phase = Phase.GROW;
-            // A side shot may finish directly over a teammate's last
-            // empty bed. Wait above our own plant, never over theirs.
-            if (field.size() > 1 && !overBed(drone)) order.goal = Vec3.atBottomCenterOf(pos.above(2));
+            // Leave the two-block planting lane open for slower carriers.
+            if (field.size() > 1) order.goal = Vec3.atBottomCenterOf(pos.above(4));
         }
         // Wait for the other farmers' exposed beds as well as our own.
         if (!drone.position().closerThan(order.goal, 0.001)) return;
@@ -377,7 +381,7 @@ final class HarvestJob {
             return;
         }
         if (phase == Phase.CLEAR) {
-            if (drone.getY() >= pos.getY() + 3 || ++obstructed >= 40) order.stop(drone, owner, null);
+            if (drone.getY() >= pos.getY() + 3 || field.size() == 1) order.stop(drone, owner, null);
             return;
         }
         if (!drone.position().closerThan(order.goal, 0.001)) {
@@ -392,8 +396,7 @@ final class HarvestJob {
                 if (field.stream().anyMatch(job -> job.phase == Phase.PLANT)
                         || !(first instanceof BlockHitResult block) || !block.getBlockPos().equals(pos)) return;
             } else if (first == null || first.getType() != HitResult.Type.MISS) {
-                if (first instanceof EntityHitResult hit && hit.getEntity() instanceof DroneEntity
-                        && overBed(drone) && ++obstructed % 8 == 0) sideView(order, drone, level, shot.end());
+                if (first instanceof EntityHitResult && ++obstructed % 8 == 0) sideView(order, drone, level, shot.end());
                 return;
             }
             order.goal = drone.position();

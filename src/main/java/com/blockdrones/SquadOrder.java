@@ -257,9 +257,10 @@ final class SquadOrder {
             if (approachRoute != null) return approachRoute.step(drone, level, goal);
         }
         var step = flight.navigate(drone, level, destination, true);
-        // Two workers crossing above the crop rows can both keep climbing
-        // to pass one another. Route around the neighbor after one chassis.
-        if ((kind == Kind.FARM_CROPS || recycler) && step.y > 0 && drone.getY() >= goal.y + 1) {
+        // A planter blocked both ahead and above needs a lateral route.
+        // Also break paired climbs when workers try to pass one another.
+        boolean pinned = kind == Kind.FARM_CROPS && !work.pursuing() && step.lengthSqr() < 1E-10;
+        if (pinned || (kind == Kind.FARM_CROPS || recycler) && step.y > 0 && drone.getY() >= goal.y + 1) {
             return detour(drone, level);
         }
         return step;
