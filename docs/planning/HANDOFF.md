@@ -2,20 +2,20 @@
 
 Updated 2026-12-24 for [BLOCK-009](BLOCK-009.md). Changes are local. Read README and AGENTS, check the tree, preserve all owner saves and leave the legacy repository untouched. Earlier labs below are historical. The next decision is owner playtest feedback and approval of the next scope.
 
-## Drone Reinforcement Lab
+## Drone Harvest Lab
 
-Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, open **Singleplayer > Drone Reinforcement Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Reinforcement Lab`. Use matching builds on both sides.
+Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, choose **Singleplayer > Drone Harvest Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Harvest Lab`.
 
-1. Stand on diamond facing down the cyan path. Double-tap Caps Lock to recruit the 18 powered drones. With both hands empty, tap the same ripe carrot on the right three times quickly. Watch three farmers harvest and replant 21 beds.
-2. Tap the oak trunk on the left three times. Look for three green beams working through the tree and five logs in cargo across the group. Farmers and loggers finish in IDLE.
-3. Press **J**, type **RCLW**, press **Enter** and tap the middle panel three times promptly. Three initial cutters become five. Check that all 12 blocks and loose items disappear and 12 drones remain in FOLLOW. Stay back to let them pick up the drops.
-4. Close Minecraft. From the project root, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\ReinforcementLab-template\Restore.ps1` to archive the played copy and restore `runs\ReinforcementLab-template\Drone Reinforcement Lab`.
+1. Before recruiting, turn around. The seven ingots on the raised gold block go into a nearby powered drone as their pickup delay ends. Inspect the two adjacent drones for the stack.
+2. Stand on diamond facing along cyan. Double-tap Caps Lock for 18 followers. With both hands empty, tap the same ripe carrot on the right four times promptly. Watch the eyes turn into flight, then down toward the plants. Look for one drone sweeping up carrots while others still cut. Check all 21 replants.
+3. Tap the oak trunk on the left three times. Press **J**, type **RCLW**, press **Enter** and tap the middle panel three times. Check the cleared oak, the 12 recovered wall blocks, no loose items and 11 drones in FOLLOW. Farmers and loggers finish in IDLE.
+4. Close Minecraft and run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\HarvestLab-template\Restore.ps1` from the project root. It archives the played copy before restoring `runs\HarvestLab-template\Drone Harvest Lab`.
 
-[Repeat orders and verification](BLOCK-009.md#repeat-orders) supersede earlier double-click and RCLW limits. Crouch and double-click to mine a single log. Each additional tap recruits one suitable follower while work and space remain. Up to 16 wall cutters can participate.
+[Current behavior and tests](BLOCK-009.md#harvest-and-flight-behavior) cover the four-farmer pause, automatic pickup and flight orientation. One farmer collects while others cut. Powered drones take eligible visible drops within the on-foot player margins. Free flight turns toward movement unless aiming or constrained. Real cargo, permissions, sight and accessible flight paths still matter. No live multiplayer or physical input test.
 
-Java 25 build, eight unit tests, 105 GameTests and two Survival client replays passed. All 36 reset files matched. Intermittent RING test failures remain unexplained. No physical input or live multiplayer test. Repeat with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Crew.ps1 -Reinforce`. Next decision is owner feedback on repeat orders.
+Java 25 build, eight unit tests, two consecutive 108-test GameTest runs and two final integrated Survival replays passed. All 36 installed files matched. Intermittent combat and targeting test failures passed unchanged on rerun. Repeat the integrated Survival scenario with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Crew.ps1 -Four`. The next decision is owner feedback on work sharing and turning speed.
 
-See [Crew](BLOCK-009.md#drone-crew-lab), [Reclaim](BLOCK-009.md#drone-reclaim-lab), [Stride](BLOCK-009.md#drone-stride-lab), [Grove](BLOCK-009.md#drone-grove-lab) and [Volley](BLOCK-009.md#drone-volley-lab) for earlier test environments.
+See [Reinforcement](BLOCK-009.md#drone-reinforcement-lab), [Crew](BLOCK-009.md#drone-crew-lab), [Reclaim](BLOCK-009.md#drone-reclaim-lab), [Stride](BLOCK-009.md#drone-stride-lab), [Grove](BLOCK-009.md#drone-grove-lab) and [Volley](BLOCK-009.md#drone-volley-lab) for earlier test environments.
 
 ## Earlier Drone Rampart Lab
 

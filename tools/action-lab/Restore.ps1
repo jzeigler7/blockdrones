@@ -1,7 +1,9 @@
 # Run with Minecraft closed. Keep every previous playthrough outside saves.
 $ErrorActionPreference = 'Stop'
 $folder = Split-Path $PSScriptRoot -Leaf
-$name = if ($folder -eq 'ReinforcementLab-template') {
+$name = if ($folder -eq 'HarvestLab-template') {
+    'Drone Harvest Lab'
+} elseif ($folder -eq 'ReinforcementLab-template') {
     'Drone Reinforcement Lab'
 } elseif ($folder -eq 'CrewLab-template') {
     'Drone Crew Lab'

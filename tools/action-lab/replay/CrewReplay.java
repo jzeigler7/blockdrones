@@ -25,6 +25,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class CrewReplay {
     private static final String WORLD = "Drone Crew Lab";
     private static final String REINFORCE = "Drone Reinforcement Lab";
+    private static final String HARVEST = "Drone Harvest Lab";
     private static volatile int tick;
     private static int elapsed;
     private static final java.util.Set<String> passed = new java.util.TreeSet<>();
@@ -66,11 +67,14 @@ public final class CrewReplay {
         }
         if (client.player == null || client.level == null || client.getSingleplayerServer() == null) return;
         var world = client.getSingleplayerServer().getWorldData().getLevelName();
-        if (!WORLD.equals(world) && !REINFORCE.equals(world)) return;
+        if (!WORLD.equals(world) && !REINFORCE.equals(world) && !HARVEST.equals(world)) return;
         if (client.gui.screen() instanceof net.minecraft.client.gui.screens.PauseScreen) client.gui.screen().onClose();
         if (tick == 0 && (client.gui.screen() != null || !client.player.onGround())) return;
         int t = ++tick;
-        if (REINFORCE.equals(world)) {
+        // Let the delayed gold stack become available while every drone
+        // is still idle. Keep the original spacing of the actual orders.
+        if (HARVEST.equals(world)) t -= 60;
+        if (REINFORCE.equals(world) || HARVEST.equals(world)) {
             if (t < 110) aim(client, -8, 64.3, 10);
             else if (t < 180) aim(client, 9, 65.5, 10);
             else aim(client, 0, 65.5, 14);
@@ -78,6 +82,9 @@ public final class CrewReplay {
                 case 20, 23 -> key(InputConstants.KEY_CAPSLOCK);
                 case 190 -> key(InputConstants.KEY_J);
                 case 195 -> type(client, "rclw");
+                case 89, 90 -> {
+                    if (HARVEST.equals(world)) mouse(client, t == 89 ? InputConstants.PRESS : InputConstants.RELEASE);
+                }
                 case 80, 83, 86, 145, 148, 151, 230, 233, 236 -> mouse(client, InputConstants.PRESS);
                 case 81, 84, 87, 146, 149, 152, 231, 234, 237 -> mouse(client, InputConstants.RELEASE);
                 case 1200 -> client.stop();
@@ -114,9 +121,10 @@ public final class CrewReplay {
     public static void inspect(ServerTickEvent.Post event) {
         var server = event.getServer();
         int t = tick;
-        if (t < 30 || server.getPlayerList().getPlayers().isEmpty()) return;
-        if (REINFORCE.equals(server.getWorldData().getLevelName())) {
-            ReinforcementReplay.inspect(server, t);
+        if (t < 1 || server.getPlayerList().getPlayers().isEmpty()) return;
+        boolean harvest = HARVEST.equals(server.getWorldData().getLevelName());
+        if (harvest || REINFORCE.equals(server.getWorldData().getLevelName())) {
+            ReinforcementReplay.inspect(server, harvest ? t - 60 : t, harvest);
             return;
         }
         if (!WORLD.equals(server.getWorldData().getLevelName())) return;

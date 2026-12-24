@@ -141,7 +141,8 @@ public class ActionLab {
 
     @SubscribeEvent public static void tick(ServerTickEvent.Post e) {
         var s=e.getServer();
-        reinforce = s.getWorldData().getLevelName().equals("Drone Reinforcement Lab");
+        boolean harvest = s.getWorldData().getLevelName().equals("Drone Harvest Lab");
+        reinforce = harvest || s.getWorldData().getLevelName().equals("Drone Reinforcement Lab");
         boolean crew = s.getWorldData().getLevelName().equals("Drone Crew Lab");
         reclaim = crew || s.getWorldData().getLevelName().equals("Drone Reclaim Lab");
         stride = s.getWorldData().getLevelName().equals("Drone Stride Lab");
@@ -175,7 +176,15 @@ public class ActionLab {
                 fill(9,64,10,9,68,10,Blocks.OAK_LOG);
                 fill(-1,64,14,1,67,14,Blocks.COBBLESTONE);
                 sign(3,67,4,DyeColor.LIGHT_BLUE,"01 Double Caps","Empty hands","Tap repeatedly","to add drones");
-                sign(-12,65,13,DyeColor.YELLOW,"02 Carrots","Tap one ripe","plant 3 times","Watch replant");
+                sign(-12,65,13,DyeColor.YELLOW,"02 Carrots","Tap one ripe",harvest ? "plant 4 times" : "plant 3 times","Watch replant");
+                if (harvest) {
+                    put(1,64,-5,Blocks.GOLD_BLOCK);
+                    var gold = new net.minecraft.world.entity.item.ItemEntity(l,1.5,65,-4.5,
+                            new ItemStack(Items.GOLD_INGOT,7),0,0,0);
+                    gold.setPickUpDelay(55);
+                    l.addFreshEntity(gold);
+                    sign(4,67,4,DyeColor.YELLOW,"Before Caps","Gold behind","Drone picks up","7 ingots");
+                }
                 sign(12,65,13,DyeColor.LIME,"03 Oak","Tap trunk 3x","One enters","Others assist");
                 sign(3,65,15,DyeColor.LIGHT_BLUE,"04 J then RCLW","Tap wall 3x","3 then 4 then 5","Check drops");
                 System.out.println("REINFORCEMENT LAB READY");

@@ -2,6 +2,32 @@
 
 **Owner-approved implementation ticket, 2026-12-23.** Build on the owner's existing FOLLOW squad and TURRET, not a replacement squad system. This is a staged unattended sprint: complete and verify the core, then progress through the additional actions in order while time permits. The ambitious action catalog below is not a claim that every action can be finished in 90 minutes.
 
+## Drone Harvest Lab
+
+Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, choose **Singleplayer > Drone Harvest Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Harvest Lab`.
+
+1. Before recruiting, turn around. The seven ingots on the raised gold block go into a nearby powered drone as their pickup delay ends. Inspect the two adjacent drones for the stack.
+2. Stand on diamond facing along cyan. Double-tap Caps Lock for 18 followers. With both hands empty, tap the same ripe carrot on the right four times promptly. Watch the eyes turn into flight, then down toward the plants. Look for one drone sweeping up carrots while others still cut. Check all 21 replants.
+3. Tap the oak trunk on the left three times. Press **J**, type **RCLW**, press **Enter** and tap the middle panel three times. Check the cleared oak, the 12 recovered wall blocks, no loose items and 11 drones in FOLLOW. Farmers and loggers finish in IDLE.
+4. Close Minecraft and run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\HarvestLab-template\Restore.ps1` from the project root. It archives the played copy before restoring `runs\HarvestLab-template\Drone Harvest Lab`.
+
+### Harvest and flight behavior
+
+The owner reported that three of four farmers appeared frozen over the carrot plot and suggested splitting cutting and pickup. The original four-click client replay showed rows finishing unevenly. By tick 225 three farmers had stopped cutting, the fourth had work left and all four held zero carrots. An earlier test that only counted distinct firings missed this wait.
+
+- On a shared field, everyone starts by cutting. One worker can start gathering after its first two cuts. Others take visible beds from the group's pending work or join pickup as rows run out. They track real drops, retry temporarily obstructed shots and keep the collector below cutters. A single farmer retains the bulk harvest sequence. At planting time, spare seed in another drone's cargo can move a bed assignment to that drone. The carrier still flies to a clear shot and spends the seed. Farmers wait over their own last plant before cycling bone meal.
+- On a tree, an assistant without a clear cut can collect trunk drops while others trim. On a wall, a cutter with no unassigned blocks left can take drops while the crew finishes committed shots. These are temporary roles. The crew still needs the right tools, space, power and a route. Merged stacks, other pickups or lost workers can leave too little seed.
+- All powered drones, including IDLE, automatically pick up visible loose items in their own bounding box expanded by one block horizontally and half a block vertically, matching the on-foot player margins. Honor pickup delay and item targets. Leave any excess in the world. Only active orders pursue remembered drops beyond that reach.
+- In free flight turn toward actual displacement by up to 12 degrees per tick, limiting casual pitch to 55 degrees. Ignore very small movements. After a brief stop, settle toward level or formation heading. Firing, aiming, tripod constraints and tight passages take precedence. Crop planting and fertilizing now explicitly aim before emitting.
+
+### Harvest verification
+
+- Ran `.\gradlew.bat --offline --console=plain -I tools/action-lab/generate.gradle -Pharvest runServer` with the lab properties in a fresh `runs\009\harvest-host` using `level-name=Drone Harvest Lab`. Copy the named world and `tools\action-lab\Restore.ps1` into `runs\HarvestLab-template`. Used the restore command above. All 36 installed files matched the pristine copy by SHA-256.
+- Ran `.\gradlew.bat --offline --console=plain build runGameTestServer prepareClientRun` on Java 25. Eight unit tests and all 108 required GameTests passed. The new tests exercise the four-click crew with and without bone meal, overlap between cutting and pickup, exact harvest wear, bed coverage before fertilization, idle pickup at both range boundaries, reserved and delayed items, partial stacks, power and bounded turning. Stationary drop fixtures clear pickup delay explicitly where their loops do not tick world entities. The client runs use normal delays and moving items.
+- Earlier runs found blockers at adjacent beds, an assistant leaving canopy work too soon, a stalled wall pickup after a batch break and a farmer waiting to fertilize without bone meal. Fixed and repeated those scenarios. Unrelated `laser_combat` and `turret_targeting` failures passed unchanged on rerun. The intermittent causes are unresolved.
+- Replayed `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Crew.ps1 -Four` twice on fresh copies of the final build with simulated Dev input in Survival. Both runs checked seven ingots picked up before recruitment, four farmers looking along their routes, overlap between cutting and pickup, all 21 green cuts pointing down, 21 replants, three loggers, five recyclers, five logs and 12 additional cobblestone recovered, 11 remaining followers, no active orders and no loose items. The first passing run of the final build showed carrots in cargo by replay tick 166 and finished all work by tick 366. Drop trajectories vary. No physical mouse, subjective animation review or live multiplayer test.
+- Gameplay and regression tests are in local commit `d58dcfe`. About 22 minutes including client and server runs. No push.
+
 ## Drone Reinforcement Lab
 
 Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, open **Singleplayer > Drone Reinforcement Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Reinforcement Lab`. Use matching builds on both sides.
