@@ -15,7 +15,8 @@ Phase II, section 01 — 2026-12-11. Living terminology for the new standalone M
 | Directive queue | Future assignments awaiting execution; distinct from interrupted directives. |
 | Interruption stack | Suspended directives that may resume after temporary higher-priority behavior completes. |
 | Squad | Context-specific owned group of drones coordinated relative to a human or remote command origin. Human and remote follower squads are independently capped at 100. See [formations](FORMATIONS.md). |
-| Formation | Preset spatial arrangement of squad members with adjustable spacing, orientation and supported command-unit anchor locations. Not a separate physical entity. |
+| Formation | Preset spatial arrangement of squad members with adjustable spacing, orientation and supported command-unit anchor locations. Not a separate physical entity. See the [approved formation codes](FORMATIONS.md#approved-player-formation-action-codes). |
+| Current formation (`currentFormation`) | Player-specific saved ordinary FOLLOW preset, initially `HSQR` (horizontal square). Independent of active squad membership, temporary maneuvers and virtual action controls; persists through dismissal and logoff. |
 | Command origin | The entity or position relative to which a squad is recruited, organized and controlled; a human or primary remotely piloted drone for the approved player modes. |
 | CHARIOT | [Squad directive](../catalogs/CHARIOT.md) coordinating drones as a physical horizontally level riding platform. |
 | Pilot station | Designated structural drone whose actual top surface provides a human docking lock for chariot flight controls. |

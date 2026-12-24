@@ -126,7 +126,7 @@ For a new session, see the [current handoff](docs/planning/HANDOFF.md) for the l
 4. [Domain model](docs/design/DOMAIN_MODEL.md) and [glossary](docs/design/GLOSSARY.md) — approved terminology and domain rules. See the [December 18 decisions](docs/design/2026-12-18_DESIGN_DECISIONS.md) for later design directions and their scope.
 5. [Vision](docs/design/VISION.md), [gameplay](docs/design/GAMEPLAY.md), [economy](docs/design/ECONOMY.md), and [combat](docs/design/COMBAT.md) — broad ambitions and historical design context.
 6. [Directive catalog](docs/catalogs/DIRECTIVES.md) and [catalog index](docs/catalogs/INDEX.md) — future possibilities; not a release checklist.
-7. [Shared formations](docs/design/FORMATIONS.md), [CHARIOT](docs/catalogs/CHARIOT.md) and [REMOTE_CONTROL](docs/design/REMOTE_CONTROL.md) — owner-approved future player-control designs; separate implementation tickets required.
+7. [Shared formations](docs/design/FORMATIONS.md), [CHARIOT](docs/catalogs/CHARIOT.md) and [REMOTE_CONTROL](docs/design/REMOTE_CONTROL.md) — owner-approved future player-control designs; includes 17 persistent player-selectable formation codes (HSQR default), not implemented; separate implementation tickets required.
 8. [Technical expectations](docs/technical/EXPECTATIONS.md), [legacy reference](docs/technical/LEGACY_REFERENCE.md), [roadmap](docs/planning/ROADMAP.md), [bootstrap assignment](docs/planning/BOOTSTRAP.md) and [open questions](docs/planning/OPEN_QUESTIONS.md).
 9. [Integrated benchmark strategy](docs/planning/INTEGRATED_BENCHMARKS.md) — recurring milestone-wide Survival regression/playtesting worlds, including [Benchmark I](docs/planning/BLOCK-011.md) after BLOCK-010.
 
