@@ -16,6 +16,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /** Session-local shortcuts overlay empty slots. They never enter inventory or a container menu. */
 public final class ActionBar {
+    public static final int REPEAT = -6;
     public static final int BEGIN = -3, DRAW = -4, END = -5;
     public static final int BIND = 0, REMOVE = -1, USE = -2;
     private static final SquadAction[] ACTIONS = SquadAction.values();
@@ -24,6 +25,7 @@ public final class ActionBar {
     private boolean locked;
     private int nextUse;
     private WallPlan.Stroke stroke;
+    private RapidFire rapid;
 
     static ActionBar session(ServerPlayer player) {
         return BARS.computeIfAbsent(player, ignored -> new ActionBar());
@@ -61,7 +63,7 @@ public final class ActionBar {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("2").playToClient(State.TYPE, State.CODEC).playToServer(Input.TYPE, Input.CODEC, (input, context) -> {
+        event.registrar("3").playToClient(State.TYPE, State.CODEC).playToServer(Input.TYPE, Input.CODEC, (input, context) -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
             var bar = session(player);
             var result = bar.handle(player, input);
@@ -79,7 +81,13 @@ public final class ActionBar {
             bar.locked = active;
             bar.sync(player, -1);
         }
+        if (bar.rapid != null && (held(player) != SquadAction.RAP || !bar.rapid.active(player))) bar.stopRapid();
         if (bar.stroke != null && !bar.stroke.valid(player, held(player))) bar.stroke = null;
+    }
+
+    private void stopRapid() {
+        if (rapid != null) rapid.release();
+        rapid = null;
     }
 
     boolean refresh(ServerPlayer player) {
@@ -123,6 +131,7 @@ public final class ActionBar {
         var action = SquadAction.parse(input.code());
         if (action == null) return "Unknown action";
         if (refresh(player)) sync(player, -1);
+        if (action != SquadAction.RAP || target.gesture() == BIND || target.gesture() == REMOVE) stopRapid();
         if (target.gesture() == BIND) {
             stroke = null;
             int slot = bind(player, action);
@@ -138,6 +147,21 @@ public final class ActionBar {
             slots[slot] = null;
             sync(player, -1);
             return "Removed " + action.title;
+        }
+        if (action == SquadAction.RAP) {
+            if (target.gesture() == END) {
+                stopRapid();
+                return "";
+            }
+            if (target.gesture() == REPEAT) {
+                if (rapid != null) rapid.sample(player, target, true);
+                return "";
+            }
+            if (target.gesture() != USE || player.tickCount < nextUse) return "";
+            stopRapid();
+            nextUse = player.tickCount + 3;
+            rapid = new RapidFire(player);
+            return rapid.sample(player, target, false);
         }
         if (action == SquadAction.WALL || action == SquadAction.SHEL) {
             if (target.gesture() == BEGIN) {

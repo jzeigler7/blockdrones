@@ -13,6 +13,7 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -33,6 +34,9 @@ final class HarvestJob {
     private BlockPos pos;
     private BlockState expected;
     private boolean collecting;
+    private int pickupTicks;
+    private static final int PICKUP_LIMIT = 60;
+    private static final double PICKUP_RADIUS = 4;
 
     HarvestJob(BlockPos pos, BlockState expected, boolean farm) {
         this.pos = pos;
@@ -73,15 +77,45 @@ final class HarvestJob {
         }
     }
 
-    private void collect(DroneEntity drone, ServerPlayer owner) {
-        for (var id : drops) {
-            if (!(owner.level().getEntity(id) instanceof ItemEntity item) || !item.isAlive() || item.getTarget() != null
-                    || !drone.getBoundingBox().inflate(0.4).intersects(item.getBoundingBox())) continue;
-            var rest = drone.power().inventory().addItem(item.getItem().copy());
-            if (rest.isEmpty()) item.discard();
-            else item.setItem(rest);
+    // Only pursue visible, unclaimed entities from this cut. Vanilla can merge
+    // several drops into one stack, so read its live count at contact.
+    private void collect(SquadOrder order, DroneEntity drone, ServerPlayer owner) {
+        var level = owner.level();
+        var center = Vec3.atBottomCenterOf(pos).add(0, 0.04, 0);
+        var reach = drone.getBoundingBox().inflate(0.4);
+        Vec3 nearest = null;
+        double best = Double.POSITIVE_INFINITY;
+        var pendingDrops = drops.iterator();
+        while (pendingDrops.hasNext()) {
+            if (!(level.getEntity(pendingDrops.next()) instanceof ItemEntity item)
+                    || !item.isAlive() || item.getTarget() != null) {
+                pendingDrops.remove();
+                continue;
+            }
+            var point = item.getBoundingBox().getCenter();
+            if (farm && (!center.closerThan(point, PICKUP_RADIUS)
+                    || !new LaserRay(drone.lensPivot(), point).loaded(level, 1)
+                    || level.clip(new ClipContext(drone.lensPivot(), point, ClipContext.Block.COLLIDER,
+                            ClipContext.Fluid.NONE, drone)).getType() != HitResult.Type.MISS)) continue;
+            if (reach.intersects(item.getBoundingBox())) {
+                var rest = drone.power().inventory().addItem(item.getItem().copy());
+                if (rest.isEmpty()) item.discard();
+                else item.setItem(rest);
+                pendingDrops.remove();
+            } else if (farm && drone.distanceToSqr(item) < best) {
+                best = drone.distanceToSqr(item);
+                nearest = new Vec3(point.x, Math.max(center.y, point.y), point.z);
+            }
         }
+        if (farm && nearest != null && ++pickupTicks <= PICKUP_LIMIT) {
+            order.goal = nearest;
+            return;
+        }
+        order.goal = center;
+        if (!drone.position().closerThan(center, 0.001)) return;
         drops.clear();
+        if (farm) replant(drone, owner);
+        next(order, drone, owner);
     }
 
     private void replant(DroneEntity drone, ServerPlayer owner) {
@@ -130,11 +164,9 @@ final class HarvestJob {
             order.stop(drone, owner, "Harvest unavailable");
             return;
         }
-        if (!drone.position().closerThan(order.goal, 0.001)) return;
+        if (!(collecting && farm) && !drone.position().closerThan(order.goal, 0.001)) return;
         if (collecting) {
-            collect(drone, owner);
-            if (farm) replant(drone, owner);
-            next(order, drone, owner);
+            collect(order, drone, owner);
             return;
         }
         var point = Vec3.atBottomCenterOf(pos).add(0, 0.05, 0);
@@ -163,6 +195,7 @@ final class HarvestJob {
             return;
         }
         collecting = true;
+        pickupTicks = 0;
         order.goal = Vec3.atBottomCenterOf(pos).add(0, 0.04, 0);
     }
 
@@ -170,6 +203,7 @@ final class HarvestJob {
         out.store("OrderBlock", BlockState.CODEC, expected);
         out.store("WorkPos", BlockPos.CODEC, pos);
         out.putBoolean("Collecting", collecting);
+        out.putInt("PickupTicks", pickupTicks);
         out.store("WorkDrops", UUIDUtil.CODEC.listOf(), drops);
         out.store("WorkSeen", BlockPos.CODEC.listOf(), new ArrayList<>(visited));
         out.store("WorkPending", BlockPos.CODEC.listOf(), new ArrayList<>(pending));
@@ -178,6 +212,7 @@ final class HarvestJob {
     void load(ValueInput in) {
         pos = in.read("WorkPos", BlockPos.CODEC).orElse(pos);
         collecting = in.getBooleanOr("Collecting", false);
+        pickupTicks = Math.clamp(in.getIntOr("PickupTicks", 0), 0, PICKUP_LIMIT);
         in.read("WorkDrops", UUIDUtil.CODEC.listOf()).ifPresent(drops::addAll);
         in.read("WorkSeen", BlockPos.CODEC.listOf()).ifPresent(visited::addAll);
         in.read("WorkPending", BlockPos.CODEC.listOf()).ifPresent(pending::addAll);

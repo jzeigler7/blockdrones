@@ -63,7 +63,7 @@ public final class ActionHud {
     }
 
     static void send(SquadAction action, int operation) {
-        var target = operation == ActionBar.USE ? SquadControls.pick(Minecraft.getInstance(), operation)
+        var target = operation == ActionBar.USE || operation == ActionBar.REPEAT ? SquadControls.pick(Minecraft.getInstance(), operation)
                 : new SquadCommand(SquadControls.next(), operation, BlockPos.ZERO, 0, Vec3.ZERO);
         ClientPacketDistributor.sendToServer(new ActionBar.Input(action.name(), target));
     }

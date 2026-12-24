@@ -605,6 +605,8 @@ public final class DroneEntity extends LivingEntity {
             if (order != null) order.tick(this, owner(server));
             turret.tick(this, turret.active() ? owner(server) : null);
             emitter.tick(server, this);
+            // Rapid's five-tick cooldown overlaps its next five-tick aim.
+            if (order != null && order.action != null && order.action.finishedRapid(this)) cancelOrder();
             if (getVehicle() instanceof TripodMinecart cart) alignToRailPassage(cart);
         }
     }

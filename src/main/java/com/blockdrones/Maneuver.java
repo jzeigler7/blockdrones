@@ -21,6 +21,8 @@ final class Maneuver {
     private Vec3 point;
     private UUID entity;
     private BlockPos block;
+    private RapidFire rapid;
+    private boolean repeat;
     private boolean started;
     private int attempts;
     DefenseShell shell;
@@ -29,6 +31,10 @@ final class Maneuver {
     Maneuver(SquadAction action, Vec3 point) {
         this.action = action;
         this.point = point;
+    }
+
+    boolean finishedRapid(DroneEntity drone) {
+        return rapid != null && started && drone.emitter.aim == 0;
     }
 
     private boolean usable(ItemStack stack) {
@@ -65,29 +71,78 @@ final class Maneuver {
         } else if (hit instanceof BlockHitResult terrain) {
             task.block = terrain.getBlockPos();
         }
-        var members = squads.available(owner);
-        members.sort(Comparator.comparingDouble((DroneEntity d) -> d.distanceToSqr(owner))
-                .thenComparingLong(DroneEntity::getDroneNumber));
+        return task.assign(owner);
+    }
+
+    static String rapid(ServerPlayer owner, RapidFire fire, boolean repeat) {
+        var task = new Maneuver(SquadAction.RAP, fire.point);
+        task.rapid = fire;
+        task.repeat = repeat;
+        if (!task.retarget(owner)) return "No clear aim";
+        return task.assign(owner);
+    }
+
+    private boolean retarget(ServerPlayer owner) {
+        if (rapid == null) return true;
+        if (!rapid.active(owner)) return !repeat;
+        if (rapid.point == null) return false;
+        point = rapid.point;
+        block = rapid.block;
+        entity = rapid.entity;
+        return true;
+    }
+
+    private String assign(ServerPlayer owner) {
+        var squad = FollowSquads.get(owner.level());
+        var members = squad.members(owner, repeat);
+        int limit = 1;
+        if (repeat) {
+            int participating = 0;
+            for (var drone : members) {
+                if (drone.order != null) {
+                    if (drone.order.action != null && drone.order.action.rapid == rapid) participating++;
+                } else if (drone.emitter.aim == 0 && drone.emitter.orange <= action.mode.aim
+                        && priority(drone, action) > 0) participating++;
+            }
+            limit = rapid.quota(participating);
+            members.removeIf(d -> d.order != null || d.emitter.aim != 0);
+        }
+        var rank = Comparator.comparingDouble((DroneEntity d) -> d.distanceToSqr(owner))
+                .thenComparingLong(DroneEntity::getDroneNumber);
+        members.sort(rapid == null ? rank : Comparator.comparingInt(rapid::lastTurn).thenComparing(rank));
         DroneEntity fallback = null;
         Vec3 lift = null;
+        int assigned = 0;
         for (var drone : members) {
             if (drone.emitter.orange > action.mode.aim || priority(drone, action) == 0
-                    || hit instanceof EntityHitResult direct && !Turret.hostile(drone, owner, direct.getEntity())) continue;
+                    || entity != null && (!(owner.level().getEntity(entity) instanceof LivingEntity mob)
+                    || !Turret.hostile(drone, owner, mob))) continue;
             var power = drone.power();
             if (power.estimate(owner.level(), drone.blockPosition()).hoverTicks(power.remaining()) < action.mode.aim + 1) continue;
-            if (action == SquadAction.RING || task.acquire(drone, owner)) return task.issue(drone, drone.position());
+            if (action == SquadAction.RING || acquire(drone, owner)) {
+                if (!repeat) return issue(drone, drone.position());
+                // Every overlapping aim owns its own charge and firing state.
+                var shot = new Maneuver(action, point);
+                shot.rapid = rapid;
+                shot.repeat = true;
+                shot.issue(drone, drone.position());
+                if (++assigned == limit) return "";
+                continue;
+            }
             // A centered follower may have its owner in the beam. Prefer every clear
             // muzzle before trying a short vertical adjustment above the same slot.
-            if (fallback == null && drone.lensPivot().distanceTo(task.point) <= LaserRay.ORANGE
+            if (fallback == null && drone.lensPivot().distanceTo(point) <= LaserRay.ORANGE
                     && FollowFlight.clear(drone, owner.level(), new Vec3(0, 1.25, 0))) {
                 fallback = drone;
                 lift = drone.position().add(0, 1.25, 0);
             }
         }
-        return fallback == null ? "Need a ready shooter and a clear lane within 32 blocks" : task.issue(fallback, lift);
+        if (assigned > 0) return "";
+        return fallback == null ? "Need a ready shooter and a clear lane within 32 blocks" : issue(fallback, lift);
     }
 
     private String issue(DroneEntity drone, Vec3 goal) {
+        if (rapid != null) rapid.selected(drone);
         DirectiveEquipment.module(drone, Family.COMBAT, this::usable);
         SquadOrder.temporary(drone, this, goal);
         return "BD-" + drone.getDroneNumber() + "  " + action.title;
@@ -107,12 +162,16 @@ final class Maneuver {
                     drone.emitter.last == LaserEmitter.Result.FIRED ? null : drone.emitter.last.message().getString());
             return;
         }
+        if (!retarget(owner)) {
+            drone.cancelOrder();
+            return;
+        }
         if (++attempts > 16) {
-            order.stop(drone, owner, "Firing lane blocked");
+            order.stop(drone, owner, repeat ? null : "Firing lane blocked");
             return;
         }
         if (action != SquadAction.RING && !acquire(drone, owner)) {
-            if (drone.position().closerThan(order.goal, 0.01)) order.stop(drone, owner, "Firing lane blocked");
+            if (drone.position().closerThan(order.goal, 0.01)) order.stop(drone, owner, repeat ? null : "Firing lane blocked");
             return;
         }
         order.goal = drone.position();
@@ -133,6 +192,21 @@ final class Maneuver {
             point = mob.getBoundingBox().getCenter();
         }
         Vec3 eye = drone.lensPivot();
+        if (rapid != null && entity == null) {
+            // A spray can cross open sky or the edge of a hole made by
+            // the preceding beam. Never shoot through an intervening body.
+            var direction = point.subtract(eye).normalize();
+            var lane = new LaserRay(eye, eye.add(direction.scale(LaserRay.ORANGE)));
+            var contact = lane.loaded(level, 1) ? lane.trace(level, drone) : null;
+            if (contact == null || contact instanceof EntityHitResult) return false;
+            if (contact.getType() == HitResult.Type.MISS) return true;
+            if (!(contact instanceof BlockHitResult terrain) || terrain.isWorldBorderHit()
+                    || !owner.mayBuild() || !owner.mayInteract(level, terrain.getBlockPos())
+                    || !LaserRay.hasGap(drone, terrain)) return false;
+            var sight = point.subtract(owner.getEyePosition()).normalize();
+            var offset = terrain.getLocation().subtract(owner.getEyePosition());
+            return offset.dot(sight) > 0 && offset.cross(sight).lengthSqr() <= 2.25;
+        }
         var ray = new LaserRay(eye, point.add(point.subtract(eye).normalize().scale(0.01)));
         if (eye.distanceTo(point) > LaserRay.ORANGE || !ray.loaded(level, 1)) return false;
         var hit = ray.trace(level, drone);
@@ -144,7 +218,13 @@ final class Maneuver {
     boolean track(DroneEntity drone, ServerPlayer owner) {
         if (!started || owner == null || !drone.canManage(owner) || owner.level() != drone.level() || !drone.following()) return false;
         if (action == SquadAction.RING || drone.emitter.paidBurst()) return true;
-        if (!acquire(drone, owner)) return false;
+        // Cannon retains the original spread-adjusted world point for its full
+        // charge. LaserCombat traces the actual first collision at emission.
+        if (action == SquadAction.CAN && block != null) {
+            return owner.mayBuild() && owner.level().isLoaded(block) && owner.mayInteract(owner.level(), block)
+                    && owner.level().getWorldBorder().isWithinBounds(block);
+        }
+        if (!retarget(owner) || !acquire(drone, owner)) return false;
         drone.emitter.follow(point);
         return true;
     }

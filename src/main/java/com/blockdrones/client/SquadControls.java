@@ -38,6 +38,7 @@ public final class SquadControls {
     private static BlockPos sampled;
     private static int sampledEntity;
     private static int brushSlot;
+    private static int rapidSlot = -1;
     private static final LinkedHashSet<BlockPos> TRAIL = new LinkedHashSet<>();
     private static final DustParticleOptions CHALK = new DustParticleOptions(0x6effec, 1.2F);
     private static int heldTicks;
@@ -46,6 +47,7 @@ public final class SquadControls {
     static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         GESTURE.reset();
         pending = null;
+        rapidSlot = -1;
         brush = null;
     }
 
@@ -88,6 +90,7 @@ public final class SquadControls {
 
     private static void input(int action) {
         var client = Minecraft.getInstance();
+        if (action == InputConstants.RELEASE && rapidSlot >= 0) stopRapid(client);
         if (active(client) && ActionHud.selected(client) != null) {
             var selected = ActionHud.selected(client);
             if (action == InputConstants.PRESS) {
@@ -95,7 +98,10 @@ public final class SquadControls {
                     brush = selected;
                     brushSlot = client.player.getInventory().getSelectedSlot();
                     paint(client, ActionBar.BEGIN);
-                } else ActionHud.send(selected, ActionBar.USE);
+                } else {
+                    if (selected == SquadAction.RAP) rapidSlot = client.player.getInventory().getSelectedSlot();
+                    ActionHud.send(selected, ActionBar.USE);
+                }
             } else if (action == InputConstants.RELEASE && brush != null) {
                 if (brush == selected && brushSlot == client.player.getInventory().getSelectedSlot()) paint(client, ActionBar.END);
                 brush = null;
@@ -168,9 +174,19 @@ public final class SquadControls {
         client.level.addParticle(CHALK, pos.getX() + 0.5, pos.getY() + 1.08, pos.getZ() + 0.5, 0, 0, 0);
     }
 
+    private static void stopRapid(Minecraft client) {
+        rapidSlot = -1;
+        if (client.getConnection() != null) ActionHud.send(SquadAction.RAP, ActionBar.END);
+    }
+
     @SubscribeEvent
     static void tick(ClientTickEvent.Post event) {
         var client = Minecraft.getInstance();
+        if (rapidSlot >= 0) {
+            if (!active(client) || ActionHud.selected(client) != SquadAction.RAP
+                    || rapidSlot != client.player.getInventory().getSelectedSlot()) stopRapid(client);
+            else ActionHud.send(SquadAction.RAP, ActionBar.REPEAT);
+        }
         if (brush != null) {
             if (!active(client) || ActionHud.selected(client) != brush
                     || brushSlot != client.player.getInventory().getSelectedSlot()) brush = null;

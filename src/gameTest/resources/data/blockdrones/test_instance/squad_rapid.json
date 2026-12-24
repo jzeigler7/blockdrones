@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "blockdrones:squad_rapid",
+  "structure": "blockdrones:call_range",
+  "max_ticks": 60,
+  "required": true
+}

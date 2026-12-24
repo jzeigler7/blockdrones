@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -267,6 +268,158 @@ final class SquadTests {
         test.assertTrue(count == 5 && d.power().inventory().countItem(Items.COBBLESTONE) == 0 && d.following(),
                 "partial wall spends five " + count + " " + result);
         d.discard();
+        test.succeed();
+    }
+
+    static void carrots(GameTestHelper test) {
+        var p = owner(test);
+        var d = member(test, p);
+        var level = p.level();
+        var pos = p.blockPosition().south(7);
+        var crop = (CropBlock) Blocks.CARROTS;
+        for (int x = -3; x <= 3; x++) level.setBlockAndUpdate(pos.east(x).below(), Blocks.FARMLAND.defaultBlockState());
+        level.setBlockAndUpdate(pos, crop.getStateForAge(crop.getMaxAge()));
+        var cargo = d.power().inventory();
+        cargo.setItem(3, LaserTests.module(Family.AGRICULTURAL, 3));
+        aim(p, pos, 1).handle(p);
+        for (int t = 0; t < 100 && !level.isEmptyBlock(pos) && d.order != null; t++) {
+            d.travel(Vec3.ZERO);
+            d.order.tick(d, p);
+        }
+        var drops = level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(1));
+        int count = 0;
+        for (var item : drops) {
+            count += item.getItem().getCount();
+            item.setPos(Vec3.atBottomCenterOf(pos.east(count % 2 == 0 ? 2 : -2)));
+        }
+        test.assertTrue(count > 1 && cargo.countItem(Items.CARROT) == 0, "live scattered carrots");
+        var stray = new ItemEntity(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, new ItemStack(Items.CARROT));
+        level.addFreshEntity(stray);
+        run(test, d, p);
+        test.assertTrue(stray.isAlive() && drops.stream().noneMatch(ItemEntity::isAlive)
+                && cargo.countItem(Items.CARROT) == count - 1 && level.getBlockState(pos) == crop.getStateForAge(0),
+                "retrieve only this crop's bounced drops and spend one replant");
+        stray.discard();
+        d.discard();
+        level.removeBlock(pos, false);
+        for (int x = -3; x <= 3; x++) level.removeBlock(pos.east(x).below(), false);
+        test.succeed();
+    }
+
+    private static DroneEntity shooter(GameTestHelper test, ServerPlayer p, double x) {
+        var d = member(test, p);
+        d.snapTo(p.position().add(x, 1.05, -2.5), 0, 0);
+        d.emitter.modules.setItem(2, LaserTests.module(Family.COMBAT, 3));
+        return d;
+    }
+
+    static void cannon(GameTestHelper test) {
+        var p = owner(test);
+        var level = p.level();
+        var a = shooter(test, p, -1.5);
+        var b = shooter(test, p, 1.5);
+        var pos = p.blockPosition().south(14).above();
+        level.setBlockAndUpdate(pos, Blocks.GLASS.defaultBlockState());
+        var bar = new ActionBar();
+        bar.bind(p, SquadAction.CAN);
+        for (int t = 0; t < 112; t++) {
+            if (t == 0 || t == 8) bar.handle(p, new ActionBar.Input("CAN", aim(p, pos, ActionBar.USE)));
+            else p.tickCount++;
+            if (t == 99) {
+                test.assertTrue(a.emitter.aim > 0 && b.emitter.aim > 0, "two concurrent charges");
+                level.removeBlock(pos, false);
+                p.setYRot(90);
+            }
+            for (var d : new DroneEntity[]{a, b}) {
+                if (d.order != null) d.order.tick(d, p);
+                if (d.emitter.aim > 0) d.emitter.advance(d, p);
+            }
+        }
+        for (var d : new DroneEntity[]{a, b}) {
+            test.assertTrue(d.emitter.last == LaserEmitter.Result.FIRED && d.getHealth() == 8 && d.emitter.orange == 1200
+                    && Math.abs(d.getYRot()) < 20, "Cannon retains its original shot after target loss");
+            d.discard();
+        }
+        test.succeed();
+    }
+
+    private static void rapidTick(DroneEntity d, ServerPlayer p) {
+        if (d.order != null) d.order.tick(d, p);
+        if (d.emitter.orange > 0) d.emitter.orange--;
+        if (d.emitter.aim > 0) d.emitter.advance(d, p);
+        if (d.order != null && d.order.action.finishedRapid(d)) d.cancelOrder();
+    }
+
+    static void volley(GameTestHelper test) {
+        var p = owner(test);
+        var bar = new ActionBar();
+        bar.bind(p, SquadAction.RAP);
+        var pos = p.blockPosition().south(16).above();
+        p.level().setBlockAndUpdate(pos, Blocks.OBSIDIAN.defaultBlockState());
+        var members = new DroneEntity[10];
+        int[] paid = new int[members.length];
+        for (int i = 0; i < members.length; i++) {
+            var d = shooter(test, p, (1 + i / 2) * (i % 2 == 0 ? 1.5 : -1.5));
+            members[i] = d;
+            paid[i] = DroneModule.remaining(d.emitter.combat());
+        }
+        for (int t = 0; t < 15; t++) {
+            var target = aim(p, pos, t == 0 ? ActionBar.USE : ActionBar.REPEAT);
+            bar.handle(p, new ActionBar.Input("RAP", target));
+            for (var d : members) rapidTick(d, p);
+        }
+        // Switch slots with unpaid aims in flight. No further shot may fire.
+        p.getInventory().setSelectedSlot(1);
+        for (int t = 0; t < 6; t++) for (var d : members) rapidTick(d, p);
+        int total = 0;
+        for (int i = 0; i < members.length; i++) {
+            var d = members[i];
+            var module = d.emitter.combat();
+            int spent = paid[i] - DroneModule.remaining(module);
+            int cost = LaserEmitter.Mode.RAPID.cost(module);
+            test.assertTrue((spent == 2 * cost || spent == 3 * cost) && d.order == null, "fair turns and slot cancellation");
+            total += spent / cost;
+            d.discard();
+        }
+        test.assertTrue(total == 21, "tap plus ten ticks with two turns each " + total);
+        p.level().removeBlock(pos, false);
+        test.succeed();
+    }
+
+    static void rapid(GameTestHelper test) {
+        var p = owner(test);
+        var level = p.level();
+        var members = new DroneEntity[]{shooter(test, p, -1.5), shooter(test, p, 1.5), shooter(test, p, 3.5)};
+        var pos = p.blockPosition().south(15).above();
+        var left = pos.west(4);
+        var right = pos.east(4);
+        level.setBlockAndUpdate(left, Blocks.OBSIDIAN.defaultBlockState());
+        level.setBlockAndUpdate(right, Blocks.OBSIDIAN.defaultBlockState());
+        var bar = new ActionBar();
+        bar.bind(p, SquadAction.RAP);
+        int[] shots = new int[3];
+        for (int t = 0; t < 30; t++) {
+            int phase = t == 0 ? ActionBar.USE : t == 23 ? ActionBar.END : ActionBar.REPEAT;
+            var input = new ActionBar.Input("RAP", aim(p, t < 2 ? left : right, phase));
+            bar.handle(p, input);
+            test.assertTrue(bar.handle(p, input).isEmpty(), "ignore replay");
+            for (int i = 0; i < members.length; i++) {
+                var d = members[i];
+                rapidTick(d, p);
+                if (d.emitter.orange == 5) {
+                    test.assertTrue(t < 23 && t == 4 + i + 5 * shots[i], "round robin cadence " + t + " / " + i);
+                    if (i == 0) test.assertTrue(d.getYRot() < 0, "follow new aim before first shot");
+                    shots[i]++;
+                }
+            }
+        }
+        for (int i = 0; i < members.length; i++) {
+            var d = members[i];
+            test.assertTrue(shots[i] == 4 && d.order == null && d.emitter.aim == 0, "four paid turns " + i + " / " + shots[i]);
+            d.discard();
+        }
+        level.removeBlock(left, false);
+        level.removeBlock(right, false);
         test.succeed();
     }
 

@@ -83,8 +83,27 @@ public record SquadCommand(int sequence, int gesture, BlockPos pos, int entity, 
         return player.isAlive() && !player.isSpectator() && player.containerMenu == player.inventoryMenu;
     }
 
+    // A held spray can cross empty sky or a freshly destroyed block. Use the
+    // first server contact along the validated direction on every sample.
+    HitResult rapidSight(ServerPlayer player) {
+        if (!aimed(player)) return null;
+        var eye = player.getEyePosition();
+        var level = player.level();
+        var ray = new LaserRay(eye, eye.add(direction.normalize().scale(LaserRay.ORANGE)));
+        if (!ray.loaded(level, 0)) return null;
+        var hit = ray.trace(level, player);
+        if (hit == null || !level.getWorldBorder().isWithinBounds(BlockPos.containing(hit.getLocation()))) return null;
+        if (hit instanceof BlockHitResult b && (b.isWorldBorderHit()
+                || hit.getType() == HitResult.Type.BLOCK && !player.mayInteract(level, b.getBlockPos()))) return null;
+        return hit;
+    }
+
+    private boolean aimed(ServerPlayer player) {
+        return Math.abs(direction.lengthSqr() - 1) < 1E-5 && direction.dot(player.getLookAngle()) > 0.98;
+    }
+
     HitResult pick(ServerPlayer player) {
-        if (!(Math.abs(direction.lengthSqr() - 1) < 1E-5 && direction.dot(player.getLookAngle()) > 0.98)) return null;
+        if (!aimed(player)) return null;
         var eye = player.getEyePosition();
         var level = player.level();
         // Check chunks to the claimed target, so an unloaded chunk behind it cannot veto a close pick.

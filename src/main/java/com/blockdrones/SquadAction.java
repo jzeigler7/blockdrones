@@ -7,7 +7,7 @@ import com.blockdrones.LaserEmitter.Mode;
 public enum SquadAction {
     STD("Standard Shot", "One shot / combat module", Mode.STANDARD, 0xffffad57),
     SHEL("Defensive Shell", "Tap to box in / drag to build", null, 0xff79e2ec),
-    RAP("Rapid Strike", "One rapid shot / combat module", Mode.RAPID, 0xffffdd54),
+    RAP("Rapid Strike", "Hold to fire / sweep to aim", Mode.RAPID, 0xffffdd54),
     CAN("Cannon Shot", "5 s charge / combat module, >2 HP", Mode.CANNON, 0xffff7565),
     CLU("Cluster Shot", "Six beams / combat module", Mode.CLUSTER, 0xffff9762),
     RING("Ring Sweep", "Configured sweep / combat module", Mode.RING, 0xffdea1ff),
