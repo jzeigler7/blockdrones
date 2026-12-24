@@ -1,0 +1,21 @@
+// Generate portable Java argument files from ModDev's resolved dev runs.
+allprojects {
+    afterEvaluate {
+        sourceSets.gameTest.java.srcDir("tools/duo/src")
+        tasks.register("prepareDuo") {
+            dependsOn "prepareClientRun", "prepareServerRun", "gameTestClasses"
+            doLast {
+                ["client", "server"].each { side ->
+                    def run = tasks.named("run" + side.capitalize()).get()
+                    def quote = { '"' + it.toString().replace('\\', '\\\\').replace('"', '\\"') + '"' }
+                    def dir = file("build/moddev")
+                    def args = run.allJvmArgs.findAll { !it.startsWith('@') }.collect(quote)
+                    args += new File(dir, side + "RunVmArgs.txt").readLines()
+                    args += ["-cp", quote(run.classpathProvider.asPath), run.mainClass.get()]
+                    args += new File(dir, side + "RunProgramArgs.txt").readLines()
+                    new File(dir, side + "Duo.txt").setText(args.join('\n') + '\n', 'UTF-8')
+                }
+            }
+        }
+    }
+}
