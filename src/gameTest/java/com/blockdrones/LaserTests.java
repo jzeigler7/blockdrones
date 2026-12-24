@@ -1112,6 +1112,22 @@ final class LaserTests {
     }
 
     static void targeting(GameTestHelper test) {
+        // Start at local Z 13 so the husk five blocks south is always in the next chunk.
+        // Keep both lanes and the full Standard beam inside call_range (32 x 76).
+        var base = new BlockPos(16, 4, 12);
+        var origin = base.south(Math.floorMod(13 - test.absolutePos(base).getZ(), 16));
+        var stand = test.absolutePos(origin);
+        var level = test.getLevel();
+        // Block access can precede entity tracking. Wait only for the fixture,
+        // never retry acquisition or a shot.
+        test.startSequence().thenWaitUntil(() -> {
+            for (var pos : new BlockPos[]{stand, stand.east(11), stand.south(5)}) {
+                test.assertTrue(level.isPositionEntityTicking(pos), "turret lane ticking at " + pos);
+            }
+        }).thenExecute(() -> checkTargeting(test, origin)).thenSucceed();
+    }
+
+    private static void checkTargeting(GameTestHelper test, BlockPos origin) {
         var owner = player(test);
         var drone = drone(test, owner);
         var stranger = (ServerPlayer) test.makeMockServerPlayer(GameType.SURVIVAL);
@@ -1134,31 +1150,47 @@ final class LaserTests {
         test.assertTrue(!Turret.hostile(drone, owner, passive), "passive spared");
         passive.discard();
 
-        // Stay above nearby test chambers. A target beyond ten blocks must not start aim.
-        drone.snapTo(test.absolutePos(ORIGIN.above(35)), 0, 0);
+        drone.snapTo(test.absolutePos(origin), -90, 0);
         var level = test.getLevel();
+        var lane = new LaserRay(drone.lensPivot(), drone.lensPivot().add(0, 0, LaserRay.ORANGE + 1));
+        test.assertTrue(lane.loaded(level, 5), "loaded Standard lane including spread and blast margin");
         level.setBlockAndUpdate(drone.blockPosition().below(), Blockdrones.TRIPOD.get().defaultBlockState());
         drone.emitter.modules.setItem(2, module(Family.COMBAT, 3));
         drone.turret.toggle(drone, owner);
-        foreign.snapTo(drone.blockPosition().south(11), 0, 0);
-        test.assertTrue(level.addFreshEntity(foreign), "foreign drone");
+        foreign.snapTo(drone.blockPosition().east(11), 0, 0);
+        test.assertTrue(level.addFreshEntity(foreign) && level.getEntity(foreign.getUUID()) == foreign,
+                "foreign drone tracked outside range");
         drone.turret.tick(drone, owner);
         test.assertTrue(drone.turret.active() && drone.emitter.aim == 0, "range");
-        foreign.snapTo(drone.blockPosition().south(10), 0, 0);
+        foreign.snapTo(drone.blockPosition().east(10), 0, 0);
         for (int i = 0; i < 5; i++) drone.turret.tick(drone, owner);
         test.assertTrue(drone.emitter.aim > 0, "ten-block boundary");
-        friend.snapTo(drone.blockPosition().south(4), 0, 0);
+        friend.snapTo(drone.blockPosition().east(4), 0, 0);
         test.assertTrue(level.addFreshEntity(friend), "friendly drone");
         drone.emitter.advance(drone, owner);
         test.assertTrue(drone.emitter.aim == 0 && drone.emitter.orange == 0, "ally entered line");
         friend.discard();
-        foreign.snapTo(drone.blockPosition().south(2), 0, 0);
-        var attacker = test.spawnWithNoFreeWill(EntityTypes.HUSK, TARGET);
-        attacker.snapTo(drone.blockPosition().east(5), 0, 0);
+        foreign.snapTo(drone.blockPosition().east(2), 0, 0);
+        var attacker = test.spawnWithNoFreeWill(EntityTypes.HUSK, origin.south(5));
         attacker.setTarget(drone);
+        var contacts = Turret.contacts(drone, owner);
+        test.assertTrue(level.getEntity(attacker.getUUID()) == attacker && attacker.getTarget() == drone,
+                "cross-chunk attacker tracked and targeting turret");
+        test.assertTrue(contacts.size() == 2 && contacts.contains(foreign) && contacts.contains(attacker),
+                "both threats visible before priority scan");
         drone.turret.allowed = 1;
+        int charge = DroneModule.remaining(drone.emitter.combat());
         for (int i = 0; i < 6; i++) drone.turret.tick(drone, owner);
-        for (int i = 0; i < 10; i++) drone.emitter.advance(drone, owner);
+        test.assertTrue(drone.emitter.mode == Mode.STANDARD && drone.emitter.aim == 10,
+                "start ten-tick Standard charge after ally clears");
+        for (int i = 1; i < Mode.STANDARD.aim; i++) drone.emitter.advance(drone, owner);
+        var direction = attacker.getBoundingBox().getCenter().subtract(drone.lensPivot()).normalize();
+        test.assertTrue(drone.emitter.aim == 1 && drone.getLookAngle().dot(direction) > 0.99,
+                "aim at farther attacker before emission");
+        drone.emitter.advance(drone, owner);
+        test.assertTrue(drone.emitter.last == Result.FIRED && drone.emitter.orange == Mode.STANDARD.cooldown
+                && charge - DroneModule.remaining(drone.emitter.combat()) == Mode.STANDARD.cost(drone.emitter.combat()),
+                "one paid Standard shot, got " + drone.emitter.last);
         test.assertTrue(attacker.getHealth() < 20 && foreign.getHealth() == 10, "prioritize active attacker");
         drone.turret.toggle(drone, owner);
         test.assertTrue(!drone.turret.active(), "owner can stop directive");
@@ -1166,7 +1198,6 @@ final class LaserTests {
         foreign.discard();
         level.removeBlock(drone.blockPosition().below(), false);
         drone.discard();
-        test.succeed();
     }
 
     static void safety(GameTestHelper test) {
