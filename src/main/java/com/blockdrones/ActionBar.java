@@ -148,6 +148,11 @@ public final class ActionBar {
             sync(player, -1);
             return "Removed " + action.title;
         }
+        if (action == SquadAction.PLNT) {
+            if (player.tickCount < nextUse || target.gesture() != SquadCommand.TAP && target.gesture() != SquadCommand.HOLD) return "";
+            nextUse = player.tickCount + 3;
+            return PlantJob.assign(player, target);
+        }
         if (action.automatic()) {
             if (target.gesture() == END) {
                 stopFire();

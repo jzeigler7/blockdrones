@@ -69,6 +69,7 @@ final class SquadOrder {
     }
 
     void release(DroneEntity drone) {
+        if (action != null && action.planting != null) action.planting.release(drone);
         if (action != null && action.wall != null) action.wall.release(drone);
         if (origin != null) unclaim((ServerLevel) drone.level(), drone.getUUID(), victim == null ? origin : victim);
     }
@@ -172,6 +173,10 @@ final class SquadOrder {
 
     boolean shielding() {
         return action != null && action.shell != null;
+    }
+
+    void progress() {
+        ticks = 0;
     }
 
     void tick(DroneEntity drone, ServerPlayer owner) {

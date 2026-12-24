@@ -1,0 +1,118 @@
+package com.blockdrones;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import com.mojang.serialization.Codec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.level.BlockDropsEvent;
+
+/** A cut records its actual drops. Later pickups require sight and physical contact. */
+final class DropSweep {
+    private static final Codec<Map<UUID, BlockPos>> CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, BlockPos.CODEC);
+    private final Map<UUID, BlockPos> drops = new LinkedHashMap<>();
+    private UUID chasing;
+    private int pursuit;
+    private boolean full;
+
+    void record(BlockDropsEvent event) {
+        for (var item : event.getDrops()) {
+            if (drops.size() < 256) drops.put(item.getUUID(), event.getPos().immutable());
+        }
+    }
+
+    // Reserve room for the observed yield, taking stack merges into account.
+    boolean needsPickup(DroneEntity drone, ServerPlayer owner) {
+        if (drops.isEmpty()) return false;
+        if (drops.size() >= 128) return true;
+        var cargo = drone.power().inventory();
+        var projected = new SimpleContainer(cargo.getContainerSize());
+        for (int i = 0; i < cargo.getContainerSize(); i++) projected.setItem(i, cargo.getItem(i).copy());
+        for (var id : drops.keySet()) {
+            if (owner.level().getEntity(id) instanceof ItemEntity item && item.isAlive() && item.getTarget() == null
+                    && !projected.addItem(item.getItem().copy()).isEmpty()) return true;
+        }
+        int free = 0;
+        for (int i = 0; i < projected.getContainerSize(); i++) if (projected.getItem(i).isEmpty()) free++;
+        return free < 2;
+    }
+
+    boolean full() {
+        return full;
+    }
+
+    boolean collect(SquadOrder order, DroneEntity drone, ServerPlayer owner) {
+        var level = owner.level();
+        var reach = drone.getBoundingBox().inflate(0.4);
+        double best = Double.POSITIVE_INFINITY;
+        Vec3 destination = null;
+        UUID next = null;
+        var pending = drops.entrySet().iterator();
+        while (pending.hasNext()) {
+            var entry = pending.next();
+            var source = Vec3.atBottomCenterOf(entry.getValue());
+            if (!(level.getEntity(entry.getKey()) instanceof ItemEntity item) || !item.isAlive()
+                    || item.getTarget() != null) {
+                pending.remove();
+                continue;
+            }
+            if (source.distanceToSqr(drone.position()) > best + 256) continue;
+            var point = item.getBoundingBox().getCenter();
+            boolean visible = drone.position().closerThan(point, FollowSquads.SIGHT)
+                    && new LaserRay(drone.lensPivot(), point).loaded(level, 1)
+                    && level.clip(new ClipContext(drone.lensPivot(), point, ClipContext.Block.COLLIDER,
+                            ClipContext.Fluid.NONE, drone)).getType() == HitResult.Type.MISS;
+            if (visible && reach.intersects(item.getBoundingBox())) {
+                var rest = drone.power().inventory().addItem(item.getItem().copy());
+                pending.remove();
+                if (rest.isEmpty()) item.discard();
+                else {
+                    item.setItem(rest);
+                    full = true;
+                    return true;
+                }
+                continue;
+            }
+            // If sight was lost, fly to the remembered cut, never to an unseen item.
+            var goal = visible ? new Vec3(point.x, Math.max(item.blockPosition().getY() + 0.04, point.y), point.z)
+                    : source.add(0, 0.1, 0);
+            if (!visible && drone.position().closerThan(goal, 0.5)) {
+                pending.remove();
+                continue;
+            }
+            double cost = goal.distanceToSqr(drone.position()) + (visible ? 0 : 64);
+            if (cost < best) {
+                best = cost;
+                destination = goal;
+                next = entry.getKey();
+            }
+        }
+        if (next == null) return true;
+        if (!next.equals(chasing)) {
+            chasing = next;
+            pursuit = 0;
+        }
+        if (++pursuit > 100) drops.remove(next);
+        else order.goal = destination;
+        return false;
+    }
+
+    void save(ValueOutput out) {
+        out.store("DropSources", CODEC, drops);
+    }
+
+    void load(ValueInput in, BlockPos pos) {
+        in.read("DropSources", CODEC).ifPresent(drops::putAll);
+        in.read("WorkDrops", UUIDUtil.CODEC.listOf()).ifPresent(ids -> ids.forEach(id -> drops.put(id, pos)));
+    }
+}

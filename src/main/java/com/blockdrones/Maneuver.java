@@ -27,6 +27,7 @@ final class Maneuver {
     private int attempts;
     DefenseShell shell;
     WallPlan wall;
+    PlantJob planting;
 
     Maneuver(SquadAction action, Vec3 point) {
         this.action = action;
@@ -42,6 +43,7 @@ final class Maneuver {
     }
 
     static int priority(DroneEntity drone, SquadAction action) {
+        if (action == SquadAction.PLNT) return PlantJob.slot(drone) < 0 ? 0 : 1;
         if (action == SquadAction.SHEL) return Math.round(drone.getHealth()) + SquadOrder.armor(drone);
         if (action == SquadAction.WALL) {
             // Keep equally capable builders in place when they spend a block.
@@ -149,6 +151,10 @@ final class Maneuver {
     }
 
     void tick(SquadOrder order, DroneEntity drone, ServerPlayer owner) {
+        if (planting != null) {
+            planting.tick(order, drone, owner);
+            return;
+        }
         if (shell != null) {
             shell.update(order, drone, owner);
             return;

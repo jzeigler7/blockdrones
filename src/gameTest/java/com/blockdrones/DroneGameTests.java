@@ -62,6 +62,8 @@ public final class DroneGameTests {
         register(event, "squad_held", SquadTests::held);
         register(event, "squad_cannon", SquadTests::cannon);
         register(event, "squad_carrots", SquadTests::carrots);
+        register(event, "squad_field", SquadTests::field);
+        register(event, "squad_plant", SquadTests::plant);
         register(event, "follow_orders", FollowTests::orders);
         register(event, "follow_call", FollowTests::call);
         register(event, "follow_formation", FollowTests::formation);

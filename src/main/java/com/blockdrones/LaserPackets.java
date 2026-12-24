@@ -50,7 +50,7 @@ public final class LaserPackets {
         }
     }
 
-    public enum Color { ORANGE, GREEN, RED }
+    public enum Color { ORANGE, GREEN, RED, WHITE }
 
     public record Beam(Vec3 start, Vec3 end, Color color, int drone, Vec3 kick) implements CustomPacketPayload {
         public static final Type<Beam> TYPE = new Type<>(Identifier.fromNamespaceAndPath(Blockdrones.MOD_ID, "beam"));
@@ -69,7 +69,7 @@ public final class LaserPackets {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("4").playToClient(Beam.TYPE, Beam.CODEC)
+        event.registrar("5").playToClient(Beam.TYPE, Beam.CODEC)
                 .playToServer(Trigger.TYPE, Trigger.CODEC, (request, context) -> {
                     if (context.player() instanceof ServerPlayer player) request.handle(player);
                 });

@@ -39,6 +39,8 @@ public final class SquadControls {
     private static int sampledEntity;
     private static int brushSlot;
     private static SquadAction firing;
+    private static int plantSlot = -1;
+    private static long plantDeadline;
     private static int fireSlot = -1;
     private static final LinkedHashSet<BlockPos> TRAIL = new LinkedHashSet<>();
     private static final DustParticleOptions CHALK = new DustParticleOptions(0x6effec, 1.2F);
@@ -48,6 +50,7 @@ public final class SquadControls {
     static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         GESTURE.reset();
         pending = null;
+        plantSlot = -1;
         fireSlot = -1;
         brush = null;
     }
@@ -95,7 +98,10 @@ public final class SquadControls {
         if (active(client) && ActionHud.selected(client) != null) {
             var selected = ActionHud.selected(client);
             if (action == InputConstants.PRESS) {
-                if (selected == SquadAction.WALL || selected == SquadAction.SHEL) {
+                if (selected == SquadAction.PLNT) {
+                    plantSlot = client.player.getInventory().getSelectedSlot();
+                    plantDeadline = Util.getMillis() + Integer.getInteger("blockdrones.holdMs", 450);
+                } else if (selected == SquadAction.WALL || selected == SquadAction.SHEL) {
                     brush = selected;
                     brushSlot = client.player.getInventory().getSelectedSlot();
                     paint(client, ActionBar.BEGIN);
@@ -106,6 +112,11 @@ public final class SquadControls {
                     }
                     ActionHud.send(selected, ActionBar.USE);
                 }
+            } else if (action == InputConstants.RELEASE && plantSlot >= 0) {
+                if (selected == SquadAction.PLNT && plantSlot == client.player.getInventory().getSelectedSlot()) {
+                    ActionHud.send(selected, Util.getMillis() >= plantDeadline ? SquadCommand.HOLD : SquadCommand.TAP);
+                }
+                plantSlot = -1;
             } else if (action == InputConstants.RELEASE && brush != null) {
                 if (brush == selected && brushSlot == client.player.getInventory().getSelectedSlot()) paint(client, ActionBar.END);
                 brush = null;
@@ -186,6 +197,14 @@ public final class SquadControls {
     @SubscribeEvent
     static void tick(ClientTickEvent.Post event) {
         var client = Minecraft.getInstance();
+        if (plantSlot >= 0) {
+            if (!active(client) || ActionHud.selected(client) != SquadAction.PLNT
+                    || plantSlot != client.player.getInventory().getSelectedSlot()) plantSlot = -1;
+            else if (Util.getMillis() >= plantDeadline) {
+                ActionHud.send(SquadAction.PLNT, SquadCommand.HOLD);
+                plantSlot = -1;
+            }
+        }
         if (fireSlot >= 0) {
             if (!active(client) || ActionHud.selected(client) != firing
                     || fireSlot != client.player.getInventory().getSelectedSlot()) stopFire(client);

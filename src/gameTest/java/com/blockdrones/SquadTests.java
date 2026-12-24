@@ -271,6 +271,75 @@ final class SquadTests {
         test.succeed();
     }
 
+    static void field(GameTestHelper test) {
+        var p = owner(test);
+        var d = member(test, p);
+        var level = p.level();
+        var pos = p.blockPosition().south(8);
+        var cargo = d.power().inventory();
+        cargo.setItem(2, LaserTests.module(Family.AGRICULTURAL, 3));
+        cargo.setItem(3, new ItemStack(Items.BONE_MEAL, 6));
+        var carrot = (CropBlock) Blocks.CARROTS;
+        for (int i = 0; i < 5; i++) {
+            level.setBlockAndUpdate(pos.east(i).below(), Blocks.FARMLAND.defaultBlockState());
+            level.setBlockAndUpdate(pos.east(i), carrot.getStateForAge(carrot.getMaxAge()));
+        }
+        aim(p, pos, 1).handle(p);
+        boolean cleared = false;
+        for (int t = 0; t < 700 && d.order != null; t++) {
+            d.travel(Vec3.ZERO);
+            d.order.tick(d, p);
+            if (d.emitter.green > 0) d.emitter.green--;
+            if (!cleared && level.isEmptyBlock(pos.east(4))) {
+                test.assertTrue(level.isEmptyBlock(pos) && cargo.countItem(Items.CARROT) == 0, "cut entire field before pickup");
+                cleared = true;
+            }
+        }
+        test.assertTrue(cleared && d.order == null && cargo.countItem(Items.CARROT) >= 5
+                && cargo.countItem(Items.BONE_MEAL) == 0 && d.emitter.modules.getItem(1).getDamageValue() > 5,
+                "regrown carrots cut again, then IDLE");
+        for (int i = 0; i < 5; i++) {
+            test.assertTrue(level.getBlockState(pos.east(i)).is(Blocks.CARROTS)
+                    && !SquadCommand.mature(level.getBlockState(pos.east(i))), "replanted");
+            level.removeBlock(pos.east(i), false);
+            level.removeBlock(pos.east(i).below(), false);
+        }
+        d.discard();
+        test.succeed();
+    }
+
+    static void plant(GameTestHelper test) {
+        var p = owner(test);
+        var d = member(test, p);
+        var level = p.level();
+        var pos = p.blockPosition().south(9).below();
+        for (int i = -1; i <= 2; i++) level.setBlockAndUpdate(pos.east(i * 6), Blocks.DIRT.defaultBlockState());
+        var cargo = d.power().inventory();
+        cargo.setItem(1, new ItemStack(Items.OAK_SAPLING, 4));
+        var bar = new ActionBar();
+        bar.bind(p, SquadAction.PLNT);
+        for (int mode : new int[]{SquadCommand.TAP, SquadCommand.HOLD}) {
+            var target = mode == SquadCommand.TAP ? pos.east(12) : pos;
+            p.tickCount += 5;
+            var input = new ActionBar.Input("PLNT", aim(p, target, ActionBar.USE));
+            var pick = input.target();
+            String result = bar.handle(p, new ActionBar.Input("PLNT",
+                    new SquadCommand(pick.sequence(), mode, pick.pos(), 0, pick.direction())));
+            test.assertTrue(d.order != null, "accepted PLNT " + result);
+            run(test, d, p);
+            test.assertTrue(cargo.countItem(Items.OAK_SAPLING) == (mode == SquadCommand.TAP ? 3 : 0)
+                    && d.following(), "exact sapling payment " + mode + " left=" + cargo.countItem(Items.OAK_SAPLING));
+        }
+        for (int i = -1; i <= 2; i++) {
+            var soil = pos.east(i * 6);
+            test.assertTrue(level.getBlockState(soil.above()).is(Blocks.OAK_SAPLING), "live sapling");
+            level.removeBlock(soil.above(), false);
+            level.removeBlock(soil, false);
+        }
+        d.discard();
+        test.succeed();
+    }
+
     static void carrots(GameTestHelper test) {
         var p = owner(test);
         var d = member(test, p);

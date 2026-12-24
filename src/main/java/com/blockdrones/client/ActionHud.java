@@ -63,7 +63,7 @@ public final class ActionHud {
     }
 
     static void send(SquadAction action, int operation) {
-        var target = operation == ActionBar.USE || operation == ActionBar.REPEAT ? SquadControls.pick(Minecraft.getInstance(), operation)
+        var target = operation == ActionBar.USE || operation == ActionBar.REPEAT || operation > 0 ? SquadControls.pick(Minecraft.getInstance(), operation)
                 : new SquadCommand(SquadControls.next(), operation, BlockPos.ZERO, 0, Vec3.ZERO);
         ClientPacketDistributor.sendToServer(new ActionBar.Input(action.name(), target));
     }
@@ -124,6 +124,7 @@ public final class ActionHud {
                 case CLU -> new int[]{8, 42, 28, 119, 28, 42, 8};
                 case SHEL -> new int[]{8, 62, 127, 99, 34, 28, 8};
                 case RING -> new int[]{28, 34, 65, 73, 65, 34, 28};
+                case PLNT -> new int[]{0, 6, 70, 60, 8, 8, 62};
                 case WALL -> new int[]{0, 119, 119, 93, 93, 119, 119};
             }).toArray(int[][]::new);
 
