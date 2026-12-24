@@ -112,7 +112,7 @@ For a three-pass GameTest stress run, use [Test-Arenas.ps1](tools/action-lab/Tes
 
 ## Start here
 
-For a new session, see the [current handoff](docs/planning/HANDOFF.md) for the latest verified state and remaining decisions.
+For a new session, see the [current handoff](docs/planning/HANDOFF.md) for the latest verified state and remaining decisions. [BLOCK-010 — autonomous DEFEND_PLAYER](docs/planning/BLOCK-010.md) is the proposed next scope, awaiting owner approval.
 
 1. [AGENTS.md](AGENTS.md) — persistent engineering rules and approval boundaries.
 2. [Personal Guardian](docs/planning/PERSONAL_GUARDIAN.md) — first playable milestone and staged delivery.
