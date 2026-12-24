@@ -42,7 +42,7 @@ final class RecycleJob {
         final Set<Cell> blocked = new HashSet<>();
         Cell target;
         int attempts, flank;
-        boolean waiting;
+        boolean waiting, contributed;
     }
 
     private RecycleJob(List<Cell> cells, Direction face, boolean recorded) {
@@ -200,12 +200,15 @@ final class RecycleJob {
     }
 
     private void approach(SquadOrder order, DroneEntity drone, ServerLevel level, Worker worker) {
-        if (++worker.attempts > 200) {
+        // After a pickup break a worker may be touching the remaining
+        // wall. Do not spend another 50 ticks hovering at a blocked angle.
+        int retry = 25;
+        if (++worker.attempts > retry * 4) {
             advance(order, drone, worker, true);
             return;
         }
-        if (worker.attempts != 1 && worker.attempts % 50 != 0) return;
-        var side = switch (worker.attempts / 50) {
+        if (worker.attempts != 1 && worker.attempts % retry != 0) return;
+        var side = switch (worker.attempts / retry) {
             case 0 -> face;
             case 1 -> face.getClockWise();
             case 2 -> face.getOpposite();
@@ -242,7 +245,7 @@ final class RecycleJob {
 
     boolean pursuing(DroneEntity drone) {
         var worker = workers.get(drone.getUUID());
-        return collecting && worker != null && worker.pickup.pursuing();
+        return worker != null && worker.pickup.pursuing();
     }
 
     private void waitAbove(SquadOrder order, DroneEntity drone) {
@@ -280,6 +283,16 @@ final class RecycleJob {
         var worker = workers.get(drone.getUUID());
         if (worker == null) return;
         if (worker.target != null && drone.emitter.green > 0) return;
+        // A cutter that has already fired can sweep the ground while
+        // the other drones finish their committed shots overhead.
+        if (!collecting && worker.target == null && worker.contributed && workers.size() > 1
+                && !drops.empty() && !worker.pickup.full()
+                && workers.values().stream().anyMatch(w -> w.target != null)
+                && pending.isEmpty() && (worker.pickup.pursuing() || collectors.stream().noneMatch(DropSweep::pursuing))) {
+            worker.pickup.collect(order, drone, owner, collectors);
+            if (worker.pickup.pursuing()) return;
+            waitAbove(order, drone);
+        }
         if (worker.target == null && !worker.waiting && !collecting && !pending.isEmpty()) {
             if (drone.emitter.green > 0) return;
             if (!worker.pickup.full() && drone.power().estimate(level, drone.blockPosition()).freeSlots() > 0) {
@@ -288,8 +301,7 @@ final class RecycleJob {
             worker.waiting = worker.target == null;
         }
         if (worker.target == null) {
-            // Let committed cuts finish before approaching live drops. An idle
-            // worker only needs to scan again when a task is handed back.
+            // Finish the batch only once every committed shot resolves.
             if (workers.values().stream().anyMatch(w -> w.target != null)) return;
             if (!collecting && !pending.isEmpty()) {
                 if (workers.values().stream().anyMatch(w -> !w.waiting)) return;
@@ -327,6 +339,7 @@ final class RecycleJob {
         var result = drone.emitter.harvest(drone, owner, point, pos);
         if (result == LaserEmitter.Result.HARVESTED) {
             progress(level);
+            worker.contributed = true;
             removed++;
             collecting |= ++batch >= 24 || drops.needsPickup(drone, owner);
         }

@@ -22,7 +22,7 @@ import net.neoforged.neoforge.event.level.BlockDropsEvent;
 /** A cut records its actual drops. Later pickups require sight and physical contact. */
 final class DropSweep {
     private static final Codec<Map<UUID, BlockPos>> CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, BlockPos.CODEC);
-    private final Map<UUID, BlockPos> drops;
+    private Map<UUID, BlockPos> drops;
     private UUID chasing;
     private int pursuit;
     private boolean full;
@@ -35,6 +35,13 @@ final class DropSweep {
     // drops. A teammate can take over when the original carrier leaves.
     DropSweep(DropSweep shared) {
         drops = shared.drops;
+    }
+
+    void join(DropSweep other) {
+        if (drops == other.drops) return;
+        other.drops.putAll(drops);
+        drops = other.drops;
+        chasing = null;
     }
 
     boolean empty() {
@@ -79,7 +86,7 @@ final class DropSweep {
 
     boolean collect(SquadOrder order, DroneEntity drone, ServerPlayer owner, Collection<DropSweep> crew) {
         var level = owner.level();
-        var reach = drone.getBoundingBox().inflate(0.4);
+        var reach = DronePickup.reach(drone);
         double best = Double.POSITIVE_INFINITY;
         Vec3 destination = null;
         UUID next = null;
@@ -98,14 +105,11 @@ final class DropSweep {
                     && new LaserRay(drone.lensPivot(), point).loaded(level, 1)
                     && level.clip(new ClipContext(drone.lensPivot(), point, ClipContext.Block.COLLIDER,
                             ClipContext.Fluid.NONE, drone)).getType() == HitResult.Type.MISS;
-            if (visible && reach.intersects(item.getBoundingBox())) {
-                var rest = drone.power().inventory().addItem(item.getItem().copy());
-                if (rest.isEmpty()) {
+            if (visible && reach.intersects(item.getBoundingBox()) && DronePickup.eligible(drone, item)) {
+                if (DronePickup.take(drone, item)) {
                     pending.remove();
-                    item.discard();
                     order.progress();
                 } else {
-                    item.setItem(rest);
                     full = true;
                     chasing = null;
                     return crew == null;

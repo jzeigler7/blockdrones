@@ -22,6 +22,10 @@ final class Cultivation {
                 && owner.mayInteract(level, pos.below()) && EventHooks.canEntityGrief(level, drone);
     }
 
+    static boolean aim(DroneEntity drone, BlockPos pos) {
+        return drone.turn(Vec3.atBottomCenterOf(pos).add(0, 0.05, 0).subtract(drone.lensPivot()), 1);
+    }
+
     static boolean place(DroneEntity drone, ServerPlayer owner, BlockPos pos, BlockState plant, int slot) {
         var level = owner.level();
         if (!permitted(drone, owner, pos) || !level.isEmptyBlock(pos) || !plant.canSurvive(level, pos)) return false;

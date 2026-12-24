@@ -147,7 +147,7 @@ final class PlantJob {
                 next(order, drone, owner);
                 return;
             }
-            if (!drone.turn(Vec3.atBottomCenterOf(pos).subtract(drone.lensPivot()), 1)) return;
+            if (!Cultivation.aim(drone, pos)) return;
             if (!Cultivation.place(drone, owner, pos, block.defaultBlockState(), slot)) {
                 next(order, drone, owner);
                 return;
@@ -157,8 +157,12 @@ final class PlantJob {
             order.progress();
             return;
         }
-        if (level.isLoaded(site) && level.getBlockState(site).is(planted) && meals++ < 16
-                && (!square() || plantedHere == 4) && Cultivation.fertilize(drone, owner, site)) return;
+        if (level.isLoaded(site) && level.getBlockState(site).is(planted) && meals < 16
+                && (!square() || plantedHere == 4)) {
+            if (!Cultivation.aim(drone, site)) return;
+            meals++;
+            if (Cultivation.fertilize(drone, owner, site)) return;
+        }
         next(order, drone, owner);
     }
 

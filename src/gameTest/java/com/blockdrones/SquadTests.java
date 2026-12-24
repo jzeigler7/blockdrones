@@ -36,9 +36,20 @@ final class SquadTests {
         return new SquadCommand(player.tickCount, gesture, pos, 0, direction);
     }
 
+    // These loops step orders without ticking the world. Release the
+    // stationary fixture drops explicitly. The live crew test ticks items.
+    private static void pickup(DroneEntity drone) {
+        var level = (net.minecraft.server.level.ServerLevel) drone.level();
+        for (var item : level.getEntitiesOfClass(ItemEntity.class, DronePickup.reach(drone))) {
+            if (item.getTarget() == null) item.setNoPickUpDelay();
+        }
+        DronePickup.scan(drone, level);
+    }
+
     private static void run(GameTestHelper test, DroneEntity drone, ServerPlayer owner) {
         for (int t = 0; t < 400 && drone.order != null; t++) {
             drone.travel(Vec3.ZERO);
+            pickup(drone);
             if (drone.order != null) drone.order.tick(drone, owner);
             if (drone.emitter.aim > 0) drone.emitter.advance(drone, owner);
             if (drone.emitter.green > 0) drone.emitter.green--;
@@ -304,6 +315,7 @@ final class SquadTests {
             boolean entered = false;
             for (int t = 0; t < 4500 && d.order != null; t++) {
                 d.travel(Vec3.ZERO);
+                pickup(d);
                 if (d.position().closerThan(Vec3.atBottomCenterOf(base), 0.01)
                         && level.getBlockState(base.above()).is(net.minecraft.tags.BlockTags.LOGS)) entered = true;
                 d.order.tick(d, p);
@@ -361,6 +373,7 @@ final class SquadTests {
             for (var d : group) {
                 if (d.order == null) continue;
                 d.travel(Vec3.ZERO);
+                pickup(d);
                 if (d.order != null) d.order.tick(d, owner);
                 if (d.emitter.green > 0) d.emitter.green--;
             }
@@ -370,11 +383,78 @@ final class SquadTests {
                         (d.order == null ? "done" : d.order.goal.subtract(owner.position()))).toList());
     }
 
+    private static ItemEntity loose(DroneEntity drone, double x, double y, int count) {
+        var item = new ItemEntity(drone.level(), drone.getX() + x, drone.getY() + y, drone.getZ(),
+                new ItemStack(Items.CARROT, count), 0, 0, 0);
+        drone.level().addFreshEntity(item);
+        return item;
+    }
+
+    static void pickupRange(GameTestHelper test) {
+        var owner = owner(test);
+        var d = LaserTests.drone(test, owner);
+        d.snapTo(owner.position().add(0, 3, 0), 0, 0);
+        var cargo = d.power().inventory();
+        var inside = loose(d, 1.48, 1.48, 3);
+        var outside = loose(d, 1.7, 0, 1);
+        var high = loose(d, 0, 1.55, 1);
+        var delayed = loose(d, 0, 0, 2);
+        delayed.setPickUpDelay(10);
+        var reserved = loose(d, 0, 0, 2);
+        reserved.setTarget(owner.getUUID());
+        d.tick();
+        test.assertTrue(!inside.isAlive() && outside.isAlive() && high.isAlive() && delayed.isAlive()
+                && reserved.isAlive() && cargo.countItem(Items.CARROT) == 3, "idle player reach and item protections");
+        for (int slot = 1; slot < cargo.getContainerSize(); slot++) cargo.setItem(slot, new ItemStack(Items.DIRT, 64));
+        cargo.setItem(1, new ItemStack(Items.CARROT, 63));
+        delayed.setNoPickUpDelay();
+        d.tick();
+        d.tick();
+        test.assertTrue(delayed.isAlive() && delayed.getItem().getCount() == 1 && cargo.countItem(Items.CARROT) == 64,
+                "one partial pickup without duplication");
+        cargo.setItem(2, ItemStack.EMPTY);
+        d.shutDown();
+        d.tick();
+        test.assertTrue(delayed.isAlive(), "unpowered drone leaves drop");
+        test.assertTrue(d.setPowered(true), "power on");
+        d.tick();
+        test.assertTrue(!delayed.isAlive() && cargo.countItem(Items.CARROT) == 65, "resume after freeing space");
+        outside.discard();
+        high.discard();
+        reserved.discard();
+        d.discard();
+        test.succeed();
+    }
+
+    static void flightFacing(GameTestHelper test) {
+        var owner = owner(test);
+        var d = LaserTests.drone(test, owner);
+        d.snapTo(owner.position().add(0, 3, 0), 0, 0);
+        for (int t = 0; t < 16; t++) {
+            d.fly(net.minecraft.core.Direction.EAST, true);
+            float before = d.getYRot();
+            d.tick();
+            test.assertTrue(net.minecraft.util.Mth.degreesDifferenceAbs(before, d.getYRot()) <= 12.01F, "smooth steering");
+        }
+        test.assertTrue(d.getLookAngle().x > 0.99, "eye follows eastward flight");
+        d.discard();
+        test.succeed();
+    }
+
     static void reinforceFarm(GameTestHelper test) {
+        farmCrew(test, 3, true);
+    }
+
+    static void fourFarmers(GameTestHelper test) {
+        farmCrew(test, 4, true);
+        farmCrew(test, 4, false);
+    }
+
+    private static void farmCrew(GameTestHelper test, int count, boolean meal) {
         var owner = owner(test);
         var level = owner.level();
         var extras = unsuitable(test, owner);
-        var group = helpers(test, owner, 3);
+        var group = helpers(test, owner, count);
         var base = owner.blockPosition().south(9);
         var carrot = (CropBlock) Blocks.CARROTS;
         var beds = BlockPos.betweenClosed(base.west(3), base.east(3).south(2));
@@ -382,7 +462,7 @@ final class SquadTests {
             level.setBlockAndUpdate(pos.below(), Blocks.FARMLAND.defaultBlockState());
             level.setBlockAndUpdate(pos, carrot.getStateForAge(7));
         }
-        for (int i = 1; i <= 3; i++) {
+        for (int i = 1; i <= count; i++) {
             String result = aim(owner, base, SquadCommand.TAP).handle(owner);
             test.assertTrue(group.stream().filter(d -> d.order != null && !d.following()).count() == i, "farm " + i + " " + result);
         }
@@ -390,21 +470,29 @@ final class SquadTests {
         stillFollowing(test, extras);
         // Require every farmer to wait for the other exposed beds before
         // using its first meal. A single dose cannot fully regrow a carrot.
-        for (var d : group) d.power().inventory().setItem(5, new ItemStack(Items.BONE_MEAL));
-        boolean fertilized = false;
-        for (int t = 0; t < 900 && !fertilized; t++) {
+        if (meal) for (var d : group) d.power().inventory().setItem(5, new ItemStack(Items.BONE_MEAL));
+        boolean fertilized = false, overlap = false;
+        for (int t = 0; t < 900 && !fertilized && group.stream().anyMatch(d -> d.order != null); t++) {
             for (var d : group) {
                 if (d.order == null) continue;
                 d.travel(Vec3.ZERO);
+                pickup(d);
                 d.order.tick(d, owner);
                 if (d.emitter.green > 0) d.emitter.green--;
-                if (d.power().inventory().countItem(Items.BONE_MEAL) == 0) {
+                if (!overlap && d.power().inventory().countItem(Items.CARROT) > 0) {
+                    for (var pos : beds) if (SquadCommand.mature(level.getBlockState(pos))) overlap = true;
+                }
+                if (meal && d.power().inventory().countItem(Items.BONE_MEAL) == 0) {
                     for (var pos : beds) test.assertTrue(level.getBlockState(pos).is(Blocks.CARROTS), "cover entire patch before growth");
                     fertilized = true;
                 }
             }
         }
-        test.assertTrue(fertilized, "crew reached bone meal stage");
+        test.assertTrue(meal ? fertilized : group.stream().allMatch(d -> d.order == null),
+                "crew completes planting with or without bone meal " + group.stream().map(d ->
+                d.order == null ? "done" : d.order.work + " " + d.position().subtract(owner.position()) + " -> "
+                        + d.order.goal.subtract(owner.position())).toList());
+        test.assertTrue(overlap, "carrots collected while ripe beds remained");
         complete(test, owner, group);
         int cuts = 0;
         for (var d : group) {
@@ -512,6 +600,7 @@ final class SquadTests {
         boolean cleared = false, fed = false;
         for (int t = 0; t < 2600 && d.order != null; t++) {
             d.travel(Vec3.ZERO);
+            pickup(d);
             d.order.tick(d, p);
             if (d.emitter.green > 0) d.emitter.green--;
             if (!fed && cargo.countItem(Items.BONE_MEAL) < 6) {
@@ -619,11 +708,12 @@ final class SquadTests {
         }
         test.assertTrue(count > 1 && cargo.countItem(Items.CARROT) == 0, "live scattered carrots");
         var stray = new ItemEntity(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, new ItemStack(Items.CARROT));
+        stray.setTarget(p.getUUID());
         level.addFreshEntity(stray);
         run(test, d, p);
         test.assertTrue(stray.isAlive() && drops.stream().noneMatch(ItemEntity::isAlive)
                 && cargo.countItem(Items.CARROT) == count - 1 && level.getBlockState(pos) == crop.getStateForAge(0),
-                "retrieve only this crop's bounced drops and spend one replant");
+                "recover bounced drops, respect a player reservation and spend one replant");
         stray.discard();
         d.discard();
         level.removeBlock(pos, false);
@@ -1065,7 +1155,10 @@ final class SquadTests {
         int items = group.stream().mapToInt(d -> d.power().inventory().countItem(Items.COBBLESTONE)
                 + d.power().inventory().countItem(Items.OBSIDIAN)).sum();
         test.assertTrue(simultaneous && cutters.size() == 3 && items == (2 * radius + 1) * height && group.stream().allMatch(d -> d.order == null && d.following()),
-                "cutters " + cutters.size() + " recovered " + items + " " + group.stream().map(d -> d.position().subtract(p.position())).toList());
+                "cutters " + cutters.size() + " recovered " + items + " " + group.stream().map(d -> d.position().subtract(p.position()) + "->" +
+                        (d.order == null ? "done" : d.order.goal.subtract(p.position()))).toList()
+                        + " drops " + level.getEntitiesOfClass(ItemEntity.class, area).stream().map(item -> item.position().subtract(p.position())).toList()
+                        + " remaining " + java.util.stream.StreamSupport.stream(wall.spliterator(), false).filter(cell -> !level.isEmptyBlock(cell)).map(cell -> cell.subtract(base)).toList());
         for (var cell : wall) test.assertTrue(level.isEmptyBlock(cell) && !SquadOrder.claimed(level, cell), "released");
         group.forEach(DroneEntity::discard);
         for (var pos : BlockPos.betweenClosed(base.offset(-5,-1,-3), base.offset(5,-1,3))) level.removeBlock(pos, false);
@@ -1126,6 +1219,7 @@ final class SquadTests {
         boolean edgeDrop = false;
         for (int i = 0; i < 600 && d.order != null; i++) {
             d.travel(Vec3.ZERO);
+            pickup(d);
             d.order.tick(d, p);
             // Reproduce a loose drop resting against the unrelated column.
             if (!edgeDrop && level.isEmptyBlock(other.west())) {

@@ -10,6 +10,7 @@ import java.util.WeakHashMap;
 import com.blockdrones.DroneModule.Family;
 import com.blockdrones.LaserEmitter.Mode;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -209,13 +210,26 @@ final class SquadOrder {
         // A line of collectors hovering shoulder to shoulder can block
         // every horizontal approach to the last item. Use the clear space
         // below them instead of waiting to align exactly over it.
-        if (action != null && action.recycling != null && action.recycling.pursuing(drone) && goal.y < drone.getY()) {
+        if (goal.y < drone.getY() && (action != null && action.recycling != null && action.recycling.pursuing(drone)
+                || work != null && work.pursuing() || logging != null && logging.pursuing())) {
             var delta = goal.subtract(drone.position());
             double step = DronePower.Drive.FAST.step;
             var direct = delta.length() <= step ? delta : delta.normalize().scale(step);
             if (FollowFlight.clear(drone, level, direct)) return direct;
             var down = new Vec3(0, Math.max(-step, delta.y), 0);
             if (FollowFlight.clear(drone, level, down)) return down;
+        }
+        // Two adjacent beds are exactly one chassis apart. Align a
+        // fractional horizontal error before climbing into the work plane,
+        // otherwise the two swept boxes can pin one another indefinitely.
+        if (work != null && goal.y > drone.getY()) {
+            double step = DronePower.Drive.FAST.step;
+            var flat = goal.subtract(drone.position()).with(Direction.Axis.Y, 0);
+            if (flat.lengthSqr() > 1E-10 && (flat.length() < step
+                    || goal.y - drone.getY() > step && !FollowFlight.clear(drone, level, new Vec3(0, step, 0)))) {
+                var slide = flat.length() > step ? flat.normalize().scale(step) : flat;
+                if (FollowFlight.clear(drone, level, slide)) return slide;
+            }
         }
         Vec3 destination = goal;
         // First clear the plate, crop or owner's head. Descend only over the destination.

@@ -79,6 +79,9 @@ public final class DroneEntity extends LivingEntity {
     private Vec3 previousTrackingPosition = Vec3.ZERO;
     private boolean wasMoving;
     private boolean justStopped;
+    private boolean directed;
+    private Vec3 formationFacing;
+    private int stillTicks;
 
     DroneEntity(EntityType<? extends DroneEntity> type, Level level) {
         super(type, level);
@@ -243,6 +246,7 @@ public final class DroneEntity extends LivingEntity {
     }
 
     private void setFacing(float pitch, float yaw) {
+        directed = true;
         setYRot(yaw);
         setYHeadRot(yaw);
         setYBodyRot(yaw);
@@ -397,8 +401,26 @@ public final class DroneEntity extends LivingEntity {
         return Math.max(Mth.degreesDifferenceAbs(getYRot(), goal.y()), Math.abs(goal.x() - getXRot()));
     }
 
-    void levelPitch() {
-        turn(new Rotations(0, getYRot(), 0), Mth.ceil(Math.abs(getXRot()) / 10));
+    // Explicit aiming and tight passage alignment have first priority. Use
+    // actual displacement, so detours face the route rather than the final goal.
+    private void lookAlongFlight(Vec3 motion) {
+        boolean moving = motion.lengthSqr() > 0.0016;
+        stillTicks = moving || directed ? 0 : Math.min(5, stillTicks + 1);
+        if (directed || emitter.aim > 0 || !power.enabled() || isPassenger()
+                || !moving && stillTicks < 3) return;
+        Rotations goal;
+        if (moving) {
+            var heading = angles(motion);
+            float yaw = motion.horizontalDistanceSqr() < 0.0016 ? getYRot() : heading.y();
+            goal = new Rotations(Math.clamp(heading.x(), -55F, 55F), yaw, 0);
+        } else if (formationFacing != null) {
+            goal = angles(formationFacing);
+        } else {
+            goal = new Rotations(0, getYRot(), 0);
+        }
+        float distance = Math.max(Mth.degreesDifferenceAbs(getYRot(), goal.y()), Math.abs(getXRot() - goal.x()));
+        if (distance < 0.5F || moving && !hasTurningRoom(getBoundingBox())) return;
+        turn(goal, Mth.ceil(distance / 12F));
     }
 
     boolean following() {
@@ -494,9 +516,7 @@ public final class DroneEntity extends LivingEntity {
             var slot = squads.observe(this, player);
             if (slot != null && slot.goal != null) {
                 follow = slot.flight.step(this, server, slot, player);
-                if (emitter.aim == 0 && turnTicks(slot.forward) > 0 && hasTurningRoom(getBoundingBox())) {
-                    turn(slot.forward, 1);
-                }
+                formationFacing = slot.forward;
             }
         }
         double followDistance = follow.length();
@@ -623,12 +643,16 @@ public final class DroneEntity extends LivingEntity {
             pendingBlast = null;
             DroneBlasts.detonate(server, this, center);
         }
+        var before = position();
+        directed = false;
+        formationFacing = null;
         super.tick();
         if (level().isClientSide()) {
             previousFacing = currentFacing;
             currentFacing = facing();
         }
         if (level() instanceof ServerLevel server && isAlive()) {
+            DronePickup.scan(this, server);
             TripodBlock.attach(server, this);
             if (order != null) order.tick(this, owner(server));
             turret.tick(this, turret.active() ? owner(server) : null);
@@ -636,10 +660,7 @@ public final class DroneEntity extends LivingEntity {
             // Make the shooter available on the first tick its next aim can begin.
             if (order != null && order.action != null && order.action.finishedShot(this)) cancelOrder();
             if (getVehicle() instanceof TripodMinecart cart) alignToRailPassage(cart);
-            else if (power.enabled() && order == null && !following() && !turret.active()
-                    && emitter.aim == 0 && flight == null && getXRot() != 0 && !isPassenger()) {
-                levelPitch();
-            }
+            else lookAlongFlight(position().subtract(before));
         }
     }
 

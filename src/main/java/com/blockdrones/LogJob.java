@@ -43,6 +43,8 @@ final class LogJob {
     private BlockPos resume;
     private UUID leader;
     private BlockPos station;
+    private UUID collector;
+    private DropSweep trunkDrops;
 
     private record LoggingStation(BlockPos pos) {}
 
@@ -50,6 +52,10 @@ final class LogJob {
         root = target = pos;
         species = state;
         this.area = area;
+    }
+
+    boolean pursuing() {
+        return phase == Phase.COLLECT && drops.pursuing() || trunkDrops != null && trunkDrops.pursuing();
     }
 
     boolean assisting() {
@@ -317,6 +323,7 @@ final class LogJob {
             visited.add(found);
             root = target = found;
             species = state;
+            collector = null;
             cut.clear();
             wood.clear();
             logs.clear();
@@ -343,6 +350,20 @@ final class LogJob {
             phase = Phase.COLLECT;
             return;
         }
+        // Once the trunk is open, one helper can recover the leader's
+        // ground drops during the canopy sweep. Leave the shaft clear
+        // during wood cutting and resume the helper's post afterwards.
+        if (job.phase == Phase.CUT && job.logs.isEmpty() && !cut.isEmpty()
+                && (trunkDrops != null || cursor >= 12) && !job.drops.empty()
+                && (job.collector == null || job.collector.equals(drone.getUUID()))) {
+            job.collector = drone.getUUID();
+            if (trunkDrops == null) trunkDrops = new DropSweep(job.drops);
+            if (!trunkDrops.collect(order, drone, owner)) return;
+        }
+        if (trunkDrops != null) {
+            trunkDrops = null;
+            order.goal = Vec3.atBottomCenterOf(station);
+        }
         // One drone opens and occupies the shaft. Helpers cut from separate
         // side stations and only work on the lead's observed tree.
         if (job.phase != Phase.CUT || !drone.position().closerThan(order.goal, 0.001)) return;
@@ -357,6 +378,7 @@ final class LogJob {
                     .min(Comparator.comparingDouble(p -> drone.angularDistance(Vec3.atCenterOf(p).subtract(drone.lensPivot()))))
                     .orElse(null);
             if (next == null) return;
+            cursor = 0;
             target = next;
         }
         if (job.leaves.contains(target)) leaves.add(target);
@@ -376,12 +398,10 @@ final class LogJob {
         if (assisting()) {
             if (phase != Phase.COLLECT) help(order, drone, owner);
             if (phase == Phase.COLLECT) {
-                drone.levelPitch();
                 if (drops.collect(order, drone, owner)) order.stop(drone, owner, drops.full() ? "Cargo full" : null);
             }
             return;
         }
-        if (phase == Phase.COLLECT || phase == Phase.SEARCH) drone.levelPitch();
         if (phase == Phase.COLLECT) {
             if (!drops.collect(order, drone, owner)) return;
             if (resume != null && !drops.full()) {
