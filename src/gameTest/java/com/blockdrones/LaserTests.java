@@ -1,6 +1,8 @@
 package com.blockdrones;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 
 import com.blockdrones.DroneModule.Family;
 import com.blockdrones.LaserEmitter.Mode;
@@ -13,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
@@ -608,17 +611,31 @@ final class LaserTests {
         test.succeed();
     }
 
+    // ring_range contains the entire 32-block sweep plus the lens and blast margin.
+    // GameTest waits for entity tracking in the structure's chunks. Put the south
+    // zombie across a seam every time, including at negative world coordinates.
+    private static BlockPos ringStand(GameTestHelper test) {
+        var base = test.absolutePos(new BlockPos(37, 6, 36));
+        var stand = base.south(Math.floorMod(13 - base.getZ(), 16));
+        var eye = Vec3.atBottomCenterOf(stand).add(0, DroneEntity.LENS_HEIGHT, 0);
+        var bounds = new LaserRay(eye.add(-36, 0, -36), eye.add(36, 0, 36));
+        test.assertTrue(bounds.loaded(test.getLevel(), 0), "loaded Ring range in every direction");
+        return stand;
+    }
+
     static void ring(GameTestHelper test) {
         var owner = player(test);
         var drone = drone(test, owner);
-        drone.snapTo(test.absolutePos(ORIGIN.above(40)), 0, 0);
-        owner.snapTo(test.absolutePos(ORIGIN.above(40).east(2)), 0, 0);
+        var stand = ringStand(test);
+        drone.snapTo(stand, 0, 0);
+        owner.snapTo(stand.east(2), 0, 0);
         var menu = new DroneMenu(1, owner.getInventory(), drone);
         test.assertTrue(!menu.clickMenuButton(owner, Integer.MAX_VALUE), "reject bad count");
         test.assertTrue(menu.clickMenuButton(owner, DroneMenu.settings(17, 31, 53)), "custom plane");
         var laser = drone.emitter;
         laser.mode = Mode.RING;
         laser.modules.setItem(2, module(Family.COMBAT, 3));
+        test.assertTrue(Turret.contacts(drone, owner).isEmpty(), "manual sweep uses fallback angles");
         test.assertValueEqual(laser.request(drone, owner, sky(drone)), Result.AIMING, "Ring start");
         Vec3 first = laser.ring.direction();
         Vec3 normal = null;
@@ -1040,35 +1057,52 @@ final class LaserTests {
         test.succeed();
     }
 
+    private static void startRing(GameTestHelper test, DroneEntity drone, ServerPlayer owner,
+                                  List<LivingEntity> enemies) {
+        var contacts = Turret.contacts(drone, owner);
+        for (var enemy : enemies) {
+            test.assertTrue(test.getLevel().getEntity(enemy.getUUID()) == enemy,
+                    "Ring target tracked at " + enemy.blockPosition());
+            test.assertTrue(contacts.contains(enemy), "Ring target visible at " + enemy.blockPosition());
+        }
+        test.assertTrue(contacts.size() == 4, "exactly four Ring targets, got " + contacts.size());
+        drone.turret.toggle(drone, owner);
+    }
+
     static void ringPlane(GameTestHelper test) {
         var owner = player(test);
         var drone = drone(test, owner);
         var level = test.getLevel();
-        var start = test.absolutePos(ORIGIN.above(87));
+        var start = ringStand(test);
         drone.snapTo(start, 0, 0);
         owner.snapTo(start.east(2).south(2), 90, 0);
         level.setBlockAndUpdate(start.below(), Blockdrones.TRIPOD.get().defaultBlockState());
         drone.emitter.modules.setItem(2, module(Family.COMBAT, 3));
-        var enemies = new java.util.ArrayList<net.minecraft.world.entity.LivingEntity>();
+        var enemies = new ArrayList<LivingEntity>();
         var pedestal = start.east(4).above(2);
         level.setBlockAndUpdate(pedestal, Blocks.BEDROCK.defaultBlockState());
         for (var pos : new BlockPos[]{start.north(5), start.south(5), start.east(4).above(3), start.west(4).below(3)}) {
-            var enemy = test.spawnWithNoFreeWill(EntityTypes.ZOMBIE, TARGET);
-            enemy.snapTo(pos, 0, 0);
-            enemies.add(enemy);
+            enemies.add(test.spawnWithNoFreeWill(EntityTypes.ZOMBIE, test.relativePos(pos)));
         }
-        drone.turret.toggle(drone, owner);
+        startRing(test, drone, owner, enemies);
         for (int t = 0; t < 60; t++) {
             drone.turret.tick(drone, owner);
             if (drone.emitter.aim > 0) drone.emitter.advance(drone, owner);
             if (t == 13) {
                 var heading = drone.emitter.ring.direction();
+                var hit = enemies.stream().filter(e -> !e.isAlive()).findFirst();
+                test.assertTrue(hit.isPresent() && enemies.stream().anyMatch(e -> e.isAlive())
+                        && drone.emitter.mode == Mode.RING && drone.emitter.aim > 0, "reload partway through a live sweep");
                 drone = reload(test, drone);
                 test.assertTrue(heading.distanceToSqr(drone.emitter.ring.direction()) < 1E-10, "keep fitted plane and progress");
+                test.assertTrue(!drone.emitter.ring.reserveHit(hit.orElseThrow().getUUID()), "keep pre-reload hits");
             }
         }
         test.assertTrue(drone.emitter.mode == Mode.RING && drone.emitter.ring.tilt == 0
                 && enemies.stream().noneMatch(e -> e.isAlive()), "one fitted sweep at three heights, preserve fallback");
+        test.assertTrue(drone.emitter.aim == 0 && drone.emitter.ring.complete()
+                && drone.emitter.combat().getDamageValue() == 24 && drone.emitter.orange == 1200,
+                "one complete paid tilted sweep across reload, last result " + drone.emitter.last);
         level.removeBlock(pedestal, false);
         enemies.forEach(net.minecraft.world.entity.Entity::discard);
         drone.discard();
@@ -1080,25 +1114,26 @@ final class LaserTests {
         var owner = player(test);
         var drone = drone(test, owner);
         var level = test.getLevel();
-        var start = test.absolutePos(ORIGIN.above(55));
+        var start = ringStand(test);
         drone.snapTo(start, 0, 0);
         owner.snapTo(start.east(2).south(2), 90, 0);
         level.setBlockAndUpdate(start.below(), Blockdrones.TRIPOD.get().defaultBlockState());
         drone.emitter.modules.setItem(2, module(Family.COMBAT, 3));
-        var enemies = new java.util.ArrayList<net.minecraft.world.entity.LivingEntity>();
+        var enemies = new ArrayList<LivingEntity>();
         for (var dir : Direction.Plane.HORIZONTAL) {
-            var enemy = test.spawnWithNoFreeWill(EntityTypes.ZOMBIE, TARGET);
-            enemy.snapTo(start.relative(dir, 4), 0, 0);
-            enemies.add(enemy);
+            var pos = start.relative(dir, 4);
+            enemies.add(test.spawnWithNoFreeWill(EntityTypes.ZOMBIE, test.relativePos(pos)));
         }
-        drone.turret.toggle(drone, owner);
+        startRing(test, drone, owner, enemies);
         for (int i = 0; i < 45; i++) {
             drone.turret.tick(drone, owner);
             if (drone.emitter.aim > 0) drone.emitter.advance(drone, owner);
         }
         test.assertTrue(drone.emitter.mode == Mode.RING && drone.emitter.orange == 1200
                 && enemies.stream().noneMatch(e -> e.isAlive()), "single sweep clears four zombies");
-        test.assertTrue(drone.getHealth() == 10 && drone.emitter.combat().getDamageValue() == 24, "Ring costs");
+        test.assertTrue(drone.emitter.aim == 0 && drone.emitter.ring.complete(), "level sweep completed");
+        test.assertTrue(drone.getHealth() == 10 && drone.emitter.combat().getDamageValue() == 24,
+                "Ring costs, wear " + drone.emitter.combat().getDamageValue() + " last result " + drone.emitter.last);
         var ring = drone.emitter.ring;
         test.assertTrue(!ring.reserveHit(enemies.getFirst().getUUID()), "no repeated damage");
         test.assertTrue(ring.reserveHit(java.util.UUID.randomUUID()) && ring.reserveHit(java.util.UUID.randomUUID())
