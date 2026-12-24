@@ -2,17 +2,17 @@
 
 Updated 2026-12-24 for [BLOCK-009](BLOCK-009.md). Changes are local. Read README and AGENTS, check the tree, preserve all owner saves and leave the legacy repository untouched. Earlier labs below are historical. The next decision is owner playtest feedback and approval of the next scope.
 
-## Drone Sentry Lab
+## Drone Ring Lab
 
-Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient` from the project root. As **Dev**, open **Singleplayer > Drone Sentry Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Sentry Lab`.
+Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient` from the project root. As **Dev**, open **Singleplayer > Drone Ring Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Ring Lab`.
 
-1. Stay on diamond facing along cyan. Double-tap **Caps Lock** to recruit the powered drone. Wait for the farther husk on orange to turn toward you.
-2. With empty hands, right-click the tripod once. The drone should dock, shoot the farther attacker first and leave the closer husk on cyan unharmed until the next Standard shot about five seconds later.
-3. To reset, close Minecraft and run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\SentryLab-template\Restore.ps1` from the project root. It archives the played copy and restores `runs\SentryLab-template\Drone Sentry Lab`.
+1. Stay on diamond and double-tap **Caps Lock** to recruit both drones. With empty hands, right-click the low tripod on the right. Watch the level sweep clear four husks.
+2. After the sweep, right-click the raised tripod on the left. Watch the second drone tilt its sweep through all four husks at three heights. Each drone should use 24 iron Combat durability and remain at full health.
+3. To reset, close Minecraft and run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\RingLab-template\Restore.ps1` from the project root. It archives the played copy and restores `runs\RingLab-template\Drone Ring Lab`.
 
-[Investigation and verification](BLOCK-009.md#turret-targeting-investigation) cover a GameTest placing its attacker outside the chamber before Minecraft tracked it. Targeting rules are unchanged. The test now crosses a chunk boundary every time and verifies both threats before aiming. All 100 final trials passed. Removing the priority bonus in a separate control build failed all eight trials. Three full 112-test suites, eight unit tests and two simulated Survival client runs passed. No live multiplayer pair. Repeat the client check with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Crew.ps1 -Sentry`.
+The [Ring investigation](BLOCK-009.md#ring-investigation) traced the failures to untracked targets beyond the GameTest chamber and interference between nearby sweeps. The new arena contains every target and the full beam footprint. The south target always crosses a chunk boundary. Targeting and damage rules are unchanged. All 120 focused trials passed. Separate controls disabling plane fitting and limiting damage to three victims failed all eight trials as intended. All 112 GameTests passed in three full runs. Eight unit tests and both simulated Survival client runs passed. No live multiplayer pair. Repeat the client check with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Crew.ps1 -Ring`.
 
-See [Reliability](BLOCK-009.md#drone-reliability-lab), [Cleanup](BLOCK-009.md#drone-cleanup-lab), [Wide](BLOCK-009.md#drone-wide-lab), [Harvest](BLOCK-009.md#drone-harvest-lab), [Reinforcement](BLOCK-009.md#drone-reinforcement-lab), [Crew](BLOCK-009.md#drone-crew-lab), [Reclaim](BLOCK-009.md#drone-reclaim-lab), [Stride](BLOCK-009.md#drone-stride-lab), [Grove](BLOCK-009.md#drone-grove-lab) and [Volley](BLOCK-009.md#drone-volley-lab) for earlier test environments.
+See [Sentry](BLOCK-009.md#drone-sentry-lab), [Reliability](BLOCK-009.md#drone-reliability-lab), [Cleanup](BLOCK-009.md#drone-cleanup-lab), [Wide](BLOCK-009.md#drone-wide-lab), [Harvest](BLOCK-009.md#drone-harvest-lab), [Reinforcement](BLOCK-009.md#drone-reinforcement-lab), [Crew](BLOCK-009.md#drone-crew-lab), [Reclaim](BLOCK-009.md#drone-reclaim-lab), [Stride](BLOCK-009.md#drone-stride-lab), [Grove](BLOCK-009.md#drone-grove-lab) and [Volley](BLOCK-009.md#drone-volley-lab) for earlier test environments.
 
 ## Earlier Drone Rampart Lab
 

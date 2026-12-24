@@ -23,6 +23,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /** Test-Crew.ps1 only. Simulate client input and measure outcomes on the integrated server. */
 @EventBusSubscriber(modid = "blockdrones", value = Dist.CLIENT)
 public final class CrewReplay {
+    private static final String RING = "Drone Ring Lab";
     private static final String SENTRY = "Drone Sentry Lab";
     private static final String RELIABILITY = "Drone Reliability Lab";
     private static final String CLEANUP = "Drone Cleanup Lab";
@@ -71,10 +72,22 @@ public final class CrewReplay {
         }
         if (client.player == null || client.level == null || client.getSingleplayerServer() == null) return;
         var world = client.getSingleplayerServer().getWorldData().getLevelName();
-        if (!SENTRY.equals(world) && !RELIABILITY.equals(world) && !CLEANUP.equals(world) && !WIDE.equals(world) && !WORLD.equals(world) && !REINFORCE.equals(world) && !HARVEST.equals(world)) return;
+        if (!RING.equals(world) && !SENTRY.equals(world) && !RELIABILITY.equals(world) && !CLEANUP.equals(world)
+                && !WIDE.equals(world) && !WORLD.equals(world) && !REINFORCE.equals(world) && !HARVEST.equals(world)) return;
         if (client.gui.screen() instanceof net.minecraft.client.gui.screens.PauseScreen) client.gui.screen().onClose();
         if (tick == 0 && (client.gui.screen() != null || !client.player.onGround())) return;
         int t = ++tick;
+        if (RING.equals(world)) {
+            if (t < 200) aim(client, -10, 64.95, 14);
+            else aim(client, 10, 69.95, 14);
+            switch (t) {
+                case 20, 23 -> key(InputConstants.KEY_CAPSLOCK);
+                case 80, 225 -> mouse(client, InputConstants.PRESS);
+                case 81, 226 -> mouse(client, InputConstants.RELEASE);
+            }
+            if (RingReplay.done || t > 600) client.stop();
+            return;
+        }
         if (SENTRY.equals(world)) {
             aim(client, 0, 64.95, 7);
             switch (t) {
@@ -179,6 +192,10 @@ public final class CrewReplay {
         var server = event.getServer();
         int t = tick;
         if (t < 1 || server.getPlayerList().getPlayers().isEmpty()) return;
+        if (RING.equals(server.getWorldData().getLevelName())) {
+            RingReplay.inspect(server, t);
+            return;
+        }
         if (SENTRY.equals(server.getWorldData().getLevelName())) {
             SentryReplay.inspect(server, t);
             return;

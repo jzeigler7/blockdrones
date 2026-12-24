@@ -85,6 +85,8 @@ Each Cluster ray samples a disk with a radius of 0.16 blocks per block forward, 
 
 ### Ring
 
+[Drone Ring Lab](../planning/BLOCK-009.md#drone-ring-lab) demonstrates a level sweep and a fitted sweep across three heights. The [dedicated tests](../planning/BLOCK-009.md#ring-investigation) also cover targets across chunk boundaries and a mid-sweep reload.
+
 At the start of each manual or autonomous sweep, fit a plane through the eye using up to 12 nearest visible enemies from the same ten-block scan used by TURRET. Consider level shots and planes through enemy pairs. Try a consistent height above their feet for slopes and also try their centers. Score the predicted hits against their actual boxes at the configured beam spacing. Lock the selected basis for the sweep and preserve it on reload. Individual shots still trace real obstructions. Moving or widely scattered enemies can evade the sweep.
 
 Open **Laser settings** in Creative while **IDLE** or open **TURRET settings** to set the number of individual shots (1–32,767, default 24), fallback yaw (0–359°) and tilt (0–90°) for sweeps without visible enemies. Yaw 0 faces south, 90 west, 180 north and 270 east. Tilt 0 is horizontal, 90 vertical. The heading defines a horizontal line in the plane. The other axis tilts upward. The plane passes through the current lens pivot. The sweep returns to its starting direction without duplicating the first beam.

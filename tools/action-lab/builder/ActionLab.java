@@ -132,14 +132,37 @@ public class ActionLab {
         }
     }
 
-    static void sentry() {
+    static void combatDrone(int x, boolean standardOnly) {
         var drone = new DroneEntity(Blockdrones.DRONE.get(), l);
         drone.initializeOwner(UUIDUtil.createOfflinePlayerUUID("Dev"));
-        drone.snapTo(0.5,65,-4.5,0,0);
+        drone.snapTo(x+.5,65,-4.5,0,0);
         drone.power().inventory().setItem(0,new ItemStack(Items.COAL_BLOCK,32));
         drone.emitter.modules.setItem(2,LaserTests.module(DroneModule.Family.COMBAT,3));
-        drone.turret.allowed = 1; // Standard only, one beam per target.
+        if (standardOnly) drone.turret.allowed = 1;
         if (!drone.setPowered(true) || !l.addFreshEntity(drone)) throw new IllegalStateException();
+    }
+
+    static void ringStation(int x, int y, boolean slope) {
+        combatDrone(Integer.signum(x)*2,false);
+        var stand = new BlockPos(x,y,14);
+        fill(x,63,14,x,y-2,14,Blocks.OBSIDIAN);
+        put(x,y-2,14,Blocks.SEA_LANTERN);
+        put(x,y-1,14,Blockdrones.TRIPOD.get());
+        for (var dir : Direction.Plane.HORIZONTAL) {
+            int distance = slope && dir.getAxis() == Direction.Axis.Z ? 5 : 4;
+            var feet = stand.relative(dir,distance).above(slope ? dir.getStepX()*3 : 0);
+            put(feet.getX(),feet.getY()-1,feet.getZ(),Blocks.OBSIDIAN);
+            put(feet.getX(),63,feet.getZ(),slope ? orange : teal);
+            var husk = EntityTypes.HUSK.create(l,EntitySpawnReason.TRIGGERED);
+            husk.snapTo(feet,180,0);
+            husk.setNoAi(true);
+            husk.setPersistenceRequired();
+            if (!l.addFreshEntity(husk)) throw new IllegalStateException();
+        }
+    }
+
+    static void sentry() {
+        combatDrone(0,true);
         put(0,63,7,Blocks.SEA_LANTERN);
         put(0,64,7,Blockdrones.TRIPOD.get());
         // Keep both lanes still. Only the farther husk can acquire the Survival player.
@@ -180,6 +203,7 @@ public class ActionLab {
 
     @SubscribeEvent public static void tick(ServerTickEvent.Post e) {
         var s=e.getServer();
+        boolean ringLab = s.getWorldData().getLevelName().equals("Drone Ring Lab");
         boolean sentry = s.getWorldData().getLevelName().equals("Drone Sentry Lab");
         boolean harvest = s.getWorldData().getLevelName().equals("Drone Harvest Lab");
         boolean wide = s.getWorldData().getLevelName().equals("Drone Wide Lab");
@@ -192,7 +216,7 @@ public class ActionLab {
         grove = stride || s.getWorldData().getLevelName().equals("Drone Grove Lab");
         boolean paint = s.getWorldData().getLevelName().equals("Drone Rampart Lab");
         boolean volley = s.getWorldData().getLevelName().equals("Drone Volley Lab");
-        if (!s.isDedicatedServer() || !sentry && !reinforce && !reclaim && !grove && !paint && !volley && !s.getWorldData().getLevelName().equals("Drone Squad Action Lab")) return;
+        if (!s.isDedicatedServer() || !ringLab && !sentry && !reinforce && !reclaim && !grove && !paint && !volley && !s.getWorldData().getLevelName().equals("Drone Squad Action Lab")) return;
         l=s.overworld();
         if (++ticks==8) {
             var rules=l.getGameRules();
@@ -209,6 +233,15 @@ public class ActionLab {
             fill(-1,63,0,1,63,27,teal);
             fill(-16,63,7,12,63,7,Blocks.SMOOTH_STONE);
             put(0,63,0,Blocks.DIAMOND_BLOCK);
+            if (ringLab) {
+                ringStation(-10,65,false);
+                ringStation(10,70,true);
+                sign(0,66,5,DyeColor.YELLOW,"Stay on diamond","Double Caps","Empty hands","Tap each tripod");
+                sign(-2,66,5,DyeColor.LIGHT_BLUE,"01 Right","Low tripod","Level sweep","4 husks");
+                sign(2,66,5,DyeColor.ORANGE,"02 Left","High tripod","Tilted sweep","3 heights");
+                System.out.println("RING LAB READY");
+                return;
+            }
             if (sentry) {
                 sentry();
                 return;

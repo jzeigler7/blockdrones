@@ -87,6 +87,8 @@ Open a powered drone with **IDLE**, choose **Laser settings** and click the mode
 
 ## Trying TURRET
 
+Try **[Drone Ring Lab](docs/planning/BLOCK-009.md#drone-ring-lab)** as **Dev**. Double-tap Caps Lock on diamond. With empty hands, right-click the low tripod on the right and then the high one on the left. Watch the two drones each clear four husks, first on level ground and then at three heights.
+
 Try **[Drone Sentry Lab](docs/planning/BLOCK-009.md#drone-sentry-lab)** as **Dev**. Double-tap Caps Lock on diamond and right-click the tripod with empty hands. Watch for the shot at the farther attacker on orange before the nearer husk on cyan.
 
 Open a powered drone, expand **IDLE** and select **TURRET**. Select **IDLE** again to stop it. It can equip a usable combat module and deploy a tripod from cargo if needed. Open **TURRET settings** to choose the allowed modes and change the default critical-health behavior from **Escape and fire** to **Hold position**. The drone flies to the nearest free visible tripod or tripod cart within five blocks on each axis and engages visible threats within ten blocks. Destroying the stand leaves [TURRET](docs/catalogs/TURRET.md) running with recoil. Removing the module ends it.
