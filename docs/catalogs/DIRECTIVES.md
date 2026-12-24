@@ -33,9 +33,9 @@ Descriptions below record the owner's directions and indicate details to specify
 | Working directive | Purpose and scope | Details to define |
 | --- | --- | --- |
 | MINE | [Single exposed block](../planning/BLOCK-009.md) implemented. Equipment and cargo constrain the current single cut. Legacy mining/visual harvesting are strong reference candidates. Multiple squads may work in separate areas for a facility. | Resource priorities, excavation and exploration policy, boundaries, quota, behavior when inventory fills/equipment breaks, delivery and reporting. |
-| LOG | Harvest trees in configurable area; can coordinate in a grid with other drones. | Tree detection, area partitioning, harvest method, replanting relationship, completion. |
-| PLANT_TREES | Plant trees individually or in coordinated grids. | Saplings, terrain, spacing, area, planting conditions. |
-| FARM_CROPS | [A connected patch](../planning/BLOCK-009.md) of wheat, carrots, potatoes and beetroot. Collect real drops and replant from cargo. | Crop types, farmland, planting, harvest maturity, irrigation, facility interface. |
+| LOG | [Tap a trunk](../planning/BLOCK-009.md#drone-grove-lab) for one tree or hold for more visible trees. Enter the base, clear wood and foliage, collect drops and idle. | Configurable regions, coordinated workers and complex trees. |
+| PLANT_TREES | PLNT sends one sapling carrier to one site or a bounded set of visible sites. Apply carried bone meal after planting. | Coordinated planting and custom spacing. |
+| FARM_CROPS | Cut mature wheat, carrots, potatoes and beetroot in a connected patch before bulk pickup. Replant from cargo, fertilize and harvest mature regrowth. Idle on full cargo. | Additional crop types, irrigation and facility interface. |
 | HUNT | Pursue designated mobs for desired drops. | Target selection, loot acquisition, search limits, combat delegation and failure. |
 | PILLAGE | Enter a village and extract items from discovered chests. Reference legacy implementation selectively. | Village bounds, chest discovery under line-of-sight constraints, target filters, inventory limits, ownership, completion. |
 
@@ -137,7 +137,7 @@ This is a documentation convention, not a mandate for a specific Java interface 
 
 ## 5. Open decisions and next review
 
-- FOLLOW and TURRET are implemented. [Contextual dispatch](../planning/BLOCK-009.md) includes MOVE, an unbraced or exact tripod assignment, single-block MINE, local FARM_CROPS and one-target KILL. DEFEND_PLAYER and general mining remain future work.
+- FOLLOW and TURRET are implemented. [Contextual dispatch](../planning/BLOCK-009.md) includes MOVE, an unbraced or exact tripod assignment, single-block MINE, local FARM_CROPS, LOG and one-target KILL. PLNT is a temporary FOLLOW action. DEFEND_PLAYER and general mining remain future work.
 - Settle combat policy architecture later with concrete combat scenarios; do not create a separate directive for every enemy count or hardcode every maneuver.
 - Define powered-down IDLE wake/landing behavior, general unassigned behavior, emergency fuel and maintenance fallback, and what constitutes valid protection by an escort.
 - Decide the division between facility, port, force and general command directives; avoid duplicative management abstractions.

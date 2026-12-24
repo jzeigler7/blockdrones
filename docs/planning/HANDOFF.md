@@ -2,18 +2,20 @@
 
 Updated 2026-12-23 for [BLOCK-009](BLOCK-009.md). Changes are local. Read README and AGENTS, check the tree, preserve all owner saves and leave the legacy repository untouched. Earlier labs below are historical. The next decision is owner playtest feedback and approval of the next scope.
 
-## Drone Volley Lab
+## Drone Grove Lab
 
-The owner requested held RAP following the crosshair and persistent Cannon aim after another shot destroys the target. The owner also observed carrots left on the ground after FARM_CROPS. See [verification and limits](BLOCK-009.md#volley-behavior-and-verification). Use action protocol 3 on both sides.
+Use Java 25 and the same build on client and server (action protocol 4, laser protocol 5). Start IntelliJ **Client** with `Blockdrones.main` or run `.\gradlew.bat runClient` from the repository root. As **Dev**, choose **Singleplayer > Drone Grove Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Grove Lab`.
 
-Open IntelliJ **Client** using Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient` from the project root. As **Dev**, choose **Singleplayer > Drone Volley Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Volley Lab`.
+1. Double-tap Caps Lock on diamond for 18 powered followers. Press **J**, type **SHEL** and hit Enter. Tap right-click, try walking, then right-click a guard to release.
+2. Equip **STD**, **CLU** and finally **CAN** the same way. Hold right-click and sweep across the targets on obsidian. Change aim during charging. Stay clear of blasts. Allow five seconds between modes. Cannon cooldown lasts a minute.
+3. Press **Q** to clear the selected control. With both hands empty, tap the carrots. Watch the worker cut the field, collect, plant, fertilize and recut. Inspect cargo after it goes IDLE.
+4. Tap the oak trunk for one tree. Hold on the birch trunk for more, including the wide spruce. Watch entry at the stump and inspect the wood and any leaf drops.
+5. Equip **PLNT** and tap the dirt on moss. Hold on another patch of clear soil for more sites. Each of the six workers starts with four oak saplings and ten bone meal. Growth varies.
+6. Close Minecraft. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\GroveLab-template\Restore.ps1` from the project root. It archives the played copy and restores `runs\GroveLab-template\Drone Grove Lab`.
 
-1. Stay on diamond. Double-tap Caps Lock for 18 powered followers. Press **J**, type **RAP** and press Enter. Hold right-click and sweep the three targets on obsidian. Release to stop. A tap gives one shot.
-2. Equip **CAN** the same way. Right-click the target on glass twice about half a second apart. Keep clear of the blast. Listen for two overlapping charges. Watch the second shot continue toward the original point after the first opens the panel.
-3. Clear the selected control with **Q**. With both hands empty, tap a mature carrot. Give the worker about 25 seconds to finish all 12 plants. Inspect the replanted field, nearby ground and farmer's cargo.
-4. Close the game. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\VolleyLab-template\Restore.ps1` from the project root. This archives the played copy and restores `runs\VolleyLab-template\Drone Volley Lab`.
+[Behavior and verification](BLOCK-009.md#grove-verification) cover eight passing unit tests and 94 dedicated GameTests. Simulated Survival input verified 17 guards, held fire, eight replanted beds with no loose carrots, 17 recovered logs and four spent saplings. All 36 reset files matched. Logging and planting use bounded searches. Keep area logging away from builds and expect variable growth and drops. No physical input or live multiplayer pair was tested.
 
-Eight unit tests and 89 GameTests passed. Simulated Survival input produced 122 RAP shots from 12 drones with no early repeat. Both Cannons fired. All 12 carrots were replanted and no loose carrots remained. Reset verified across 36 files. Pickup requires physical reach, cargo room and a visible drop within four blocks. No live multiplayer pair or physical input test. Next decision is owner feedback on the new controls.
+See the [earlier Volley Lab](BLOCK-009.md#drone-volley-lab) for the original RAP and Cannon tests.
 
 ## Earlier Drone Rampart Lab
 

@@ -119,9 +119,13 @@ After the chassis passes and leaves an air gap, turn back toward the entrance. R
 
 ### Squad use
 
-[BLOCK-009](../planning/BLOCK-009.md) uses the same red placement checks for ground-supported walls. For WALL and strokes drawn with SHEL, the owner selects ground within 64 blocks. Red reaches up to 72 blocks from the lens pivot to allow the front rows to work from formation. A tap on WALL requests three columns. A stroke follows the selected footprint. Each column is three blocks high and each successful placement spends one eligible cargo block. An assigned farm worker uses a real Agricultural module, its tier cooldown and one hoe-equivalent wear per mature harvest. A seed or crop from cargo pays for each successful replant. Tactical orange controls start aiming from formation in Survival. The 32-block beam range is measured from the drone. The separate V trigger is still Creative-only. With RAP selected, tap for one trigger or hold Use for [rotating squad fire](../planning/BLOCK-009.md#drone-volley-lab). The server resamples the crosshair and updates in-progress aims. Each drone can fire every five ticks, overlapping aim and cooldown. Releasing Use cancels unfinished repeats and preserves the initial tap. A CAN order aimed at a block retains its original spread-adjusted point throughout the charge even when another beam destroys the block. At emission the real beam still tests the first collision and safety of the resulting shot. All five modes share existing costs, aim, collision and cooldowns.
+[BLOCK-009](../planning/BLOCK-009.md) uses the same red placement checks for ground-supported walls. For WALL and strokes drawn with SHEL, the owner selects ground within 64 blocks. Red reaches up to 72 blocks from the lens pivot to allow the front rows to work from formation. A tap on WALL requests three columns. A stroke follows the selected footprint. Each column is three blocks high and each successful placement spends one eligible cargo block. An assigned farm worker uses a real Agricultural module, its tier cooldown and one hoe-equivalent wear per mature harvest. A seed or crop from cargo pays for each successful replant. Tactical orange controls start aiming from formation in Survival. The 32-block beam range is measured from the drone. The separate V trigger is still Creative-only.
 
-## 6. Other colors (approved direction, future tickets)
+Hold STD, RAP, CLU or CAN for [rotating squad fire](../planning/BLOCK-009.md#drone-grove-lab). Sample the crosshair once per server tick. Update Standard, Rapid and Cluster aim while held. Each Cannon fixes its spread-adjusted point when charging begins, even for a moving entity or a block destroyed before emission. Release ends repeats. A committed Cannon charge or paid Cluster burst can finish. Keep the current first-collision, safety, wear and per-drone cooldown checks. Aim can overlap the end of cooldown. RING remains single-use per press.
+
+LOG uses green with Extraction axe wear on exposed trunk and branch logs. In the opened trunk only, allow contact cuts from a cell the worker has already cleared of wood. Keep the first-hit test. Use Agricultural hoe wear on leaves where available and bare-hand yield otherwise. PLNT and FARM_CROPS use paid red placement and white fertilization. Bone meal comes from worker cargo and uses vanilla growth rolls and events.
+
+## 6. Other colors
 
 | Color | Role | Resource / constraint |
 | --- | --- | --- |
@@ -129,9 +133,9 @@ After the chassis passes and leaves an air gap, turn back toward the entrance. R
 | Yellow (gold) | Direct communication/delegation | Proximity and line of sight; obey future command permissions, no automatic faction-wide telemetry. |
 | Purple | Allegiance conversion | Exceptional and extremely difficult to obtain/use; hierarchy conversion is a desired direction, specific acquisition, cost, consent/permissions and rules unresolved. |
 | Black | Ignition | Flint-and-steel-equivalent real resource/durability; exact provision/module interaction unresolved. |
-| White | Fertilization | Real bone meal, with valid vanilla fertilization behavior. |
+| White | Fertilization | Implemented for new crops and saplings in [BLOCK-009](../planning/BLOCK-009.md#drone-grove-lab). |
 
-These roles replace earlier proposals for green placement and individual colored weapon items. The above does not authorize implementation now; different colors need consistent visual/audio cues when their actions are implemented.
+These roles replace earlier proposals for green placement and individual colored weapon items. Blue, yellow, purple and black remain future work.
 
 ## 7. Testing and architecture
 

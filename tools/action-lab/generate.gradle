@@ -1,6 +1,9 @@
 allprojects {
     afterEvaluate {
         sourceSets.gameTest.java.srcDir("tools/action-lab/builder")
-        neoForge.runs.server.gameDirectory = file(project.hasProperty("volley") ? "runs/009/volley-host" : project.hasProperty("rampart") ? "runs/009/rampart-host" : "runs/009/host")
+        def host = project.hasProperty("grove") ? "grove-host" :
+                project.hasProperty("volley") ? "volley-host" :
+                project.hasProperty("rampart") ? "rampart-host" : "host"
+        neoForge.runs.server.gameDirectory = file("runs/009/" + host)
     }
 }

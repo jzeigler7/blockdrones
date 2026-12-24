@@ -42,17 +42,20 @@ For a larger squad, try **[Drone Hundred Lab](docs/planning/BLOCK-008.md#drone-h
 
 Open **Drone Squad Action Lab** as **Dev**. [The lab guide](docs/planning/BLOCK-009.md#drone-squad-action-lab) includes the reset command and station map. Double-tap Caps Lock at spawn and walk a few blocks along cyan, past the signs.
 
-With both hands empty, keep the crosshair on the target. **Right-click** ordinary ground to send one follower to hover, **double-click** a block to mine it or **hold** to post an unbraced turret. Tap an empty tripod to dock, a ripe crop to farm or a hostile mob to pursue it. Each dispatch removes one drone from FOLLOW. Recall finished workers with Caps Lock. Use the drone menu to stop TURRET or dismiss and call the whole group.
+With both hands empty, keep the crosshair on the target. **Right-click** ordinary ground to send one follower to hover, **double-click** a block to mine it or **hold** to post an unbraced turret. Tap an empty tripod to dock, a ripe crop to farm or a hostile mob to pursue it. On a natural trunk, tap for one tree or hold for more visible trees. A worker needs an Extraction module for logs. Each dispatch removes one drone from FOLLOW. Recall finished workers with Caps Lock. Use the drone menu to stop TURRET or dismiss and call the whole group.
 
 Press **J**, type a code and press **Enter**. Aim and right-click to use the selected control. These temporary actions keep the drone in FOLLOW. The control is reusable. **Q** clears it. Real items always take priority over virtual slots.
 
 | Code | Action |
 | --- | --- |
-| STD | One Standard shot |
-| RAP | Tap for one Rapid shot or hold Use and sweep your crosshair for rotating squad fire |
-| CAN / CLU / RING | Charged Cannon, six-beam Cluster or configured Ring |
-| SHEL | Tap to lock in place while guards box you in. Right-click a guard or tap SHEL again to release |
+| STD / RAP / CLU | Tap for one Standard shot, Rapid shot or Cluster burst. Hold to rotate ready drones as you sweep your crosshair |
+| CAN | Tap or hold for Cannon fire. Each drone locks its own aim when charging starts |
+| RING | One configured sweep |
+| SHEL | Tap to lock in place and snap guards into clear cells. Right-click a guard or tap SHEL again to release |
+| PLNT | Aim at soil. Tap for one sapling or hold to send one carrier to plant its supply at visible sites |
 | WALL | Tap solid ground for a 3 by 3 wall. Hold and trace a path for three-block-high cover |
+
+Try **[Drone Grove Lab](docs/planning/BLOCK-009.md#drone-grove-lab)** as **Dev**. Double-tap Caps Lock on diamond. Test SHEL, sweep the range with STD and CLU, then move your aim while charging CAN. Clear the control with Q. Tap the carrots, tap the oak trunk and hold on the birch trunk. Use PLNT on the dirt. Workers spend carried bone meal on new plants. Farmers cut mature crops before collecting, replant and harvest again if growth succeeds.
 
 Open **[Drone Volley Lab](docs/planning/BLOCK-009.md#drone-volley-lab)** as **Dev**. Double-tap Caps Lock and sweep RAP across the three targets. Click CAN twice on the same glass panel before the first shot fires. Both drones keep their aim if the first shot breaks the target. Clear the selected control with Q and tap the ripe carrots with both hands empty. Watch the farmer retrieve scattered drops before replanting.
 
