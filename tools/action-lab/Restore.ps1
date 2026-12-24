@@ -1,6 +1,10 @@
 # Run with Minecraft closed. Keep every previous playthrough outside saves.
 $ErrorActionPreference = 'Stop'
-$name = 'Drone Squad Action Lab'
+$name = if ((Split-Path $PSScriptRoot -Leaf) -eq 'RampartLab-template') {
+    'Drone Rampart Lab'
+} else {
+    'Drone Squad Action Lab'
+}
 $template = Join-Path $PSScriptRoot $name
 $saves = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\client\saves'))
 $destination = Join-Path $saves $name

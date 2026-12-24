@@ -113,7 +113,8 @@ public class ActionLab {
 
     @SubscribeEvent public static void tick(ServerTickEvent.Post e) {
         var s=e.getServer();
-        if (!s.isDedicatedServer() || !s.getWorldData().getLevelName().equals("Drone Squad Action Lab")) return;
+        boolean paint = s.getWorldData().getLevelName().equals("Drone Rampart Lab");
+        if (!s.isDedicatedServer() || !paint && !s.getWorldData().getLevelName().equals("Drone Squad Action Lab")) return;
         l=s.overworld();
         if (++ticks==8) {
             var rules=l.getGameRules();
@@ -131,6 +132,29 @@ public class ActionLab {
             fill(-16,63,7,12,63,7,Blocks.SMOOTH_STONE);
             put(0,63,0,Blocks.DIAMOND_BLOCK);
             for (int i=0;i<18;i++) drone(i);
+            if (paint) {
+                fill(-10,63,8,10,63,20,Blocks.SMOOTH_STONE);
+                fill(-8,63,13,-4,63,15,orange);
+                put(-6,63,14,Blocks.GOLD_BLOCK);
+                fill(1,63,15,7,63,15,teal);
+                fill(7,63,10,7,63,15,teal);
+                sign(-4,67,6,DyeColor.LIGHT_BLUE,"01 SHEL","Double Caps","J then SHEL","Tap to box in");
+                sign(4,67,6,DyeColor.LIME,"02 Release","Use a guard","to release","or tap SHEL");
+                sign(-10,65,18,DyeColor.YELLOW,"03 WALL","Tap gold","3 by 3 wall","9 blocks");
+                sign(10,65,18,DyeColor.LIGHT_BLUE,"04 Brush","Hold WALL","Trace cyan","Release");
+                sign(0,67,22,DyeColor.ORANGE,"05 Fire","J then STD","Aim at husks","from diamond");
+                for (int x : new int[]{-8,0,8}) {
+                    fill(x-2,64,27,x+2,67,27,Blocks.BRICKS);
+                    put(x,65,27,Blocks.TARGET);
+                    var mob=EntityTypes.HUSK.create(l,EntitySpawnReason.TRIGGERED);
+                    mob.snapTo(x+.5,64,24.5,180,0);
+                    mob.setNoAi(true);
+                    mob.setPersistenceRequired();
+                    l.addFreshEntity(mob);
+                }
+                System.out.println("RAMPART LAB READY");
+                return;
+            }
             sign(-3,65,3,DyeColor.LIGHT_BLUE,"01 Recruit","Double-tap","Caps Lock","18 on lamps");
             sign(3,65,3,DyeColor.LIME,"02 Actions","J then code","Enter to equip","Use / Q drops");
             sign(6,65,3,DyeColor.YELLOW,"03 SHEL","Call 1 or 18","Use to toggle","physical cover");
@@ -152,7 +176,7 @@ public class ActionLab {
             fill(-15,63,9,-15,63,11,Blocks.WATER);
             sign(-13,66,13,DyeColor.LIME,"08 Farm","Tap ripe crop","Middle young","Check seeds");
             fill(-8,63,20,-4,63,22,orange);
-            sign(-9,65,22,DyeColor.YELLOW,"09 WALL","J then WALL","Aim at orange","6 cargo blocks");
+            sign(-9,65,22,DyeColor.YELLOW,"09 WALL","J then WALL","Aim at orange","9 cargo blocks");
             range();
             System.out.println("ACTION LAB READY");
         }

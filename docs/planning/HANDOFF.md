@@ -2,7 +2,18 @@
 
 Updated 2026-12-23 for [BLOCK-009](BLOCK-009.md). Changes are local. Read README and AGENTS, check the tree, preserve all owner saves and leave the legacy repository untouched. Earlier labs below are historical. The next decision is owner playtest feedback and approval of the next scope.
 
-## Drone Squad Action Lab
+## Drone Rampart Lab
+
+The [BLOCK-009 follow-up](BLOCK-009.md#drone-rampart-lab) adds painted walls, stationary cover and formation firing. Keep action protocol 2 on both sides. Launch IntelliJ **Client** on Java 25 with `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, open **Singleplayer > Drone Rampart Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Rampart Lab`.
+
+1. Double-tap Caps Lock on diamond. Use **J**, the code and Enter to equip **STD**. Right-click a husk. Watch combat drones take the front slots.
+2. Equip **SHEL**. Tap, try walking and let the 17 guards box you in. Q clears the control. Right-click a guard to release the shell and watch the squad regroup.
+3. Tap **WALL** on gold. Hold Use with WALL or SHEL, trace the cyan L and release. Check the nine-block wall and the 36-block bend.
+4. With the game closed, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\RampartLab-template\Restore.ps1` from the project root to archive the previous run and restore the pristine save.
+
+[Rampart verification](BLOCK-009.md#rampart-verification) covers eight passing JUnit tests, 85 dedicated GameTests and simulated Dev input. Both boxes reached 17 guards and both releases returned all 18 followers. The 45 placements cost exactly 45 blocks. All 38 restored files matched. Use open overhead space. Obstructions or small squads can leave gaps. Existing orange aim delays still apply. No live multiplayer pair or physical input test. The next decision is owner feedback on the feel of drawing and firing.
+
+## Earlier Drone Squad Action Lab
 
 Launch **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient` from the project root. Use **Dev** and select **Singleplayer > Drone Squad Action Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Squad Action Lab`.
 
@@ -10,7 +21,7 @@ Launch **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runC
 2. Press J, type SHEL and hit Enter. Right-click to form and release. Try WALL on orange, then STD, RAP, CLU, CAN and RING at the range. Keep clear of blasts. Q removes a control. Use the cabin barrels for full-bar and equipment checks.
 3. Close the game. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\ActionLab-template\Restore.ps1` to archive the played copy and restore `runs\ActionLab-template\Drone Squad Action Lab`. All 38 files matched.
 
-[Verification and defaults](BLOCK-009.md#verification) cover eight passing JUnit tests, 82 passing dedicated GameTests and simulated single-player input. Both sides need the updated mod. The console uses session-only controls. RAP is discrete, SHEL takes up to 17 and WALL uses one builder. No live multiplayer pair or physical input test. Six stretch codes remain unregistered. The owner has not yet evaluated timing or balance.
+[Verification and defaults](BLOCK-009.md#verification) cover eight passing JUnit tests, 82 passing dedicated GameTests and simulated single-player input. Both sides need the updated mod. The console uses session-only controls. The Rampart update supersedes the original shell and wall defaults. No live multiplayer pair or physical input test. Six stretch codes remain unregistered. The owner has not yet evaluated timing or balance.
 
 ## Drone Call Lab
 

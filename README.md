@@ -50,8 +50,10 @@ Press **J**, type a code and press **Enter**. Aim and right-click to use the sel
 | --- | --- |
 | STD / RAP | One Standard or Rapid shot |
 | CAN / CLU / RING | Charged Cannon, six-beam Cluster or configured Ring |
-| SHEL | Toggle a physical guard around you |
-| WALL | Aim at solid ground to build up to six blocks of cover from cargo |
+| SHEL | Tap to lock in place while guards box you in. Right-click a guard or tap SHEL again to release |
+| WALL | Tap solid ground for a 3 by 3 wall. Hold and trace a path for three-block-high cover |
+
+Try **[Drone Rampart Lab](docs/planning/BLOCK-009.md#drone-rampart-lab)** as **Dev**. Double-tap Caps Lock on diamond. Select STD to bring armed followers forward and shoot from formation. Try SHEL in the clearing, then WALL on gold. With WALL or SHEL selected, hold Use and sweep the crosshair across the cyan ground. Release to build from cargo. Each column costs three blocks. Keep the ground in view and at least four blocks away.
 
 ## Trying the integrated laser
 
