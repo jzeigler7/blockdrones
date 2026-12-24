@@ -87,6 +87,8 @@ Open a powered drone with **IDLE**, choose **Laser settings** and click the mode
 
 ## Trying TURRET
 
+Try **[Drone Sentry Lab](docs/planning/BLOCK-009.md#drone-sentry-lab)** as **Dev**. Double-tap Caps Lock on diamond and right-click the tripod with empty hands. Watch for the shot at the farther attacker on orange before the nearer husk on cyan.
+
 Open a powered drone, expand **IDLE** and select **TURRET**. Select **IDLE** again to stop it. It can equip a usable combat module and deploy a tripod from cargo if needed. Open **TURRET settings** to choose the allowed modes and change the default critical-health behavior from **Escape and fire** to **Hold position**. The drone flies to the nearest free visible tripod or tripod cart within five blocks on each axis and engages visible threats within ten blocks. Destroying the stand leaves [TURRET](docs/catalogs/TURRET.md) running with recoil. Removing the module ends it.
 
 For rail defense, combine a **Minecart** and **Drone Tripod** in any crafting grid or find **Minecart with Tripod** under Tools & Utilities. Place it on rails with one full block clear above it. Select **TURRET** on a nearby equipped drone. A loaded cart fits a two-block tunnel and stops before a one-block opening. **IDLE** and emergency escape undock the drone. The drone keeps its tunnel angle on exit until it needs to aim again. Try the five tracks in **[Drone Circuit Lab](docs/planning/HANDOFF.md#drone-circuit-lab)**. The fifth track loops through four curves, a climb, a glass bridge and a covered descent.

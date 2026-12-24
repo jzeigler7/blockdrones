@@ -11,6 +11,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -131,6 +132,34 @@ public class ActionLab {
         }
     }
 
+    static void sentry() {
+        var drone = new DroneEntity(Blockdrones.DRONE.get(), l);
+        drone.initializeOwner(UUIDUtil.createOfflinePlayerUUID("Dev"));
+        drone.snapTo(0.5,65,-4.5,0,0);
+        drone.power().inventory().setItem(0,new ItemStack(Items.COAL_BLOCK,32));
+        drone.emitter.modules.setItem(2,LaserTests.module(DroneModule.Family.COMBAT,3));
+        drone.turret.allowed = 1; // Standard only, one beam per target.
+        if (!drone.setPowered(true) || !l.addFreshEntity(drone)) throw new IllegalStateException();
+        put(0,63,7,Blocks.SEA_LANTERN);
+        put(0,64,7,Blockdrones.TRIPOD.get());
+        // Keep both lanes still. Only the farther husk can acquire the Survival player.
+        for (int x : new int[]{-4,6}) {
+            int z = x < 0 ? 7 : 10;
+            put(x,63,z,x < 0 ? teal : orange);
+            var husk = EntityTypes.HUSK.create(l,EntitySpawnReason.TRIGGERED);
+            husk.snapTo(x+.5,64,z+.5,180,0);
+            husk.setNoAi(x < 0);
+            husk.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            husk.setPersistenceRequired();
+            if (!l.addFreshEntity(husk)) throw new IllegalStateException();
+        }
+        sign(-3,67,4,DyeColor.LIGHT_BLUE,"Stand on diamond","Double Caps","Empty hands","Tap tripod");
+        sign(3,67,4,DyeColor.YELLOW,"Watch the shots","Orange first","Cyan second","5 seconds later");
+        sign(6,66,11,DyeColor.ORANGE,"01 Attacker","Targets you");
+        sign(-4,66,8,DyeColor.CYAN,"02 Nearer husk","No target");
+        System.out.println("SENTRY LAB READY");
+    }
+
     static void range() {
         fill(-25,63,28,25,63,52,Blocks.SMOOTH_STONE);
         for (int x=-24;x<=24;x+=8) {
@@ -151,6 +180,7 @@ public class ActionLab {
 
     @SubscribeEvent public static void tick(ServerTickEvent.Post e) {
         var s=e.getServer();
+        boolean sentry = s.getWorldData().getLevelName().equals("Drone Sentry Lab");
         boolean harvest = s.getWorldData().getLevelName().equals("Drone Harvest Lab");
         boolean wide = s.getWorldData().getLevelName().equals("Drone Wide Lab");
         cleanup = s.getWorldData().getLevelName().equals("Drone Cleanup Lab");
@@ -162,7 +192,7 @@ public class ActionLab {
         grove = stride || s.getWorldData().getLevelName().equals("Drone Grove Lab");
         boolean paint = s.getWorldData().getLevelName().equals("Drone Rampart Lab");
         boolean volley = s.getWorldData().getLevelName().equals("Drone Volley Lab");
-        if (!s.isDedicatedServer() || !reinforce && !reclaim && !grove && !paint && !volley && !s.getWorldData().getLevelName().equals("Drone Squad Action Lab")) return;
+        if (!s.isDedicatedServer() || !sentry && !reinforce && !reclaim && !grove && !paint && !volley && !s.getWorldData().getLevelName().equals("Drone Squad Action Lab")) return;
         l=s.overworld();
         if (++ticks==8) {
             var rules=l.getGameRules();
@@ -179,6 +209,10 @@ public class ActionLab {
             fill(-1,63,0,1,63,27,teal);
             fill(-16,63,7,12,63,7,Blocks.SMOOTH_STONE);
             put(0,63,0,Blocks.DIAMOND_BLOCK);
+            if (sentry) {
+                sentry();
+                return;
+            }
             if (reliability) {
                 for (int i=2;i<=6;i++) drone(i);
                 fill(-11,63,10,-5,63,12,Blocks.FARMLAND);

@@ -41,6 +41,8 @@ The owner can switch between **Escape and fire** (default) and **Hold position**
 
 ## Target selection
 
+[Drone Sentry Lab](../planning/BLOCK-009.md#drone-sentry-lab) demonstrates priority for a mob attacking the owner. The [dedicated test](../planning/BLOCK-009.md#turret-targeting-investigation) covers a mob attacking the drone across a chunk boundary.
+
 Look for live, visible enemies within a ten-block sphere of the drone. Eligible targets include vanilla enemies, unaligned Survival players subject to server PvP rules, and drones of other owners. Spare the owner, same-owner drones, allies, non-Survival players and passive mobs. Treat neutral enemies as threats only when attacking the drone or owner. Ownership and vanilla team relationships are the current alignment signals. The drone checks team relationships between owners when they are online. With the owner offline, the drone can still hit enemy mobs and foreign drones directly. Player shots require owner permission checks and terrain blasts require the owner in the same dimension.
 
 Current targeting defaults favor active attackers of the drone or owner, then the nearer threat. Break ties by entity ID. Scan up to 64 nearby living candidates per acquisition, normally every five ticks while searching. Aim follows the visible target during charging. Losing the target or sight cancels a pending shot. A started Ring completes the sweep, checking each individual ray. Suppress shots into non-targets and risky terrain impacts near the drone or visible bystanders. Explosions and terrain damage remain possible.
