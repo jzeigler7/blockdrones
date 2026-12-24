@@ -6,6 +6,8 @@ Updated 2026-12-24 for [BLOCK-009](BLOCK-009.md). Changes are local. Read README
 
 [BLOCK-010 — Personal Guardian: autonomous DEFEND_PLAYER](BLOCK-010.md) is the recommended next ticket. It builds on FOLLOW and TURRET for persistent autonomous mobile protection of the owner, then small coordinated guard groups, with a required resettable Drone Guardian Lab. Owner approval and BLOCK-009 playtest feedback remain outstanding. No implementation has started under BLOCK-010.
 
+The owner also approved the [integrated benchmark strategy](INTEGRATED_BENCHMARKS.md) on 2026-12-24. [BLOCK-011 — Benchmark I: Personal Guardian Homestead](BLOCK-011.md) is drafted as the dedicated benchmark immediately after the verified completion of BLOCK-010, including its small guard group; retain the Guardian Lab and all focused tests. No integrated benchmark has been generated or verified yet. This draft does not grant implementation authorization or alter BLOCK-010's scope.
+
 ## GameTest arena audit
 
 Launch `C:\Users\jacob\OneDrive\Documents\Blockdrones\tools\action-lab\Test-Arenas.ps1` from the project root with Java 25 using `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Arenas.ps1`. Rerun to reset the disposable dedicated world. Look for 336 verified trials in `runs\gameTestServer\repeat.xml`, including both tunnel and escape cases, the two timed blast scenarios and wide-wall recovery. Focused repeats also write this file.

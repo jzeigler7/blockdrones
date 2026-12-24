@@ -12,11 +12,13 @@ BLOCK-000 established the development environment. [BLOCK-001](BLOCK-001.md) add
 
 **Proposed next ticket (awaiting owner approval):** [BLOCK-010 — Personal Guardian: autonomous DEFEND_PLAYER](BLOCK-010.md). Complete autonomous mobile owner protection and a small coordinated guard group using existing flight, targeting and laser capabilities before another major subsystem. This ticket is a draft, not implementation authorization.
 
+**Following verified BLOCK-010 (proposed):** [BLOCK-011 — Benchmark I: Personal Guardian Homestead](BLOCK-011.md). Generate and verify the first integrated, resettable Survival benchmark across all implemented gameplay through the Personal Guardian milestone before opening another major subsystem. Keep the focused Guardian Lab. Follow the recurring [integrated benchmark strategy](INTEGRATED_BENCHMARKS.md) (roughly every 3–5 substantial tickets or major gameplay milestone, with relevant regression passes in the latest benchmark between checkpoints). This is a separate draft ticket; no benchmark generation or new gameplay is yet authorized.
+
 1. Research and recommend a technology stack; obtain owner approval.
 2. Bootstrap from an official template or development kit, verify reproducible build and mod loading, and establish tests and development run commands. Preserve documentation and existing Git history. Do not implement gameplay during bootstrap.
 3. Execute [Personal Guardian](PERSONAL_GUARDIAN.md) in small reviewable stages: shared entity mechanics, inventory and equipment, GUI, IDLE and DEFEND_PLAYER, navigation and combat refinements, coordinated multi-defender behavior, then item-enabled tactics and validation.
 
-No exhaustive catalog completion is necessary. Derive only the actions required for each approved directive, and keep shared mechanics consistent. Numerical tuning is for playtesting.
+No exhaustive catalog completion is necessary. Derive only the actions required for each approved directive, and keep shared mechanics consistent. Numerical tuning is for playtesting. Benchmark I validates the combined implemented milestone; future benchmark coverage follows actual approved implementation rather than the aspirational catalog.
 
 ## Approved future player control designs (separate tickets required)
 
