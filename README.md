@@ -57,6 +57,8 @@ Press **J**, type a code and press **Enter**. Aim and right-click to use the sel
 | WALL | Tap for 3 by 3. Trace the ground for three-high cover. Drag from the ground up and across for a vertical rectangle |
 | ARMR | Right-click to equip the best available player armor from squad cargo. Replaced pieces go back to their carriers |
 
+Try **[Drone Cleanup Lab](docs/planning/BLOCK-009.md#drone-cleanup-lab)** as **Dev**. Double-tap Caps Lock, equip RCLW and tap the mixed wall once. Watch the iron cutters collect drops while the diamond cutter breaks obsidian.
+
 Try **[Drone Wide Lab](docs/planning/BLOCK-009.md#drone-wide-lab)** as **Dev**. Double-tap Caps Lock on diamond, tap a ripe carrot four times and use RCLW nine times on the big wall. Farmers look down in flight. Recyclers work down separate columns and collect as each strip clears.
 
 Try **[Drone Harvest Lab](docs/planning/BLOCK-009.md#drone-harvest-lab)** as **Dev**. Watch a powered drone pick up gold behind you, then double-tap Caps Lock on diamond. With empty hands tap the same ripe carrot four times. Watch the farmers keep their eyes pointed at the ground as they fly. One worker collects while the others keep cutting. Powered drones also pick up nearby loose items between orders.

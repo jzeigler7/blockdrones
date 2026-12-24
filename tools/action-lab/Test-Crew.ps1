@@ -1,9 +1,9 @@
 # Requires the matching lab template and a graphical Java 25 dev setup.
-param([switch]$Reinforce, [switch]$Four, [switch]$Wide)
+param([switch]$Reinforce, [switch]$Four, [switch]$Wide, [switch]$Cleanup)
 $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '..\..')
 try {
-    $lab = if ($Wide) { 'Wide' } elseif ($Four) { 'Harvest' } elseif ($Reinforce) { 'Reinforcement' } else { 'Crew' }
+    $lab = if ($Cleanup) { 'Cleanup' } elseif ($Wide) { 'Wide' } elseif ($Four) { 'Harvest' } elseif ($Reinforce) { 'Reinforcement' } else { 'Crew' }
     $template = "runs\${lab}Lab-template\Drone $lab Lab"
     if (!(Test-Path -LiteralPath "$template\level.dat")) { throw "Missing $lab template" }
     $id = [guid]::NewGuid().ToString('N')

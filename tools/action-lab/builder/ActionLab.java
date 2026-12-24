@@ -22,7 +22,7 @@ public class ActionLab {
     static final Block black = Blocks.POLISHED_BLACKSTONE;
     static ServerLevel l;
     static int ticks;
-    static boolean grove, stride, reclaim, reinforce;
+    static boolean grove, stride, reclaim, reinforce, cleanup;
 
     static void fill(int x,int y,int z,int X,int Y,int Z,Block b) {
         for(BlockPos p : BlockPos.betweenClosed(x,y,z,X,Y,Z)) l.setBlock(p,b.defaultBlockState(),2);
@@ -85,7 +85,8 @@ public class ActionLab {
             }
         }
         if (reinforce) {
-            cargo.setItem(2,LaserTests.module(DroneModule.Family.EXTRACTION,5));
+            int tier = cleanup && i != 4 ? 3 : 5;
+            cargo.setItem(2,LaserTests.module(DroneModule.Family.EXTRACTION,tier));
             cargo.setItem(3,LaserTests.module(DroneModule.Family.AGRICULTURAL,5));
         }
         if (!d.setPowered(true) || !l.addFreshEntity(d)) throw new IllegalStateException();
@@ -143,7 +144,8 @@ public class ActionLab {
         var s=e.getServer();
         boolean harvest = s.getWorldData().getLevelName().equals("Drone Harvest Lab");
         boolean wide = s.getWorldData().getLevelName().equals("Drone Wide Lab");
-        reinforce = wide || harvest || s.getWorldData().getLevelName().equals("Drone Reinforcement Lab");
+        cleanup = s.getWorldData().getLevelName().equals("Drone Cleanup Lab");
+        reinforce = cleanup || wide || harvest || s.getWorldData().getLevelName().equals("Drone Reinforcement Lab");
         boolean crew = s.getWorldData().getLevelName().equals("Drone Crew Lab");
         reclaim = crew || s.getWorldData().getLevelName().equals("Drone Reclaim Lab");
         stride = s.getWorldData().getLevelName().equals("Drone Stride Lab");
@@ -167,6 +169,25 @@ public class ActionLab {
             fill(-1,63,0,1,63,27,teal);
             fill(-16,63,7,12,63,7,Blocks.SMOOTH_STONE);
             put(0,63,0,Blocks.DIAMOND_BLOCK);
+            if (cleanup) {
+                for (int i=2;i<=6;i++) drone(i);
+                var dev = new net.neoforged.neoforge.common.util.FakePlayer(l,
+                        new com.mojang.authlib.GameProfile(UUIDUtil.createOfflinePlayerUUID("Dev"),"Dev"));
+                var stroke = java.util.UUID.randomUUID();
+                fill(-6,63,10,6,63,18,Blocks.STONE);
+                for (var pos : BlockPos.betweenClosed(-2,64,14,2,67,14)) {
+                    var block = pos.getY() < 66 || pos.getX() == 0 ? Blocks.OBSIDIAN : Blocks.COBBLESTONE;
+                    l.setBlock(pos,block.defaultBlockState(),2);
+                    WallHistory.get(l).placed(dev,stroke,pos,block.defaultBlockState());
+                }
+                put(3,63,14,Blocks.EMERALD_BLOCK);
+                put(3,64,14,Blocks.COBBLESTONE);
+                sign(3,66,4,DyeColor.LIGHT_BLUE,"01 Double Caps","5 drones","J RCLW Enter","Tap wall once");
+                sign(-3,66,4,DyeColor.YELLOW,"02 Watch","4 iron helpers","gather while","diamond cuts");
+                sign(4,65,13,DyeColor.LIME,"Control","Keep stone","on emerald");
+                System.out.println("CLEANUP LAB READY");
+                return;
+            }
             for (int i=0;i<18;i++) drone(i);
             if (wide) {
                 for (int i=18;i<22;i++) drone(i);

@@ -2,6 +2,30 @@
 
 **Owner-approved implementation ticket, 2026-12-23.** Build on the owner's existing FOLLOW squad and TURRET, not a replacement squad system. This is a staged unattended sprint: complete and verify the core, then progress through the additional actions in order while time permits. The ambitious action catalog below is not a claim that every action can be finished in 90 minutes.
 
+## Drone Cleanup Lab
+
+Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, open **Singleplayer > Drone Cleanup Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Cleanup Lab`.
+
+1. Stand on diamond facing along the cyan path. Double-tap Caps Lock for five followers.
+2. Press **J**, type **RCLW**, press **Enter** and right-click the middle of the wall once. Stay back from the drops. Four drones have iron Extraction modules. One has diamond.
+3. Watch the iron cutters gather items while the diamond cutter works through the obsidian. Expect all eight cobblestone and twelve obsidian in squad cargo above the starting stock, five followers back in formation and the separate cobblestone on emerald intact.
+4. With Minecraft closed, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\CleanupLab-template\Restore.ps1` from the project root. It archives the played save and reinstalls `runs\CleanupLab-template\Drone Cleanup Lab`.
+
+### Cleanup decisions
+
+The owner observed finished RCLW cutters hovering while other workers continued. The old early pickup rules required an empty cut queue and a cleared column. They also limited small walls to one early collector. In the mixed-wall reproduction, four iron cutters waited while one diamond cutter worked through the remaining obsidian. Both the dedicated test and the simulated client measured zero early helpers.
+
+- When a recycler has no eligible cut, it can collect anywhere on the wall while others finish assigned shots or work through blocks that need a different tool. This also applies during a shared pickup break. Preserve the short column sweep between strips on large walls. A new cut takes priority if one becomes available.
+- Each stack has one collector. Prefer unclaimed stacks. A free helper can take over a visible stack if its distance to the stack improves on the current collector's best approach by more than four blocks. The margin limits repeated handoffs. A worker with nothing useful to collect can still wait clear of the pickup lane. Ordinary contact pickup, visibility, capacity and group completion rules still apply.
+
+### Cleanup verification
+
+- Ran `.\gradlew.bat --offline --console=plain -I tools/action-lab/generate.gradle -Pcleanup runServer` with `tools\action-lab\server.properties` in a fresh `runs\009\cleanup-host` and `level-name=Drone Cleanup Lab`. The fixture records one mixed WALL stroke for Dev. Copied the named save and `tools\action-lab\Restore.ps1` to `runs\CleanupLab-template` and ran the restore command above. All 37 installed files matched by SHA-256.
+- Replayed `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Crew.ps1 -Cleanup` on disposable copies. With the finished build, the two Survival runs had three and four iron cutters pursuing different stacks at once. In both, three helpers had picked up 18 items between them with at least two obsidian blocks still standing. All five followers regrouped with eight additional cobblestone and twelve obsidian after exactly 20 cuts. No loose items remained and the neighboring control block stayed intact.
+- Repeated with `-Wide`. All 16 cutters contributed and recovered all 480 blocks. All 21 beds were replanted. The longest individual wait without a cooldown was 22 ticks and the longest gap between cuts was 25 ticks. The maximum reversal streak was three steps, below the six-step failure threshold. These are local measurements using simulated input. No physical mouse or live multiplayer pair.
+- Ran `.\gradlew.bat --offline --console=plain build runGameTestServer prepareClientRun` with Java 25. Eight JUnit tests passed. One full run passed all 111 required GameTests. The RCLW checks passed on all four runs of the final code. The dedicated test measures concurrent pursuit and real pickups before the diamond cutter finishes. The visibility test also checks stable claims at similar distances and a single handoff to a closer helper without remote pickup. The three later runs each failed one or both of `four_farmers` (planting completion or coverage before growth) and `laser_combat` (Cannon cost). The last run passed 110 of 111 with only Cannon failing. Both intermittent issues remain open. The separate `build prepareClientRun` passed and the replay and generator classes were absent.
+- Gameplay and regression tests are in local commit `35caa08`. About ten minutes including client and server runs. No push.
+
 ## Drone Wide Lab
 
 Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, select **Singleplayer > Drone Wide Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Wide Lab`.
