@@ -28,6 +28,7 @@ final class Maneuver {
     DefenseShell shell;
     WallPlan wall;
     PlantJob planting;
+    ArmorJob outfitting;
 
     Maneuver(SquadAction action, Vec3 point) {
         this.action = action;
@@ -43,12 +44,12 @@ final class Maneuver {
     }
 
     static int priority(DroneEntity drone, SquadAction action) {
+        if (action == SquadAction.ARMR) return ArmorJob.carrying(drone) ? 1 : 0;
         if (action == SquadAction.PLNT) return PlantJob.slot(drone) < 0 ? 0 : 1;
         if (action == SquadAction.SHEL) return Math.round(drone.getHealth()) + SquadOrder.armor(drone);
         if (action == SquadAction.WALL) {
-            // Keep equally capable builders in place when they spend a block.
-            int supplies = WallPlan.supplies(drone);
-            return supplies >= 9 ? 3 : supplies >= WallPlan.HEIGHT ? 2 : supplies > 0 ? 1 : 0;
+            double strength = WallPlan.strength(drone);
+            return strength < 0 ? 0 : 1 + (int) (strength * 1000);
         }
         var mode = action.mode;
         if (mode == Mode.CANNON && drone.getHealth() <= LaserEmitter.CANNON_STRAIN) return 0;
@@ -61,9 +62,10 @@ final class Maneuver {
         var squads = FollowSquads.get(owner.level());
         if (action == SquadAction.SHEL) return DefenseShell.toggle(owner, squads.available(owner));
         var hit = target.pick(owner);
-        if (hit == null) return "Aim at a clear target within 64 blocks";
         if (hit instanceof EntityHitResult direct && direct.getEntity() instanceof DroneEntity guard
                 && DefenseShell.click(owner, guard)) return "Shell released";
+        if (action == SquadAction.ARMR) return ArmorJob.assign(owner);
+        if (hit == null) return "Aim at a clear target within 64 blocks";
         if (action == SquadAction.WALL) return WallPlan.tap(owner, hit);
         var task = new Maneuver(action, hit.getLocation());
         if (hit instanceof EntityHitResult direct) {
@@ -151,6 +153,10 @@ final class Maneuver {
     }
 
     void tick(SquadOrder order, DroneEntity drone, ServerPlayer owner) {
+        if (outfitting != null) {
+            outfitting.tick(order, drone, owner);
+            return;
+        }
         if (planting != null) {
             planting.tick(order, drone, owner);
             return;

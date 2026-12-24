@@ -58,6 +58,7 @@ public final class DroneScreens {
                 case GREEN -> 0x55ff68;
                 case RED -> 0xff253d;
                 case WHITE -> 0xffffff;
+                case BLUE -> 0x319dff;
             };
             var dust = new DustParticleOptions(color, 0.85F);
             int steps = Math.min(384, (int) Math.ceil(12 * beam.start().distanceTo(beam.end())));

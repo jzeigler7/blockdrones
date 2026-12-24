@@ -89,12 +89,11 @@ final class TunnelSeal {
         var level = (ServerLevel) drone.level();
         if (!passed(drone) || owner == null || owner.level() != level || !drone.canManage(owner) || !owner.mayBuild()
                 || !drone.power().enabled() || ++turns > DroneEntity.MAX_TURN_TICKS + 1) return false;
-        return place(drone, owner, LaserRay.GREEN);
+        return place(drone, owner, LaserRay.GREEN, material(drone));
     }
 
-    boolean place(DroneEntity drone, ServerPlayer owner, double range) {
+    boolean place(DroneEntity drone, ServerPlayer owner, double range, int slot) {
         var level = owner.level();
-        int slot = material(drone);
         if (slot < 0) return false;
         Vec3 pivot = drone.lensPivot();
         Vec3 point = Vec3.atCenterOf(entrance);
@@ -114,7 +113,7 @@ final class TunnelSeal {
                 || !level.noCollision(drone, box.deflate(1E-6))
                 || !level.getEntities(drone, box, e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator()).isEmpty()) return false;
         var material = drone.power().inventory().getItem(slot);
-        if (!(material.getItem() instanceof BlockItem item) || !buildingBlock(material)) return false;
+        if (!(material.getItem() instanceof BlockItem item)) return false;
         var state = item.getBlock().defaultBlockState();
         if (!state.isCollisionShapeFullBlock(level, entrance) || !state.canSurvive(level, entrance)) return false;
         for (Direction face : Direction.values()) {

@@ -129,6 +129,11 @@ final class HarvestJob {
                 return;
             }
             order.progress();
+            // Cover all the bare farmland before spending time on repeat harvests.
+            if (beds.size() > 1) {
+                finishBed(order, drone, owner);
+                return;
+            }
             phase = Phase.GROW;
         }
         var state = level.getBlockState(pos);

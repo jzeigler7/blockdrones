@@ -13,7 +13,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -28,6 +31,48 @@ public final class WallPlan {
     // Allow the front row to work across the 64-block command radius.
     static final double RANGE = 72;
 
+    /** Project the gesture onto the vertical plane through the first support.
+     * Keep the extremes so tracing a rectangle back to its origin works too. */
+    public static final class Panel {
+        private final BlockPos start;
+        private final Direction side;
+        private final Vec3 normal;
+        private int lo, hi, height;
+
+        public Panel(BlockPos start, Direction facing) {
+            this.start = start.immutable();
+            normal = facing.getUnitVec3();
+            side = facing.getClockWise();
+        }
+
+        public void sample(Vec3 eye, Vec3 direction, boolean ground) {
+            var origin = Vec3.atBottomCenterOf(start.above());
+            double facing = normal.dot(direction);
+            if (facing < 0.01) return;
+            double distance = origin.subtract(eye).dot(normal) / facing;
+            if (distance <= 0 || distance > FollowCommand.RANGE) return;
+            var offset = eye.add(direction.scale(distance)).subtract(origin);
+            int x = (int) Math.round(offset.dot(side.getUnitVec3()));
+            if (Math.max(hi, x) - Math.min(lo, x) >= MAX_COLUMNS) return;
+            lo = Math.min(lo, x);
+            hi = Math.max(hi, x);
+            // Ground-only drags retain the freehand footprint, even as depth changes.
+            if (!ground && offset.y > 0.45) height = Math.max(height, Math.clamp((int) Math.ceil(offset.y), 1, 32));
+        }
+
+        public boolean onGround(BlockPos pos) { return pos.getY() == start.getY(); }
+
+        public int width() { return hi - lo + 1; }
+
+        public int height() { return height; }
+
+        public List<BlockPos> bases() {
+            var result = new ArrayList<BlockPos>();
+            for (int i = lo; i <= hi; i++) result.add(start.relative(side, i));
+            return result;
+        }
+    }
+
     static final class Stroke {
         private final LinkedHashSet<BlockPos> bases = new LinkedHashSet<>();
         private final SquadAction action;
@@ -35,6 +80,7 @@ public final class WallPlan {
         private final int slot;
         private final ResourceKey<Level> dimension;
         private BlockPos last;
+        private Panel panel;
         private boolean broken;
 
         Stroke(ServerPlayer owner, SquadAction action) {
@@ -51,8 +97,15 @@ public final class WallPlan {
         }
 
         void sample(ServerPlayer owner, SquadCommand target) {
-            if (bases.size() >= MAX_COLUMNS) return;
+            if (!target.aimed(owner)) return;
             var hit = target.pick(owner);
+            if (panel != null) {
+                boolean supported = hit instanceof BlockHitResult b && b.getDirection() == Direction.UP
+                        && panel.onGround(b.getBlockPos());
+                panel.sample(owner.getEyePosition(), target.direction(), supported);
+                if (panel.height() > 0) return;
+            }
+            if (bases.size() >= MAX_COLUMNS) return;
             if (!(hit instanceof BlockHitResult terrain) || terrain.getDirection() != Direction.UP
                     || !ground(owner, terrain.getBlockPos())) {
                 broken = true;
@@ -60,6 +113,7 @@ public final class WallPlan {
                 return;
             }
             var next = terrain.getBlockPos();
+            if (panel == null) panel = new Panel(next, owner.getDirection());
             if (last != null && !last.equals(next) && connects(last, next)) {
                 for (var pos : line(last, next)) {
                     if (bases.size() == MAX_COLUMNS) return;
@@ -74,7 +128,8 @@ public final class WallPlan {
             if (DefenseShell.active(owner) && action == SquadAction.SHEL) return DefenseShell.release(owner);
             if (target.pick(owner) instanceof EntityHitResult hit && hit.getEntity() instanceof DroneEntity drone
                     && DefenseShell.click(owner, drone)) return "Shell released";
-            if (bases.size() > 1) return assign(owner, List.copyOf(bases));
+            if (panel != null && panel.height() > 0) return assign(owner, panel.bases(), panel.height());
+            if (bases.size() > 1) return assign(owner, List.copyOf(bases), HEIGHT);
             if (action == SquadAction.SHEL) return Maneuver.activate(owner, action, target);
             if (broken || last == null) return "Aim at solid ground at least four blocks away";
             return centered(owner, last);
@@ -100,12 +155,45 @@ public final class WallPlan {
         return cells;
     }
 
+    static boolean suitable(ItemStack stack) {
+        return TunnelSeal.buildingBlock(stack) || stack.getComponentsPatch().isEmpty()
+                && (stack.is(Blocks.OBSIDIAN.asItem()) || stack.is(Blocks.CRYING_OBSIDIAN.asItem())
+                    || stack.is(Blocks.IRON_BLOCK.asItem()) || stack.is(Blocks.DEEPSLATE_BRICKS.asItem()));
+    }
+
+    private static double strength(DroneEntity drone, ItemStack stack) {
+        if (!suitable(stack) || !(stack.getItem() instanceof BlockItem item)) return -1;
+        var state = item.getBlock().defaultBlockState();
+        // Prefer blast resistance. Hardness breaks ties among ordinary building blocks.
+        return state.getExplosionResistance(drone.level(), drone.blockPosition(), null)
+                + state.getDestroySpeed(drone.level(), drone.blockPosition()) / 1000.0;
+    }
+
+    static int material(DroneEntity drone) {
+        var cargo = drone.power().inventory();
+        int choice = -1;
+        double best = -1;
+        for (int i = 0; i < cargo.getContainerSize(); i++) {
+            double score = strength(drone, cargo.getItem(i));
+            if (score > best) {
+                best = score;
+                choice = i;
+            }
+        }
+        return choice;
+    }
+
+    static double strength(DroneEntity drone) {
+        int i = material(drone);
+        return i < 0 ? -1 : strength(drone, drone.power().inventory().getItem(i));
+    }
+
     static int supplies(DroneEntity drone) {
         var cargo = drone.power().inventory();
         int blocks = 0;
         for (int i = 0; i < cargo.getContainerSize(); i++) {
             var stack = cargo.getItem(i);
-            if (TunnelSeal.buildingBlock(stack)) blocks += stack.getCount();
+            if (suitable(stack)) blocks += stack.getCount();
         }
         return blocks;
     }
@@ -118,7 +206,7 @@ public final class WallPlan {
 
     private static String centered(ServerPlayer owner, BlockPos center) {
         var side = owner.getDirection().getClockWise();
-        return assign(owner, List.of(center, center.relative(side), center.relative(side.getOpposite())));
+        return assign(owner, List.of(center, center.relative(side), center.relative(side.getOpposite())), HEIGHT);
     }
 
     private static boolean ground(ServerPlayer owner, BlockPos pos) {
@@ -144,6 +232,7 @@ public final class WallPlan {
     private final List<Column> columns = new ArrayList<>();
     private int placed;
     private int requested;
+    private int height;
 
     private static final class Column {
         final BlockPos base;
@@ -164,9 +253,10 @@ public final class WallPlan {
         }
     }
 
-    private static String assign(ServerPlayer owner, List<BlockPos> bases) {
+    private static String assign(ServerPlayer owner, List<BlockPos> bases, int height) {
         var level = owner.level();
         var plan = new WallPlan();
+        plan.height = height;
         for (var base : bases) {
             if (visible(owner, base) && !SquadOrder.claimed(level, base)) {
                 plan.columns.add(new Column(base, owner.blockPosition()));
@@ -177,28 +267,24 @@ public final class WallPlan {
         var members = FollowSquads.get(level).available(owner);
         members.removeIf(d -> supplies(d) == 0 || d.power().estimate(level, d.blockPosition())
                 .hoverTicks(d.power().remaining()) < 4);
-        members.sort(Comparator.comparingDouble((DroneEntity d) -> d.distanceToSqr(owner))
+        members.sort(Comparator.comparingDouble((DroneEntity d) -> strength(d)).reversed()
+                .thenComparingDouble(d -> d.distanceToSqr(owner))
                 .thenComparingLong(DroneEntity::getDroneNumber));
-        var obstructed = new ArrayList<DroneEntity>();
-        int limit = Math.min(8, plan.columns.size());
+        int limit = 8;
         for (var drone : members) {
             if (plan.builders.size() >= limit) break;
             var ray = new LaserRay(drone.lensPivot(), Vec3.atCenterOf(plan.columns.getFirst().base.above()));
             var hit = ray.loaded(level, 1) ? ray.trace(level, drone) : null;
             if (hit != null && hit.getType() == HitResult.Type.MISS) plan.enlist(drone, drone.position());
-            else obstructed.add(drone);
-        }
-        // A centered follower can lift over its owner's head in the same slot.
-        for (var drone : obstructed) {
-            if (plan.builders.size() >= limit) break;
-            if (FollowFlight.clear(drone, level, new Vec3(0, 1.25, 0))) {
+            // Keep strong materials in consideration even if their carrier needs to lift.
+            else if (FollowFlight.clear(drone, level, new Vec3(0, 1.25, 0))) {
                 plan.enlist(drone, drone.position().add(0, 1.25, 0));
             }
         }
         if (plan.builders.isEmpty()) return "Need FOLLOW cargo blocks and a clear lane";
         plan.columns.removeIf(c -> !SquadOrder.claim(level, plan.id, c.base));
-        plan.requested = plan.columns.size() * HEIGHT;
-        return "Cover  " + plan.columns.size() + " columns";
+        plan.requested = plan.columns.size() * height;
+        return "Cover  " + plan.columns.size() + " x " + height;
     }
 
     private void enlist(DroneEntity drone, Vec3 goal) {
@@ -240,13 +326,18 @@ public final class WallPlan {
             column = columns.getFirst();
             if (!column.blocked.containsAll(builders)) return;
         } else {
+            double mine = strength(drone);
+            for (var id : builders) {
+                if (!column.blocked.contains(id) && level.getEntity(id) instanceof DroneEntity other
+                        && other != drone && strength(other) > mine) return;
+            }
             var cell = column.base.above(column.height + 1);
             if (!owner.getBoundingBox().inflate(1).intersects(new AABB(cell))
                     && level.isLoaded(cell) && level.isEmptyBlock(cell)
                     && level.getBlockState(cell.below()).isFaceSturdy(level, cell.below(), Direction.UP)) {
                 column.builder = drone.getUUID();
                 if (column.placement == null) column.placement = new TunnelSeal(drone, cell, null);
-                if (column.placement.place(drone, owner, RANGE)) return;
+                if (column.placement.place(drone, owner, RANGE, material(drone))) return;
                 column.reset();
                 if (level.isEmptyBlock(cell)) {
                     column.blocked.add(drone.getUUID());
@@ -254,7 +345,7 @@ public final class WallPlan {
                 } else {
                     placed++;
                     column.blocked.clear();
-                    if (++column.height < HEIGHT) return;
+                    if (++column.height < height) return;
                 }
             }
         }

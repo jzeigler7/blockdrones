@@ -35,8 +35,7 @@ public final class SquadControls {
     private static int pendingSlot;
     private static SquadAction brush;
     private static BlockPos previous;
-    private static BlockPos sampled;
-    private static int sampledEntity;
+    private static WallPlan.Panel panel;
     private static int brushSlot;
     private static SquadAction firing;
     private static int plantSlot = -1;
@@ -161,16 +160,32 @@ public final class SquadControls {
         var sample = pick(client, phase);
         if (phase == ActionBar.BEGIN) {
             previous = null;
+            panel = null;
             heldTicks = 0;
             TRAIL.clear();
         }
-        if (phase == ActionBar.DRAW && sample.pos().equals(sampled) && sample.entity() == sampledEntity) return;
-        sampled = sample.pos();
-        sampledEntity = sample.entity();
         ClientPacketDistributor.sendToServer(new ActionBar.Input(brush.name(), sample));
         // A local guide only. The server independently picks and validates each sample.
         var pos = sample.pos();
-        if (sample.entity() != 0 || client.level.getBlockState(pos).isAir()) {
+        boolean solid = sample.entity() == 0 && !client.level.getBlockState(pos).isAir();
+        if (panel == null && solid) panel = new WallPlan.Panel(pos, client.player.getDirection());
+        else if (panel != null) {
+            panel.sample(client.player.getEyePosition(), sample.direction(), solid && panel.onGround(pos));
+            if (panel.height() > 0) {
+                TRAIL.clear();
+                var bases = panel.bases();
+                for (var base : bases) {
+                    TRAIL.add(base);
+                    TRAIL.add(base.above(panel.height()));
+                }
+                for (int i = 1; i < panel.height(); i++) {
+                    TRAIL.add(bases.getFirst().above(i));
+                    TRAIL.add(bases.getLast().above(i));
+                }
+                return;
+            }
+        }
+        if (!solid) {
             previous = null;
             return;
         }
@@ -179,6 +194,11 @@ public final class SquadControls {
         }
         mark(client, pos);
         previous = pos;
+    }
+
+    static String dimensions() {
+        return brush != null && panel != null && panel.height() > 0
+                ? panel.width() + " wide x " + panel.height() + " high" : null;
     }
 
     private static void mark(Minecraft client, BlockPos pos) {

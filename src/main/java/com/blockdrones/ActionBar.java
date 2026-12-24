@@ -63,7 +63,7 @@ public final class ActionBar {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("4").playToClient(State.TYPE, State.CODEC).playToServer(Input.TYPE, Input.CODEC, (input, context) -> {
+        event.registrar("5").playToClient(State.TYPE, State.CODEC).playToServer(Input.TYPE, Input.CODEC, (input, context) -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
             var bar = session(player);
             var result = bar.handle(player, input);

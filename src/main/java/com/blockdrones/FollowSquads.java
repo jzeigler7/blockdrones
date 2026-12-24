@@ -227,6 +227,8 @@ final class FollowSquads extends SavedData {
     // A negative count reports dismissal. Never apply both branches to the same gesture.
     int toggle(ServerPlayer player) {
         if (!player.isAlive() || player.isSpectator()) return 0;
+        // Start the front guards' exit before dismissal removes their FOLLOW orders.
+        if (DefenseShell.active(player)) DefenseShell.release(player);
         var previous = squads.remove(player.getUUID());
         if (previous != null) {
             setDirty();

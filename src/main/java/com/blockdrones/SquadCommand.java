@@ -98,7 +98,7 @@ public record SquadCommand(int sequence, int gesture, BlockPos pos, int entity, 
         return hit;
     }
 
-    private boolean aimed(ServerPlayer player) {
+    boolean aimed(ServerPlayer player) {
         return Math.abs(direction.lengthSqr() - 1) < 1E-5 && direction.dot(player.getLookAngle()) > 0.98;
     }
 

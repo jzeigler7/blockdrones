@@ -11,8 +11,9 @@ public enum SquadAction {
     CAN("Cannon Shot", "Hold to stagger / locks at charge", Mode.CANNON, 0xffff7565),
     CLU("Cluster Shot", "Hold for rotating six-beam bursts", Mode.CLUSTER, 0xffff9762),
     RING("Ring Sweep", "Configured sweep / combat module", Mode.RING, 0xffdea1ff),
-    WALL("Construct Shield", "Tap 3x3 or drag / cargo blocks", null, 0xff99e48c),
-    PLNT("Plant Saplings", "Tap one / hold for nearby sites", null, 0xff9fea68);
+    WALL("Construct Shield", "Tap 3x3 / drag up for height", null, 0xff99e48c),
+    PLNT("Plant Saplings", "Tap one / hold for nearby sites", null, 0xff9fea68),
+    ARMR("Equip Armor", "Use to swap armor with squad cargo", null, 0xff60bfff);
 
     public final String title, hint;
     public final int color;

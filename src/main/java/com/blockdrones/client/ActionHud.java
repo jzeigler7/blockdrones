@@ -125,6 +125,7 @@ public final class ActionHud {
                 case SHEL -> new int[]{8, 62, 127, 99, 34, 28, 8};
                 case RING -> new int[]{28, 34, 65, 73, 65, 34, 28};
                 case PLNT -> new int[]{0, 6, 70, 60, 8, 8, 62};
+                case ARMR -> new int[]{99, 119, 127, 62, 62, 62, 62};
                 case WALL -> new int[]{0, 119, 119, 93, 93, 119, 119};
             }).toArray(int[][]::new);
 
@@ -151,11 +152,13 @@ public final class ActionHud {
         var current = selected(client);
         if (current != last) tooltip = Util.getMillis() + 3200;
         last = current;
-        if (current == null || Util.getMillis() > tooltip) return;
-        String title = current.name() + "  " + current.title;
+        String size = SquadControls.dimensions();
+        if (current == null || size == null && Util.getMillis() > tooltip) return;
+        String title = size == null ? current.name() + "  " + current.title : "WALL  " + size;
+        String hint = size == null ? current.hint : "Release to build";
         int y = g.guiHeight() - 119;
         g.fill(mid - 116, y - 4, mid + 116, y + 23, 0xd0101b25);
         g.text(client.font, title, mid - client.font.width(title) / 2, y, current.color, false);
-        g.text(client.font, current.hint, mid - client.font.width(current.hint) / 2, y + 11, 0xffeffaff, false);
+        g.text(client.font, hint, mid - client.font.width(hint) / 2, y + 11, 0xffeffaff, false);
     }
 }

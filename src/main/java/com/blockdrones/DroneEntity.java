@@ -35,7 +35,6 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.Shapes;
 import org.jspecify.annotations.Nullable;
 
 /** Universal chassis. LivingEntity supplies unpowered travel, damage, UUID and health persistence. */
@@ -69,6 +68,8 @@ public final class DroneEntity extends LivingEntity {
     private final SimpleContainer armor = new SimpleContainer(1);
     final LaserEmitter emitter = new LaserEmitter();
     @Nullable SquadOrder order;
+    int exitTicks;
+    double liftTo = Double.NEGATIVE_INFINITY;
     final Turret turret = new Turret();
     private @Nullable Vec3 pendingBlast;
     private @Nullable Direction flight;
@@ -391,6 +392,15 @@ public final class DroneEntity extends LivingEntity {
         return false;
     }
 
+    float angularDistance(Vec3 direction) {
+        var goal = angles(direction);
+        return Math.max(Mth.degreesDifferenceAbs(getYRot(), goal.y()), Math.abs(goal.x() - getXRot()));
+    }
+
+    void levelPitch() {
+        turn(new Rotations(0, getYRot(), 0), Mth.ceil(Math.abs(getXRot()) / 10));
+    }
+
     boolean following() {
         return squads != null && ownerId != null && squads.contains(ownerId, getUUID());
     }
@@ -467,7 +477,17 @@ public final class DroneEntity extends LivingEntity {
             return;
         }
         Vec3 follow = Vec3.ZERO;
-        if (order != null) {
+        boolean deploying = order != null && order.shielding();
+        if (order == null && exitTicks > 0) {
+            exitTicks--;
+            double lift = Math.min(1.05, liftTo - getY());
+            if (lift > 0 && FollowFlight.clear(this, server, new Vec3(0, lift, 0))) {
+                follow = new Vec3(0, lift, 0);
+                deploying = true;
+            }
+            if (exitTicks == 0) liftTo = Double.NEGATIVE_INFINITY;
+        } else if (order != null) {
+            exitTicks = 0;
             follow = order.move(this, server);
         } else if (squads != null && following()) {
             var player = owner(server);
@@ -496,9 +516,16 @@ public final class DroneEntity extends LivingEntity {
         }
         resetFallDistance();
         double step = Math.min(distanceLeft, drive.step);
+        // Each extra segment of a shield maneuver costs another real flight step.
+        double allowance = drive.step;
+        while (deploying && allowance + 1E-6 < followDistance) {
+            var extra = power.payForTick(server, blockPosition(), true);
+            if (extra == DronePower.Drive.OFF) break;
+            allowance += extra.step;
+        }
         Vec3 thrust;
         if (flight != null) thrust = flight.getUnitVec3().scale(step);
-        else if (followDistance > 0) thrust = followDistance > drive.step ? follow.scale(drive.step / followDistance) : follow;
+        else if (followDistance > 0) thrust = followDistance > allowance ? follow.scale(allowance / followDistance) : follow;
         else thrust = turret.thrust(this, drive.step);
         setDeltaMovement(impulse);
         // Keep the remaining displacement separate from vanilla's velocity cutoff. Even
@@ -533,7 +560,8 @@ public final class DroneEntity extends LivingEntity {
     @Override
     public boolean canCollideWith(Entity other) {
         return super.canCollideWith(other) || (power.enabled() && other instanceof Player
-                && other.isAlive() && !other.isSpectator() && !isPassengerOfSameVehicle(other));
+                && other.isAlive() && !other.isSpectator() && !isPassengerOfSameVehicle(other)
+                && !getBoundingBox().deflate(1E-6).intersects(other.getBoundingBox()));
     }
 
     // Either living entity can initiate a crowd push. Guards need to touch
@@ -544,7 +572,7 @@ public final class DroneEntity extends LivingEntity {
                 && guard.order != null && guard.order.shielding() && order.action.shell == guard.order.action.shell) {
             return true;
         }
-        return other instanceof Player && !getBoundingBox().deflate(Shapes.EPSILON).intersects(other.getBoundingBox());
+        return other instanceof Player;
     }
 
     @Override
@@ -608,6 +636,10 @@ public final class DroneEntity extends LivingEntity {
             // Make the shooter available on the first tick its next aim can begin.
             if (order != null && order.action != null && order.action.finishedShot(this)) cancelOrder();
             if (getVehicle() instanceof TripodMinecart cart) alignToRailPassage(cart);
+            else if (power.enabled() && order == null && !following() && !turret.active()
+                    && emitter.aim == 0 && flight == null && getXRot() != 0 && !isPassenger()) {
+                levelPitch();
+            }
         }
     }
 
@@ -657,7 +689,9 @@ public final class DroneEntity extends LivingEntity {
 
     @Override
     public boolean canBeCollidedWith(@Nullable Entity other) {
-        return isAlive();
+        // Never resolve an existing player overlap by forcing a step or a downward correction.
+        return isAlive() && (!(other instanceof Player)
+                || !getBoundingBox().deflate(1E-6).intersects(other.getBoundingBox()));
     }
 
     @Override

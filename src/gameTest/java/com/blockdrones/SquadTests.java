@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -337,17 +338,24 @@ final class SquadTests {
             level.setBlockAndUpdate(pos.east(i % 6).south(i / 6), carrot.getStateForAge(carrot.getMaxAge()));
         }
         aim(p, pos, 1).handle(p);
-        boolean cleared = false;
+        boolean cleared = false, fed = false;
         for (int t = 0; t < 2600 && d.order != null; t++) {
             d.travel(Vec3.ZERO);
             d.order.tick(d, p);
             if (d.emitter.green > 0) d.emitter.green--;
+            if (!fed && cargo.countItem(Items.BONE_MEAL) < 6) {
+                for (int i = 0; i < 30; i++) {
+                    test.assertTrue(level.getBlockState(pos.east(i % 6).south(i / 6)).is(Blocks.CARROTS),
+                            "every bed covered before first bone meal");
+                }
+                fed = true;
+            }
             if (!cleared && level.isEmptyBlock(pos.east(5).south(4))) {
                 test.assertTrue(level.isEmptyBlock(pos) && cargo.countItem(Items.CARROT) == 0, "cut entire field before pickup");
                 cleared = true;
             }
         }
-        test.assertTrue(cleared && d.order == null && cargo.countItem(Items.CARROT) >= 30
+        test.assertTrue(cleared && fed && d.order == null && cargo.countItem(Items.CARROT) >= 30
                 && cargo.countItem(Items.BONE_MEAL) == 0 && d.emitter.modules.getItem(1).getDamageValue() > 30,
                 "regrown carrots cut again, then IDLE");
         for (int i = 0; i < 30; i++) {
@@ -655,12 +663,12 @@ final class SquadTests {
         var center = p.position();
         var result = DefenseShell.toggle(p, FollowSquads.get(p.level()).available(p));
         test.assertTrue(guards.stream().allMatch(d -> d.order != null), "start box " + yaw + " " + result);
-        if (yaw == 0) test.assertTrue(guards.stream().allMatch(d -> d.position().closerThan(d.order.goal, 0.001)),
-                "open formation snaps immediately");
+        test.assertTrue(guards.stream().noneMatch(d -> d.position().closerThan(d.order.goal, 0.001)),
+                "guards start in formation and fly to their cells");
         p.setPos(center.add(0.4, 0, 0));
         DefenseShell.tick(p);
         test.assertTrue(p.position().equals(center), "fixed center");
-        for (int t = 0; t < 210; t++) {
+        for (int t = 0; t < 50; t++) {
             DefenseShell.tick(p);
             for (var d : guards) {
                 d.travel(Vec3.ZERO);
@@ -683,7 +691,139 @@ final class SquadTests {
         test.assertTrue(!DefenseShell.click(owner(test), guards.getFirst()), "only owner can release");
         test.assertTrue(DefenseShell.click(p, guards.getFirst()) && !DefenseShell.active(p)
                 && guards.stream().allMatch(d -> d.order == null && d.following()), "release back to formation");
+        if (yaw == 0) {
+            for (int t = 0; t < 6; t++) for (var d : guards) d.travel(Vec3.ZERO);
+            test.assertTrue(guards.stream().noneMatch(d -> d.getBoundingBox().intersects(
+                    p.getBoundingBox().expandTowards(0, 0, 1.5))), "front opens for walking " + guards.stream().map(d -> d.position().subtract(center)).toList());
+        }
+        if (yaw == 37) {
+            var squad = FollowSquads.get(p.level());
+            DefenseShell.toggle(p, squad.available(p));
+            test.assertTrue(squad.toggle(p) == -17 && !DefenseShell.active(p)
+                    && guards.stream().anyMatch(d -> d.exitTicks == 9), "dismissal opens the front too");
+        }
         guards.forEach(DroneEntity::discard);
+    }
+
+    static void armr(GameTestHelper test) {
+        var level = test.getLevel();
+        var p = new net.neoforged.neoforge.common.util.FakePlayer(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "armor-owner"));
+        p.snapTo(test.absolutePos(new BlockPos(12, 80, 12)), 0, 0);
+        level.addNewPlayer(p);
+        p.setGameMode(GameType.SURVIVAL);
+        p.connection.handleAcceptPlayerLoad(new net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket());
+        var left = member(test, p);
+        var right = member(test, p);
+        left.snapTo(p.position().add(-2, 1, -3), 0, 0);
+        right.snapTo(p.position().add(2, 1, -3), 0, 0);
+        var a = left.power().inventory();
+        var b = right.power().inventory();
+        var old = new ItemStack(Items.IRON_HELMET);
+        old.setDamageValue(9);
+        p.setItemSlot(EquipmentSlot.HEAD, old);
+        a.setItem(1, new ItemStack(Items.GOLDEN_HELMET));
+        a.setItem(2, new ItemStack(Items.DIAMOND_BOOTS));
+        a.setItem(3, new ItemStack(Items.NETHERITE_CHESTPLATE));
+        b.setItem(1, new ItemStack(Items.DIAMOND_HELMET));
+        b.setItem(2, new ItemStack(Items.DIAMOND_CHESTPLATE));
+        b.setItem(3, new ItemStack(Items.IRON_LEGGINGS));
+        var bar = new ActionBar();
+        p.getInventory().setSelectedSlot(bar.bind(p, SquadAction.ARMR));
+        var input = new ActionBar.Input("ARMR", aim(p, p.blockPosition().south(6), ActionBar.USE));
+        var result = bar.handle(p, input);
+        test.assertTrue(left.order != null && right.order != null, "two armor carriers " + result);
+        b.setItem(3, new ItemStack(Items.DIRT));
+        var block = p.blockPosition().west().north(2).above();
+        level.setBlockAndUpdate(block, Blocks.STONE.defaultBlockState());
+        for (int i = 0; i < 8; i++) left.order.tick(left, p);
+        test.assertTrue(p.getItemBySlot(EquipmentSlot.CHEST).isEmpty() && a.getItem(3).is(Items.NETHERITE_CHESTPLATE),
+                "blue transfer requires an open beam");
+        level.removeBlock(block, false);
+        run(test, left, p);
+        run(test, right, p);
+        test.assertTrue(p.getItemBySlot(EquipmentSlot.HEAD).is(Items.DIAMOND_HELMET)
+                && p.getItemBySlot(EquipmentSlot.CHEST).is(Items.NETHERITE_CHESTPLATE)
+                && p.getItemBySlot(EquipmentSlot.FEET).is(Items.DIAMOND_BOOTS)
+                && p.getItemBySlot(EquipmentSlot.LEGS).isEmpty(), "best per slot, cancel changed cargo " + result + " "
+                + java.util.Arrays.stream(EquipmentSlot.values()).map(p::getItemBySlot).toList());
+        test.assertTrue(b.getItem(1).is(Items.IRON_HELMET) && b.getItem(1).getDamageValue() == 9
+                && b.getItem(2).is(Items.DIAMOND_CHESTPLATE) && a.getItem(1).is(Items.GOLDEN_HELMET)
+                && a.getItem(2).isEmpty() && a.getItem(3).isEmpty() && b.getItem(3).is(Items.DIRT), "conserve armor");
+        left.discard();
+        right.discard();
+        level.removePlayerImmediately(p, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        test.succeed();
+    }
+
+    static void stride(GameTestHelper test) {
+        var p = owner(test);
+        var d = member(test, p);
+        var start = p.position();
+        d.snapTo(start.add(0.1, 1.4, 0.1), 0, 0);
+        p.setDeltaMovement(Vec3.ZERO);
+        d.push(p);
+        d.doPush(p);
+        test.assertTrue(p.getDeltaMovement().equals(Vec3.ZERO) && p.position().equals(start)
+                && !p.canCollideWith(d), "no correction or push on an existing overlap");
+        d.snapTo(start.add(0, 1, -2.5), 0, 0);
+        p.setLastClientInput(new net.minecraft.world.entity.player.Input(false, true, false, false, false, false, false));
+        for (int t = 0; t < 16; t++) {
+            var slot = FollowSquads.get(p.level()).observe(d, p);
+            d.move(net.minecraft.world.entity.MoverType.SELF, slot.flight.step(d, p.level(), slot, p));
+            var delta = new Vec3(0, 0, -0.25);
+            test.assertTrue(!p.getBoundingBox().expandTowards(delta).intersects(d.getBoundingBox()), "backing up " + t + " " + d.position().subtract(p.position()) + " " + p.getLastClientMoveIntent());
+            p.setPos(p.position().add(delta));
+        }
+        d.leaveSquad();
+        d.setXRot(-75);
+        for (int t = 0; t < 10; t++) d.tick();
+        test.assertTrue(d.getXRot() == 0, "idle levels out");
+        d.discard();
+        test.succeed();
+    }
+
+    static void panel(GameTestHelper test) {
+        var p = owner(test);
+        var level = p.level();
+        var a = member(test, p);
+        var b = member(test, p);
+        var bar = new ActionBar();
+        p.getInventory().setSelectedSlot(bar.bind(p, SquadAction.WALL));
+        for (var facing : new net.minecraft.core.Direction[]{net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.EAST}) {
+            var side = facing.getClockWise();
+            var center = p.blockPosition().relative(facing, 14).below();
+            var first = center.relative(side, -2);
+            for (int i = 0; i < 5; i++) level.setBlockAndUpdate(first.relative(side, i), Blocks.STONE.defaultBlockState());
+            a.snapTo(p.position().add(side.getUnitVec3().scale(2)).add(0, 1, 0), 0, 0);
+            b.snapTo(p.position().add(side.getUnitVec3().scale(-2)).add(0, 1, 0), 0, 0);
+            var cargo = a.power().inventory();
+            cargo.setItem(1, new ItemStack(Items.DIRT, 30));
+            cargo.setItem(2, new ItemStack(Items.COBBLESTONE, 30));
+            b.power().inventory().setItem(1, new ItemStack(Items.OBSIDIAN, 5));
+            p.tickCount += 4;
+            bar.handle(p, new ActionBar.Input("WALL", aim(p, first, ActionBar.BEGIN)));
+            bar.handle(p, new ActionBar.Input("WALL", aim(p, first.relative(side, 4).above(5), ActionBar.DRAW)));
+            String result = bar.handle(p, new ActionBar.Input("WALL", aim(p, first, ActionBar.END)));
+            for (int t = 0; t < 100; t++) {
+                if (a.order != null) a.order.tick(a, p);
+                if (b.order != null) b.order.tick(b, p);
+            }
+            test.assertTrue(a.order == null && b.order == null && cargo.countItem(Items.DIRT) == 30
+                    && cargo.countItem(Items.COBBLESTONE) == 10 && b.power().inventory().countItem(Items.OBSIDIAN) == 0,
+                    "5x5 vertical wall " + facing + " " + result + " " + cargo.countItem(Items.COBBLESTONE));
+            for (int i = 0; i < 5; i++) {
+                var base = first.relative(side, i);
+                for (int j = 5; j >= 0; j--) {
+                    if (j > 0) test.assertTrue(level.getBlockState(base.above(j)).is(i == 0 ? Blocks.OBSIDIAN : Blocks.COBBLESTONE),
+                            "sturdy first " + i + " " + j);
+                    level.removeBlock(base.above(j), false);
+                }
+            }
+        }
+        a.discard();
+        b.discard();
+        test.succeed();
     }
 
     static void paint(GameTestHelper test) {

@@ -68,12 +68,12 @@ final class LogJob {
         var family = leaf(state) ? Family.AGRICULTURAL : Family.EXTRACTION;
         if (!leaf(state) && !state.is(species.getBlock())) return null;
         if (!DirectiveEquipment.module(drone, family, s -> DroneModule.remaining(s) >= DroneModule.UNIT)) {
-            return family == Family.AGRICULTURAL ? new LaserHarvest(ItemStack.EMPTY, ItemStack.EMPTY, 0, 50) : null;
+            return family == Family.AGRICULTURAL ? new LaserHarvest(ItemStack.EMPTY, ItemStack.EMPTY, 0, 10) : null;
         }
         var module = drone.emitter.modules.getItem(family.ordinal());
         var tier = ((DroneModule) module.getItem()).tier;
         return new LaserHarvest(module, new ItemStack(family == Family.EXTRACTION ? tier.axe : tier.hoe),
-                DroneModule.UNIT, tier.cooldown);
+                DroneModule.UNIT, family == Family.AGRICULTURAL ? Math.clamp(tier.cooldown / 5, 2, 5) : tier.cooldown);
     }
 
     boolean contact(DroneEntity drone, BlockPos pos) {
@@ -158,7 +158,9 @@ final class LogJob {
             return false;
         }
         var point = Vec3.atCenterOf(target);
-        if (drone.emitter.green > 0 || !drone.turn(point.subtract(drone.lensPivot()), 1)) return false;
+        var direction = point.subtract(drone.lensPivot());
+        int steps = leaves.contains(target) ? (int) Math.ceil(drone.angularDistance(direction) / 12) : 1;
+        if (!drone.turn(direction, steps) || drone.emitter.green > 0) return false;
         var state = level.getBlockState(target);
         if (!state.is(species.getBlock()) && !leaf(state)) {
             logs.remove(target);
@@ -199,21 +201,25 @@ final class LogJob {
 
     private void trim(SquadOrder order, DroneEntity drone, ServerPlayer owner) {
         var level = owner.level();
-        if (drone.emitter.green > 0) return;
         if (cut.size() >= MAX_CELLS || logs.isEmpty() && leaves.isEmpty()) {
             phase = Phase.COLLECT;
             return;
         }
-        if (drops.needsPickup(drone, owner)) {
+        if (drone.emitter.green == 0 && drops.needsPickup(drone, owner)) {
             resume = drone.blockPosition();
             phase = Phase.COLLECT;
             return;
         }
         var queue = logs.isEmpty() ? leaves : logs;
         // The straight shaft wins before side branches, then clear the nearest foliage.
-        target = queue.stream().min(Comparator.comparingDouble(p ->
-                (p.getX() == root.getX() && p.getZ() == root.getZ() && !logs.isEmpty() ? -2000 : 0)
-                        + Vec3.atCenterOf(p).distanceToSqr(drone.position()))).orElseThrow();
+        // Sweep the crown in short arcs. Keep a chosen target through cooldown and turning.
+        if (!queue.contains(target)) {
+            target = queue.stream().min(Comparator.comparingDouble(p -> {
+                var delta = Vec3.atCenterOf(p).subtract(drone.lensPivot());
+                if (logs.isEmpty()) return drone.angularDistance(delta) + 2 * delta.lengthSqr();
+                return delta.lengthSqr() - (p.getX() == root.getX() && p.getZ() == root.getZ() ? 2000 : 0);
+            })).orElseThrow();
+        }
         if (!target.equals(first(drone, level, target)) || !drone.lensPivot().closerThan(Vec3.atCenterOf(target), LaserRay.GREEN)) {
             queue.remove(target);
             return;
@@ -270,6 +276,7 @@ final class LogJob {
     }
 
     void tick(SquadOrder order, DroneEntity drone, ServerPlayer owner) {
+        if (phase == Phase.COLLECT || phase == Phase.SEARCH) drone.levelPitch();
         if (phase == Phase.COLLECT) {
             if (!drops.collect(order, drone, owner)) return;
             if (resume != null && !drops.full()) {

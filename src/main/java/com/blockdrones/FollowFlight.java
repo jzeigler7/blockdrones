@@ -42,6 +42,13 @@ final class FollowFlight {
             if (move != null) return move;
             slot.ticket = null;
         }
+        if (joining == null && slot.visible && slot.exit == null && drone.distanceToSqr(owner) < 20) {
+            var escape = clearPath(drone, level, owner, slot);
+            if (escape != null) {
+                detour = null;
+                return escape;
+            }
+        }
         if (joining != null) {
             var waypoint = slot.visible ? passOwner(drone, level, slot.lastEye, joining, slot.goal) : null;
             if (waypoint != null) return navigate(drone, level, waypoint, true);
@@ -49,6 +56,36 @@ final class FollowFlight {
         }
         boolean assigned = slot.visible || slot.exit != null;
         return navigate(drone, level, assigned ? slot.goal : slot.lastEye, assigned);
+    }
+
+    // Recheck the walking corridor after every turn, including strafing and backing up.
+    private static @Nullable Vec3 clearPath(DroneEntity drone, ServerLevel level, ServerPlayer owner, FollowSquads.Slot slot) {
+        var motion = owner.getLastClientMoveIntent();
+        if (motion.lengthSqr() < 0.001) motion = owner.getKnownMovement().with(Direction.Axis.Y, 0);
+        if (motion.lengthSqr() < 0.001) return null;
+        var along = motion.normalize();
+        var side = new Vec3(along.z, 0, -along.x);
+        var offset = drone.position().subtract(owner.position());
+        double ahead = offset.dot(along);
+        double across = offset.dot(side);
+        if (ahead < -0.8 || ahead > 3.8 || Math.abs(across) > 1.22 || offset.y < -1 || offset.y > 3) return null;
+        var up = new Vec3(0, Math.clamp(2.45 - offset.y, 0, SPEED), 0);
+        if (up.y > 1E-5 && clear(drone, level, up)) {
+            if (ahead > 0 && ahead < 1.8 && offset.y < 1.9) {
+                var diagonal = along.scale(0.28).add(0, 0.21, 0);
+                if (clear(drone, level, diagonal)) return diagonal;
+            }
+            return up;
+        }
+        if (offset.y >= 2.4 && slot.goal.subtract(owner.position()).dot(along) < -1) {
+            var back = along.scale(-SPEED);
+            if (clear(drone, level, back)) return back;
+        }
+        var out = side.scale(across < 0 ? -SPEED : SPEED);
+        if (clear(drone, level, out)) return out;
+        if (Math.abs(across) < 0.5 && clear(drone, level, out.reverse())) return out.reverse();
+        var away = along.scale(ahead < 0 ? -SPEED : SPEED);
+        return clear(drone, level, away) ? away : null;
     }
 
     // Get clear of the owner's view before closing the distance. Keep the original heading
