@@ -2,6 +2,37 @@
 
 **Owner-approved implementation ticket, 2026-12-23.** Build on the owner's existing FOLLOW squad and TURRET, not a replacement squad system. This is a staged unattended sprint: complete and verify the core, then progress through the additional actions in order while time permits. The ambitious action catalog below is not a claim that every action can be finished in 90 minutes.
 
+## Drone Duo Lab
+
+Owner follow-up on 2026-12-24. Exercise two players ordering separate squads in the same area and correct cross-owner interference. The prepared environment is `C:\Users\jacob\OneDrive\Documents\Blockdrones\tools\duo\Test-Duo.ps1`. With Java 25 selected in the project root, run the following for manual play.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\duo\Test-Duo.ps1 -Play
+```
+
+This creates a new local dedicated server and two graphical development clients named Amber and Blue. The offline server binds to loopback on a temporary port and allows only the two test profiles. The script prints the unique `runs\duo-<id>` folder. Its save is `host\Drone Duo Lab`. Both clients must join before the host places the players and equips six drones per owner. Use Alt+Tab between the two windows. Quit both clients to end the session, then rerun to reset with a fresh world. Other saves are untouched. Run separately from other builds or IDE launches.
+
+1. Amber stands on gold and Blue stands on lapis. Double-tap Caps Lock in each window. Each squad should show six. Press **J**, type **RCLW** and press **Enter**. Click the opposite panel first, then your own. The two identical 3 by 3 panels touch. Each owner should recover nine cobblestone. Use **WALL** on the matching strip to rebuild.
+2. Use **ARMR** in each window. Check iron on gold and diamond on lapis. Use **SHEL** in both. Release one and dismiss that squad while checking the other stays locked. Recall, release the other shell and clear the selected control with **Q**.
+3. Use empty hands to tap the crops, double-click the stone behind the panels and tap a tree. Use **PLNT** on dirt. Check harvested cargo, replants and loose drops. Each finite harvest worker ends in IDLE.
+4. Add `-Tactics` to start the combat layout. Recruit both squads, tap a husk and use **RING**, **CLU** or **CAN** towards the suspended targets. With empty hands tap diamond for MOVE, tap a tripod for DOCK and hold on emerald for POST.
+
+### Multiplayer findings
+
+- The [approved combat rules](../catalogs/TURRET.md) allow attacks on unaligned Survival players when PvP permits and on other owners' non-allied drones. During the initial unallied combat run, Blue's RING killed Amber. For co-op, place both players on the same vanilla team with friendly fire disabled. This is the configuration for the interactive lab and automated combat trials. The automated work trials use separate unallied players. Production PvP behavior, player collisions, physical obstructions, collateral damage, and contested world resources remain unchanged.
+- An active order reserves its target, but a different drone used to be able to intercept the yield before its miner arrived. All six original `squad_owners` reproductions lost the item. Vanilla also merges matching item stacks when their pickup targets are equal. The bounded drop list now reserves actual, unclaimed work drops for their owner using vanilla's pickup target and a server-side work marker. Only the owner and the owner's drones can collect them. Non-work player reservations still exclude drones. The last worker releases outstanding loaded items on interruption or overflow. No extra chunk loading, global item scans or resource refunds. The patch applies to MINE, FARM_CROPS, LOG and RCLW.
+- The regression puts two players on the same stone block, places the other owner's drone directly over the drop, overlaps two same-material drops through the vanilla merge check, cancels each order independently and verifies ordinary pickup resumes. It also checks the unaffected roster and the first miner's return to IDLE.
+- The dedicated replay launches two real Java clients with separate profiles, connections and directories. Each client aims and submits normal command packets with its own sequence numbers. Vanilla experience-level updates synchronize stages only in the automated lab. The server checks real participants, separate inventories, permitted actions, time bounds, released orders and owner-specific squad counts. No test hooks ship in the mod. Inputs are scripted. This check does not measure physical mouse behavior, latency over a WAN, reconnects or the case where an outstanding drop unloads separately during cancellation.
+- During fixture development the first server rejected the profiles until added to its allowlist. The first recall sequence left the second shell closed. The initial log fixture lacked a visible canopy and correctly failed tree recognition. The foreign-wall observer also needed the same direction normalization as the normal client. The final checks require the opposite wall to be the first hit and reject it on ownership grounds before either crew starts work.
+
+### Duo verification
+
+- Used `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\duo\Test-Duo.ps1` alone, with `-Swap`, with `-Tactics` and with `-Tactics -Swap`. Each passed on a fresh server with two local clients. Logs are local under `runs\009\pair9.log`, `pair8.log`, `pair6.log` and `pair10.log` respectively. Earlier iterations and control failures are described above.
+- Both work runs verified separate recruitment, rejection of the other wall, simultaneous RCLW, ARMR, WALL, a second RCLW, PLNT, held RAP alongside STD, SHEL, one-sided release and dismissal, recall, FARM_CROPS, MINE and LOG. Swapping sides also changed the targets to opposite corners beside the seam and brought the crops closer together. Both crews recovered their own nine blocks twice, paid for three replants each, recovered their mined block and collected four logs of the right species each. Both logging runs finished in 624 ticks. No loose items remained.
+- Both team runs verified targeted KILL against separate husks, simultaneous RING, overlapping CLU and CAN, MOVE, DOCK and POST. Both cannon and cluster crews had multiple firing participants. The salvo stage finished in 121 ticks. Each side finished with two followers, one free turret and one docked turret, with both players at full health.
+- Opened `-Play` on the built project, confirmed both clients joined and twelve drones were ready, then stopped the disposable run. Its local save is `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\duo-e82c200f9ced45938d6399fce6f7edc7\host\Drone Duo Lab`. Use the launcher above to reset. The manual launch check covered setup. The action sequences used the automated clients.
+- Ran `.\gradlew.bat --offline --console=plain -I tools/action-lab/repeat.gradle -Pfocus=squad_owners -Preps=24 runGameTestServer`. The corrected regression passed all 24 trials. Ran `.\gradlew.bat --offline --console=plain test --rerun` and `.\gradlew.bat --offline --console=plain build runGameTestServer`. All eight JVM tests and 113 GameTests passed. The arena command below verified 339 of 339 trials with the added test. The JAR excludes test and lab classes. Production fix and regression in `12a845b`, launcher and client tests in `c4a29e6`. No push.
+
 ## GameTest arena audit
 
 Owner follow-up on 2026-12-24. Check the other GameTests for chunk boundary failures and interference after the RING investigation.
@@ -10,7 +41,7 @@ Owner follow-up on 2026-12-24. Check the other GameTests for chunk boundary fail
 
 The prepared dedicated-server fixture is `C:\Users\jacob\OneDrive\Documents\Blockdrones\tools\action-lab\Test-Arenas.ps1`. With Java 25 selected, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Arenas.ps1` from the repository root. Run it again to reset. Minecraft replaces its disposable `runs\gameTestServer\gametestserver` world and chooses a new origin. This is independent of the owner saves.
 
-1. Check for 336 verified trials in the console and three distinct successful entries per scenario in `runs\gameTestServer\repeat.xml`. The runner rejects skipped, missing, duplicate and failed trials.
+1. Check for three verified trials per registered test in the console and three distinct successful entries per scenario in `runs\gameTestServer\repeat.xml`. The runner rejects skipped, missing, duplicate and failed trials.
 2. Check the cluster logs for 100 deaths in 50 blast ticks in each trial. Each reload should produce exactly one saved blast. Check `turret_tunnel`, `turret_fire_escape`, `obscured_pickup` and `wide_recycle` in the same report.
 3. Use the [Drone Wide Lab](#drone-wide-lab) instructions below to play the collection scenario in Survival and restore the pristine save. The dedicated fixture exercises simultaneous cases which a single-player save cannot reproduce.
 

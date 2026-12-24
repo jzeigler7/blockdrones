@@ -48,6 +48,16 @@ Each run uses its own ignored directory under `runs/` (`client`, `server`, `game
 
 The separate `src/gameTest` source set registers the mod-load check and drone tests in development runs. The normal JAR excludes the GameTests and JVM tests. A successful `build` alone does not execute the GameTest server.
 
+### Two local clients
+
+The [Drone Duo Lab](../planning/BLOCK-009.md#drone-duo-lab) exercises two Survival clients and a dedicated server on loopback. Use Java 25 with the Gradle cache populated. Close other development runs first. The launcher uses ModDev's resolved run arguments and creates independent directories for the server and both clients. The host remains allowlisted for the two offline test profiles.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\duo\Test-Duo.ps1
+```
+
+The default replay checks adjacent walls, armor, planting, simultaneous fire, shells, dismissal, farming, mining and logging. Add `-Swap` for reversed profiles, closer fields and opposite corners of the shared edge. Use `-Tactics` for allied hostile targeting, RING, CLU, CAN, movement and turret deployment. Add `-Play` to control the two clients yourself. Each launch resets by creating a new world in a fresh `runs\duo-<id>\host` directory. The automated run requires `DUO PASS` in the host's `stdout.log`. The launcher restores the standard client and server configurations when it exits.
+
 ### GameTest isolation
 
 Run the [arena audit](../planning/BLOCK-009.md#gametest-arena-audit) from the repository root with Java 25 after populating the Gradle cache.

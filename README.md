@@ -99,6 +99,12 @@ In open flight a retreating drone keeps firing. During a tunnel escape it cuts w
 
 Restore **[Drone Escape Lab](docs/planning/BLOCK-007.md#drone-escape-lab)** to compare a Ring sweep at three elevations, chest locking, automatic equipment, Rapid fire during ascent, tunnel cutting and sealing, escape routes and instant recoil. Cannon whistles and shakes during its five-second charge, then kicks back 7.5 blocks in open space. A Drone Tripod absorbs the kick. Cannon still costs 2 HP and the drone refuses lethal recoil.
 
+## Multiplayer squads
+
+Play [Drone Duo Lab](docs/planning/BLOCK-009.md#drone-duo-lab) with two local clients. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\duo\Test-Duo.ps1 -Play` with Java 25. Double-tap Caps Lock in each window to call separate squads. Recycle the touching panels above the matching colored strips. Each squad protects its own work drops while collecting.
+
+For cooperative combat, put the players on the same vanilla team. In PvP, [unaligned Survival players and their drones](docs/catalogs/TURRET.md) can be hostile contacts, including during a RING sweep. The interactive lab puts both players on one team.
+
 ## Development
 
 Use Minecraft **26.3**, NeoForge **26.3.0.119** and a 64-bit **JDK 25**. With Java 25 selected, run these commands from the repository root in PowerShell.
