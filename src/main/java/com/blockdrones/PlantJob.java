@@ -99,8 +99,7 @@ final class PlantJob {
         var level = owner.level();
         // Probe eight lines of sight per tick on a six-block grid around the first site.
         for (int i = 0; i < 8 && cursor < 81; i++, cursor++) {
-            int n = cursor;
-            int x = n % 9, z = n / 9;
+            int x = cursor % 9, z = cursor / 9;
             x = (x % 2 == 0 ? -1 : 1) * ((x + 1) / 2);
             z = (z % 2 == 0 ? -1 : 1) * ((z + 1) / 2);
             var target = origin.offset(x * 6, 0, z * 6);

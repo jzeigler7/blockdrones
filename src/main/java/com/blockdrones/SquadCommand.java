@@ -134,6 +134,9 @@ public record SquadCommand(int sequence, int gesture, BlockPos pos, int entity, 
         if (!(hit instanceof BlockHitResult)) return "No clear target within 64 blocks";
         var state = player.level().getBlockState(pos);
         SquadOrder.Kind kind;
+        if (state.is(net.minecraft.tags.BlockTags.OVERWORLD_NATURAL_LOGS) && gesture != DOUBLE) {
+            return SquadOrder.assign(player, gesture == HOLD ? SquadOrder.Kind.LOG_AREA : SquadOrder.Kind.LOG, pos, null);
+        }
         if (explicit(state) && gesture == TAP) {
             kind = mature(state) ? SquadOrder.Kind.FARM_CROPS : SquadOrder.Kind.DOCK;
         } else if (terrain(state)) {

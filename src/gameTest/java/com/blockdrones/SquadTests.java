@@ -271,6 +271,58 @@ final class SquadTests {
         test.succeed();
     }
 
+    static void log(GameTestHelper test) {
+        var p = owner(test);
+        var d = member(test, p);
+        var level = p.level();
+        var root = p.blockPosition().south(10);
+        var cargo = d.power().inventory();
+        cargo.setItem(2, LaserTests.module(Family.EXTRACTION, 5));
+        cargo.setItem(3, LaserTests.module(Family.AGRICULTURAL, 5));
+        for (int i = 0; i < 3; i++) {
+            var base = root.east(6 * i);
+            var log = i == 0 ? Blocks.OAK_LOG : Blocks.BIRCH_LOG;
+            var leaves = i == 0 ? Blocks.OAK_LEAVES : Blocks.BIRCH_LEAVES;
+            for (int h = 0; h < 4; h++) {
+                level.setBlockAndUpdate(base.above(h), log.defaultBlockState());
+                if (i == 2) {
+                    for (var cell : BlockPos.betweenClosed(base.above(h), base.above(h).east().south())) {
+                        level.setBlockAndUpdate(cell, log.defaultBlockState());
+                    }
+                }
+            }
+            if (i == 0) level.setBlockAndUpdate(base.above(3).east(), log.defaultBlockState());
+            for (var cell : BlockPos.betweenClosed(base.above(3).north(2).west(2), base.above(5).south(2).east(2))) {
+                if (level.isEmptyBlock(cell)) level.setBlockAndUpdate(cell, leaves.defaultBlockState());
+            }
+        }
+        for (int pass = 0; pass < 2; pass++) {
+            var base = root.east(pass * 6);
+            var answer = aim(p, base.above(), pass == 0 ? SquadCommand.TAP : SquadCommand.HOLD).handle(p);
+            test.assertTrue(d.order != null && !d.following(), "logging starts " + answer);
+            boolean entered = false;
+            for (int t = 0; t < 4500 && d.order != null; t++) {
+                d.travel(Vec3.ZERO);
+                if (d.position().closerThan(Vec3.atBottomCenterOf(base), 0.01)
+                        && level.getBlockState(base.above()).is(net.minecraft.tags.BlockTags.LOGS)) entered = true;
+                d.order.tick(d, p);
+                if (d.emitter.green > 0) d.emitter.green--;
+            }
+            test.assertTrue(entered && d.order == null, "base first, occupy, then finish " + pass + " " + d.position().subtract(p.position()));
+            if (pass == 0) {
+                test.assertTrue(level.getBlockState(root.east(6)).is(Blocks.BIRCH_LOG)
+                        && cargo.countItem(Items.OAK_LOG) == 5, "only first tree with branch " + cargo.countItem(Items.OAK_LOG));
+                test.assertTrue(FollowSquads.get(level).recruit(p, d, false), "recall after one tree");
+            }
+        }
+        test.assertTrue(cargo.countItem(Items.BIRCH_LOG) == 20, "find second and wide third tree " + cargo.countItem(Items.BIRCH_LOG));
+        for (var pos : BlockPos.betweenClosed(root.west(2).north(2), root.east(14).south(2).above(5))) {
+            test.assertTrue(level.isEmptyBlock(pos), "canopy cleared " + pos.subtract(root));
+        }
+        d.discard();
+        test.succeed();
+    }
+
     static void field(GameTestHelper test) {
         var p = owner(test);
         var d = member(test, p);
@@ -280,27 +332,52 @@ final class SquadTests {
         cargo.setItem(2, LaserTests.module(Family.AGRICULTURAL, 3));
         cargo.setItem(3, new ItemStack(Items.BONE_MEAL, 6));
         var carrot = (CropBlock) Blocks.CARROTS;
-        for (int i = 0; i < 5; i++) {
-            level.setBlockAndUpdate(pos.east(i).below(), Blocks.FARMLAND.defaultBlockState());
-            level.setBlockAndUpdate(pos.east(i), carrot.getStateForAge(carrot.getMaxAge()));
+        for (int i = 0; i < 30; i++) {
+            level.setBlockAndUpdate(pos.east(i % 6).south(i / 6).below(), Blocks.FARMLAND.defaultBlockState());
+            level.setBlockAndUpdate(pos.east(i % 6).south(i / 6), carrot.getStateForAge(carrot.getMaxAge()));
         }
         aim(p, pos, 1).handle(p);
         boolean cleared = false;
-        for (int t = 0; t < 700 && d.order != null; t++) {
+        for (int t = 0; t < 2600 && d.order != null; t++) {
             d.travel(Vec3.ZERO);
             d.order.tick(d, p);
             if (d.emitter.green > 0) d.emitter.green--;
-            if (!cleared && level.isEmptyBlock(pos.east(4))) {
+            if (!cleared && level.isEmptyBlock(pos.east(5).south(4))) {
                 test.assertTrue(level.isEmptyBlock(pos) && cargo.countItem(Items.CARROT) == 0, "cut entire field before pickup");
                 cleared = true;
             }
         }
-        test.assertTrue(cleared && d.order == null && cargo.countItem(Items.CARROT) >= 5
-                && cargo.countItem(Items.BONE_MEAL) == 0 && d.emitter.modules.getItem(1).getDamageValue() > 5,
+        test.assertTrue(cleared && d.order == null && cargo.countItem(Items.CARROT) >= 30
+                && cargo.countItem(Items.BONE_MEAL) == 0 && d.emitter.modules.getItem(1).getDamageValue() > 30,
                 "regrown carrots cut again, then IDLE");
-        for (int i = 0; i < 5; i++) {
-            test.assertTrue(level.getBlockState(pos.east(i)).is(Blocks.CARROTS)
-                    && !SquadCommand.mature(level.getBlockState(pos.east(i))), "replanted");
+        for (int i = 0; i < 30; i++) {
+            test.assertTrue(level.getBlockState(pos.east(i % 6).south(i / 6)).is(Blocks.CARROTS)
+                    && !SquadCommand.mature(level.getBlockState(pos.east(i % 6).south(i / 6))), "replanted");
+            level.removeBlock(pos.east(i % 6).south(i / 6), false);
+            level.removeBlock(pos.east(i % 6).south(i / 6).below(), false);
+        }
+        d.discard();
+        test.succeed();
+    }
+
+    static void capacity(GameTestHelper test) {
+        var p = owner(test);
+        var d = member(test, p);
+        var level = p.level();
+        var pos = p.blockPosition().south(7);
+        var cargo = d.power().inventory();
+        d.emitter.modules.setItem(Family.AGRICULTURAL.ordinal(), LaserTests.module(Family.AGRICULTURAL, 3));
+        for (int i = 1; i < cargo.getContainerSize() - 1; i++) cargo.setItem(i, new ItemStack(Items.DIRT, 64));
+        var carrot = (CropBlock) Blocks.CARROTS;
+        for (int i = 0; i < 3; i++) {
+            level.setBlockAndUpdate(pos.east(i).below(), Blocks.FARMLAND.defaultBlockState());
+            level.setBlockAndUpdate(pos.east(i), carrot.getStateForAge(carrot.getMaxAge()));
+        }
+        aim(p, pos, 1).handle(p);
+        run(test, d, p);
+        test.assertTrue(!d.following() && cargo.countItem(Items.CARROT) > 0
+                && SquadCommand.mature(level.getBlockState(pos.east())), "last slot taken, leave remaining plants and idle");
+        for (int i = 0; i < 3; i++) {
             level.removeBlock(pos.east(i), false);
             level.removeBlock(pos.east(i).below(), false);
         }

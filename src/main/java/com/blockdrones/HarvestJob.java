@@ -26,7 +26,7 @@ final class HarvestJob {
     private final boolean farm;
     private final Set<BlockPos> visited = new HashSet<>();
     private final ArrayDeque<BlockPos> pending = new ArrayDeque<>();
-    private static final int BATCH = 24;
+    private static final int BATCH = 96;
     private static final int PATCH = 256;
     private enum Phase { CUT, COLLECT, PLANT, GROW }
     private final DropSweep drops = new DropSweep();
@@ -128,6 +128,7 @@ final class HarvestJob {
                 finishBed(order, drone, owner);
                 return;
             }
+            order.progress();
             phase = Phase.GROW;
         }
         var state = level.getBlockState(pos);

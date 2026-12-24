@@ -27,7 +27,7 @@ import net.neoforged.neoforge.event.level.BlockDropsEvent;
 
 /** One job per chassis. All transitions and reservations run on the level thread. */
 final class SquadOrder {
-    enum Kind { MOVE, POST, DOCK, MINE, FARM_CROPS, KILL, ACTION }
+    enum Kind { MOVE, POST, DOCK, MINE, FARM_CROPS, KILL, ACTION, LOG, LOG_AREA }
 
     private static final Map<ServerLevel, Map<Object, UUID>> CLAIMS = new WeakHashMap<>();
     final Kind kind;
@@ -36,6 +36,7 @@ final class SquadOrder {
     Maneuver action;
     private final FollowFlight flight = new FollowFlight();
     private final HarvestJob work;
+    private final LogJob logging;
     Vec3 goal;
     private Vec3 sight;
     private int ticks, lost;
@@ -46,6 +47,7 @@ final class SquadOrder {
         this.victim = victim;
         this.goal = goal;
         sight = origin == null ? Vec3.ZERO : Vec3.atCenterOf(origin);
+        logging = kind == Kind.LOG || kind == Kind.LOG_AREA ? new LogJob(origin, state, kind == Kind.LOG_AREA) : null;
         work = kind == Kind.MINE || kind == Kind.FARM_CROPS ? new HarvestJob(origin, state, kind == Kind.FARM_CROPS) : null;
     }
 
@@ -60,7 +62,15 @@ final class SquadOrder {
     }
 
     boolean reserve(DroneEntity drone) {
-        return claim((ServerLevel) drone.level(), drone.getUUID(), victim == null ? origin : victim);
+        var level = (ServerLevel) drone.level();
+        var id = drone.getUUID();
+        Object key = victim == null ? origin : victim;
+        if (!claim(level, id, key)) return false;
+        if (logging != null && !logging.reserve(drone, origin)) {
+            unclaim(level, id, key);
+            return false;
+        }
+        return true;
     }
 
     static boolean claim(ServerLevel level, UUID id, Object key) {
@@ -69,6 +79,7 @@ final class SquadOrder {
     }
 
     void release(DroneEntity drone) {
+        if (logging != null) logging.release(drone, origin);
         if (action != null && action.planting != null) action.planting.release(drone);
         if (action != null && action.wall != null) action.wall.release(drone);
         if (origin != null) unclaim((ServerLevel) drone.level(), drone.getUUID(), victim == null ? origin : victim);
@@ -117,6 +128,7 @@ final class SquadOrder {
         if (estimate.hoverTicks(power.remaining()) < 10 + drone.position().distanceTo(goal) * 6) return false;
         if (combat() && !DirectiveEquipment.available(drone, Family.COMBAT, stack -> sufficient(drone, stack))) return false;
         if (mob != null && !Turret.hostile(drone, player, mob)) return false;
+        if (logging != null) return estimate.freeSlots() > 0 && logging.ready(drone);
         return work == null || estimate.freeSlots() > 0 && work.ready(drone);
     }
 
@@ -124,10 +136,14 @@ final class SquadOrder {
         var level = player.level();
         if (claimed(level, mob == null ? pos : mob.getUUID())) return "Target already assigned";
         var state = level.getBlockState(pos);
-        if ((kind == Kind.MINE || kind == Kind.FARM_CROPS) && (!player.mayBuild()
+        boolean tree = kind == Kind.LOG || kind == Kind.LOG_AREA;
+        if ((tree || kind == Kind.MINE || kind == Kind.FARM_CROPS) && (!player.mayBuild()
                 || state.getDestroySpeed(level, pos) < 0 || state.hasBlockEntity())) return "Cannot harvest here";
         Vec3 goal = Vec3.atBottomCenterOf(pos.above(kind == Kind.DOCK ? 1 : 2));
-        if (mob == null && !vacant(level, goal)) {
+        if (tree) {
+            goal = LogJob.approach(level, player.position(), pos);
+            if (goal == null) return "No clear approach to trunk";
+        } else if (mob == null && !vacant(level, goal)) {
             if (kind == Kind.DOCK) return "Tripod occupied or blocked";
             goal = goal.add(0, -1, 0);
             if (!vacant(level, goal) || kind == Kind.MINE || kind == Kind.FARM_CROPS) return "No clear hover space";
@@ -135,7 +151,7 @@ final class SquadOrder {
         var order = new SquadOrder(kind, pos, mob == null ? null : mob.getUUID(), goal, state);
         var members = FollowSquads.get(level).available(player);
         Comparator<DroneEntity> rank = Comparator.comparingDouble(d -> order.combat() ? -armor(d) - d.getHealth()
-                : order.work == null ? 0 : -d.power().estimate(level, d.blockPosition()).freeSlots());
+                : order.work == null && !tree ? 0 : -d.power().estimate(level, d.blockPosition()).freeSlots());
         members.sort(rank.thenComparingDouble(d -> d.position().distanceToSqr(order.goal))
                 .thenComparingLong(DroneEntity::getDroneNumber));
         for (var drone : members) {
@@ -182,7 +198,7 @@ final class SquadOrder {
     void tick(DroneEntity drone, ServerPlayer owner) {
         var level = (ServerLevel) drone.level();
         if (owner == null || owner.level() != level || !drone.canManage(owner) || !drone.power().enabled()
-                || !shielding() && ++ticks > (action != null || work != null ? 1200 : 600)
+                || !shielding() && ++ticks > (action != null || work != null || logging != null ? 1200 : 600)
                 || action == null && !level.isLoaded(origin)
                 || !level.getWorldBorder().isWithinBounds(BlockPos.containing(goal))) {
             stop(drone, owner, "Order interrupted");
@@ -191,6 +207,8 @@ final class SquadOrder {
         if (action != null) {
             if (!drone.following()) drone.cancelOrder();
             else action.tick(this, drone, owner);
+        } else if (logging != null) {
+            logging.tick(this, drone, owner);
         } else if (work != null) {
             work.tick(this, drone, owner);
         } else if (kind == Kind.KILL) {
@@ -264,10 +282,16 @@ final class SquadOrder {
     }
 
     LaserHarvest harvest(DroneEntity drone, BlockState state) {
+        if (logging != null) return logging.tool(drone, state);
         return work == null ? null : work.tool(drone, state);
     }
 
+    boolean trunkContact(DroneEntity drone, BlockPos pos) {
+        return logging != null && logging.contact(drone, pos);
+    }
+
     void drops(BlockDropsEvent event) {
+        if (logging != null) logging.drops(event);
         if (work != null) work.drops(event);
     }
 
@@ -285,6 +309,7 @@ final class SquadOrder {
             out.store("OrderSeen", Vec3.CODEC, sight);
         }
         if (work != null) work.save(out);
+        if (logging != null) logging.save(out);
     }
 
     static SquadOrder load(ValueInput in, DroneEntity drone) {
@@ -296,11 +321,12 @@ final class SquadOrder {
             var victim = in.read("OrderVictim", UUIDUtil.CODEC).orElse(null);
             if ((kind == Kind.KILL) != (victim != null)) return null;
             var state = in.read("OrderBlock", BlockState.CODEC).orElse(null);
-            if ((kind == Kind.MINE || kind == Kind.FARM_CROPS) && state == null) return null;
+            if ((kind == Kind.MINE || kind == Kind.FARM_CROPS || kind == Kind.LOG || kind == Kind.LOG_AREA) && state == null) return null;
             var order = new SquadOrder(kind, origin, victim, goal, state);
             order.sight = in.read("OrderSeen", Vec3.CODEC).orElse(order.sight);
             order.ticks = Math.max(0, in.getIntOr("OrderTicks", 0));
             if (order.work != null) order.work.load(in);
+            if (order.logging != null) order.logging.load(in);
             return order;
         }
         return null;

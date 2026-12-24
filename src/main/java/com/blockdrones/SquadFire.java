@@ -41,8 +41,8 @@ final class SquadFire {
         released = true;
     }
 
-    // Spread a full rotation across the five-tick cooldown. More than five
-    // shooters can share a tick, but every shooter still pays for its own aim.
+    // Stagger turns over the mode's cooldown. Large Rapid groups can share
+    // a tick, but every shooter still pays for its own aim.
     int quota(int shooters) {
         int period = action.mode.cooldown;
         int phase = (sampled - start) % period;

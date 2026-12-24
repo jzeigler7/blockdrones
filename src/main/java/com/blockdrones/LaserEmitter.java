@@ -209,7 +209,12 @@ final class LaserEmitter {
         if (!(ray.trace(level, drone) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK
                 || hit.isWorldBorderHit() || !selected.equals(hit.getBlockPos())
                 || hit.getLocation().distanceTo(start) > LaserRay.GREEN) return Result.BLOCKED;
-        if (!LaserRay.hasGap(drone, hit)) return Result.GAP;
+        if (!LaserRay.hasGap(drone, hit)) {
+            // Inside the opened trunk the next log touches the chassis. Only
+            // an active tree cut from an occupied shaft cell can use contact.
+            if (drone.order == null || !drone.order.trunkContact(drone, selected)) return Result.GAP;
+            start = pivot;
+        }
         int turns = drone.turnTicks(point.subtract(pivot));
         if (turns > 0) {
             target = aimPoint = point;

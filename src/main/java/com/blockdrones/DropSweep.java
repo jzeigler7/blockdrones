@@ -34,17 +34,19 @@ final class DropSweep {
     // Reserve room for the observed yield, taking stack merges into account.
     boolean needsPickup(DroneEntity drone, ServerPlayer owner) {
         if (drops.isEmpty()) return false;
-        if (drops.size() >= 128) return true;
+        // A large patch may produce many pickups that merge before collection.
+        drops.keySet().removeIf(id -> !(owner.level().getEntity(id) instanceof ItemEntity item) || !item.isAlive());
+        if (drops.size() >= 240) return true;
         var cargo = drone.power().inventory();
         var projected = new SimpleContainer(cargo.getContainerSize());
         for (int i = 0; i < cargo.getContainerSize(); i++) projected.setItem(i, cargo.getItem(i).copy());
         for (var id : drops.keySet()) {
             if (owner.level().getEntity(id) instanceof ItemEntity item && item.isAlive() && item.getTarget() == null
-                    && !projected.addItem(item.getItem().copy()).isEmpty()) return true;
+                    && (item.tickCount >= 4000 || !projected.addItem(item.getItem().copy()).isEmpty())) return true;
         }
         int free = 0;
         for (int i = 0; i < projected.getContainerSize(); i++) if (projected.getItem(i).isEmpty()) free++;
-        return free < 2;
+        return free == 0;
     }
 
     boolean full() {
@@ -75,6 +77,7 @@ final class DropSweep {
             if (visible && reach.intersects(item.getBoundingBox())) {
                 var rest = drone.power().inventory().addItem(item.getItem().copy());
                 pending.remove();
+                order.progress();
                 if (rest.isEmpty()) item.discard();
                 else {
                     item.setItem(rest);
