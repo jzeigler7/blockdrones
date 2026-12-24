@@ -53,9 +53,11 @@ Press **J**, type a code and press **Enter**. Aim and right-click to use the sel
 | RING | One configured sweep |
 | SHEL | Tap to lock in place while guards fly into a box. Right-click a guard or tap again to lift the front guards and release |
 | PLNT | Aim at soil. Tap for one sapling or hold to send one carrier to plant its supply at visible sites |
-| RCLW | Aim at a wall and right-click. A worker with cargo space and the right tool dismantles it and picks up its drops |
+| RCLW | Aim at a wall and right-click. Up to eight equipped followers divide the cuts and collect the drops together |
 | WALL | Tap for 3 by 3. Trace the ground for three-high cover. Drag from the ground up and across for a vertical rectangle |
 | ARMR | Right-click to equip the best available player armor from squad cargo. Replaced pieces go back to their carriers |
+
+Start in **[Drone Crew Lab](docs/planning/BLOCK-009.md#drone-crew-lab)** as **Dev**. Double-tap Caps Lock on diamond. Repeat SHEL under the suspended lights. Use WALL on gold, then right-click any visible block of that wall with RCLW. Try the older panel on the right and the bend on the left. The column on emerald should remain. Players can still pick up nearby items first.
 
 Open **[Drone Reclaim Lab](docs/planning/BLOCK-009.md#drone-reclaim-lab)** as **Dev**. Double-tap Caps Lock on diamond. Use SHEL repeatedly while turning. SHEL only forms and releases the box. Use WALL on the gold strip beside you, then RCLW on its face. Try RCLW on the older straight wall and the recorded bend. Keep clear of loose drops if you want the drone to pick them up.
 

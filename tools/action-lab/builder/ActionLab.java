@@ -137,7 +137,8 @@ public class ActionLab {
 
     @SubscribeEvent public static void tick(ServerTickEvent.Post e) {
         var s=e.getServer();
-        reclaim = s.getWorldData().getLevelName().equals("Drone Reclaim Lab");
+        boolean crew = s.getWorldData().getLevelName().equals("Drone Crew Lab");
+        reclaim = crew || s.getWorldData().getLevelName().equals("Drone Reclaim Lab");
         stride = s.getWorldData().getLevelName().equals("Drone Stride Lab");
         grove = stride || s.getWorldData().getLevelName().equals("Drone Grove Lab");
         boolean paint = s.getWorldData().getLevelName().equals("Drone Rampart Lab");
@@ -179,7 +180,14 @@ public class ActionLab {
                 sign(-5,67,5,DyeColor.YELLOW,"02 J then WALL","Gold up close","Orange ahead","Use RCLW");
                 sign(-13,65,13,DyeColor.LIME,"03 Older wall","J then RCLW","Aim at face","Collect nine");
                 sign(7,65,15,DyeColor.LIME,"04 Bent wall","Aim at black","Spare column","on emerald");
-                System.out.println("RECLAIM LAB READY");
+                if (crew) {
+                    fill(-3,67,-3,3,67,-3,Blocks.SEA_LANTERN);
+                    put(0,67,-1,Blocks.SEA_LANTERN);
+                    put(1,67,0,Blocks.SEA_LANTERN);
+                    sign(7,65,15,DyeColor.LIME,"04 Bent wall","Any block","Spare column","on emerald");
+                    sign(4,67,-2,DyeColor.LIGHT_BLUE,"05 SHEL","Fly around","the lights","17 guards");
+                }
+                System.out.println(crew ? "CREW LAB READY" : "RECLAIM LAB READY");
                 return;
             }
             if (stride) {

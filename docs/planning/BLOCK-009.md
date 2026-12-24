@@ -2,6 +2,32 @@
 
 **Owner-approved implementation ticket, 2026-12-23.** Build on the owner's existing FOLLOW squad and TURRET, not a replacement squad system. This is a staged unattended sprint: complete and verify the core, then progress through the additional actions in order while time permits. The ambitious action catalog below is not a claim that every action can be finished in 90 minutes.
 
+## Drone Crew Lab
+
+Use Java 25 with IntelliJ **Client** on `Blockdrones.main` or `.\gradlew.bat runClient`. As **Dev**, choose **Singleplayer > Drone Crew Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Crew Lab`. Use matching current builds on both sides.
+
+1. Stand on diamond. Double-tap Caps Lock for 18 followers. Press **J**, type **SHEL**, hit Enter and right-click. Watch the 17 guards fly around the suspended lights. Tap again to release, turn and reactivate while they regroup.
+2. Equip **WALL** with J and Enter. Tap the gold tile immediately ahead. Equip **RCLW** and right-click a corner of the new wall. Step back to let the drones collect the drops. Watch several green beams and check that the crew stays out until pickup finishes.
+3. Facing down the cyan path, aim at a lower corner of the old panel on the right. Try the top cobblestone on the bend on the left. Only the separate column on emerald should remain. Try another wall on orange, then activate SHEL again.
+4. With the game closed, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\CrewLab-template\Restore.ps1` from the project root. It archives the played copy and restores `runs\CrewLab-template\Drone Crew Lab`.
+
+### Crew decisions
+
+The owner reported that RCLW only worked from some wall blocks, SHEL stalled on floating blocks and ordinary playtesting was finding problems that should have been caught earlier. They requested simultaneous dismantling, complete pickup and stronger testing. These changes supersede the single-carrier and continuous-wall rules below.
+
+- RCLW looks up the original paid stroke by owner and dimension. A missing column no longer splits one drawing. Different strokes stay separate even when touching. At a seam, an adjacent server hit is accepted only within the same owned stroke. All cuts still require visibility and permission. The older-panel fallback infers its broad face independently of the clicked face and checks visibility just inside its surface. It cannot distinguish an identical hand-built rectangle. The old size and exposure limits still apply.
+- Reuse that wall's active builders if needed. Reserve the group once. Select up to eight followers according to available columns, tools and cargo. A single-column stack can use two cutters. Assign upper and nearby blocks as workers finish their own cooldowns, handing blocked or interrupted cuts to other capable workers. An iron worker can handle cobble beside a diamond worker on obsidian.
+- Finish committed cuts before approaching the drops, with a pickup break after 24 cuts or under cargo pressure. Share the actual item entity list, spread pursuit among available carriers and retry missed pickups. Workers stay assigned until the shared list clears. Player pickup counts. Full cargo, power loss, inaccessible items, external merges or the existing order timeout can still prevent recovery.
+- When a guard's direct route is obstructed, probe the six neighboring directions, remembering up to 64 visited positions before restarting. Recheck each physical step, backtrack from dead ends and retain normal collision and fuel costs. Stalled guards can use the same route around teammates. Builders use it on obstructed approaches too. Occupied guard cells and completely enclosed spaces still limit assembly.
+
+### Crew verification
+
+- The owner requested more rigorous agent testing. [AGENTS.md](../../AGENTS.md) now calls for reproductions, varied layouts and inputs, explicit outcome checks, repeat client runs and durable regression cases. The first new tests reproduced rejection of a top-face click and a 17-guard jam. A client run found the same overhead obstruction could stall an adjacent builder. Another found a last guard stuck behind a completed row. Both symptoms were addressed before the final replay.
+- Java 25, Minecraft 26.3 and NeoForge 26.3.0.119. Ran `.\gradlew.bat --offline --console=plain build runGameTestServer prepareClientRun`. All eight unit tests and 102 GameTests passed. Tests check every block of a paid adjacent 3 by 3, every block of mixed 5 by 3 and 7 by 5 walls, a gap, same-wall and unrelated seams, older panel angles, three suspended layouts, overlapping cooldowns, reservations, the 24-cut pickup break and resource totals.
+- Generated via `.\gradlew.bat --offline --console=plain -I tools/action-lab/generate.gradle -Pcrew runServer`. To reproduce use a fresh `runs\009\crew-host` with `tools\action-lab\server.properties` set to `level-name=Drone Crew Lab` and the existing local server development setup. Copy the generated save and `tools\action-lab\Restore.ps1` into `runs\CrewLab-template`. Ran the restore above and matched all 37 files by SHA-256.
+- From the project root on Java 25 run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Crew.ps1`. This launches a graphical client with simulated Dev inputs on a unique disposable save under `runs\009\crew-<id>`. The wrapper checks for `CREW_CHECK PASS` in that run's `logs\latest.log` and restores normal Gradle launch arguments. The ordinary Client configuration never needs the replay code.
+- Two fresh integrated Survival runs passed all 12 checks. Each measured all 17 guards four times, overlapping green cooldowns on all three orders, complete pickup and release. Three workers handled each nine-block wall, five handled the 15-block bend. After recycling, the player and drones held 453 cobblestone and 21 obsidian in total, with zero loose items and the untouched three-block column on emerald. No physical-input or paired multiplayer test.
+
 ## Drone Reclaim Lab
 
 Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. Use matching client and server builds with action and laser protocols both at 6. As **Dev**, open **Singleplayer > Drone Reclaim Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Reclaim Lab`.

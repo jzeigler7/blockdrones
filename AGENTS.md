@@ -30,6 +30,8 @@ The project owner sets gameplay, scope and consequential architectural decisions
 1. Read relevant requirements and inspect the repository.
 2. Form a bounded plan. Request approval for consequential architecture or gameplay decisions, dependency/framework changes, destructive operations or scope expansion. Make routine reversible decisions independently.
 3. Implement the approved task and appropriate automated tests or reproducible test scenarios.
+   - For gameplay fixes reproduce reported failures before editing when feasible. Keep regression cases that vary input angle, edges and corners, near and distant targets, rapid reuse, obstructions and interruptions where relevant. For squads exercise both single and mixed-capability groups. Assert actual participation, completion time bounds, item conservation including loose drops, unaffected neighboring blocks and return to the intended state.
+   - Repeat representative scenarios on fresh copies in the real client. Include at least one adverse layout or interaction sequence. Compare actual results against expectations, investigate intermittent failures and record remaining coverage gaps. Keep reusable tests or harnesses in the repository and keep saves and runtime logs local.
 4. Run relevant builds/tests; investigate failures and iterate within scope. Do not delete or weaken tests to hide failures.
 5. Review the diff for regressions, resource conservation, performance and multiplayer correctness where applicable.
 6. Deliver the premade owner playtest world/environment described below, open it against the actual build, and verify the intended scenarios work. A test checklist alone is not a deliverable.

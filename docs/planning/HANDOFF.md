@@ -1,20 +1,21 @@
 # Blockdrones session handoff
 
-Updated 2026-12-23 for [BLOCK-009](BLOCK-009.md). Changes are local. Read README and AGENTS, check the tree, preserve all owner saves and leave the legacy repository untouched. Earlier labs below are historical. The next decision is owner playtest feedback and approval of the next scope.
+Updated 2026-12-24 for [BLOCK-009](BLOCK-009.md). Changes are local. Read README and AGENTS, check the tree, preserve all owner saves and leave the legacy repository untouched. Earlier labs below are historical. The next decision is owner playtest feedback and approval of the next scope.
 
-## Drone Reclaim Lab
+## Drone Crew Lab
 
-Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. Use matching client and server builds with action and laser protocols both at 6. As **Dev**, open **Singleplayer > Drone Reclaim Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Reclaim Lab`.
+Use Java 25 with IntelliJ **Client** on `Blockdrones.main` or `.\gradlew.bat runClient`. As **Dev**, choose **Singleplayer > Drone Crew Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Crew Lab`. Use matching current builds on both sides.
 
-1. Stand on diamond and double-tap Caps Lock for 18 powered followers. Press **J**, type **SHEL** and press Enter. Hold right-click while sweeping across the range. Expect 17 guards and no construction. Release the button, then tap again to open the shell. Turn and reactivate before they finish regrouping.
-2. Use **J** and Enter to equip **WALL**. Tap the middle gold tile immediately ahead. Expect nine blocks and a clear standing space. Try the orange strip for a distant build.
-3. Equip **RCLW**, aim at a wall face and right-click once. Step away if you want the drone to collect all the drops. Wait for it to regroup. **Q** clears the selected control.
-4. Facing down the cyan path, recycle the older 3 by 3 cobblestone wall on the right. On the left, aim at the obsidian of the bent wall. Watch the drone dismantle 15 blocks and leave the touching cobblestone column on emerald.
-5. With Minecraft closed, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\ReclaimLab-template\Restore.ps1` from the project root. It archives the played copy and restores `runs\ReclaimLab-template\Drone Reclaim Lab`.
+1. Stand on diamond. Double-tap Caps Lock for 18 followers. Press **J**, type **SHEL**, hit Enter and right-click. Watch the 17 guards fly around the suspended lights. Tap again to release, turn and reactivate while they regroup.
+2. Equip **WALL** with J and Enter. Tap the gold tile immediately ahead. Equip **RCLW** and right-click a corner of the new wall. Step back to let the drones collect the drops. Watch several green beams and check that the crew stays out until pickup finishes.
+3. Facing down the cyan path, aim at a lower corner of the old panel on the right. Try the top cobblestone on the bend on the left. Only the separate column on emerald should remain. Try another wall on orange, then activate SHEL again.
+4. With the game closed, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\CrewLab-template\Restore.ps1` from the project root. It archives the played copy and restores `runs\CrewLab-template\Drone Crew Lab`.
 
-[Reclaim decisions and verification](BLOCK-009.md#reclaim-decisions) supersede earlier control and distance rules. SHEL acts immediately and interrupts unfinished WALL orders. It still needs healthy available followers and clear space. RCLW uses one follower with suitable tools and free cargo. Older freestanding panels can match handmade walls. Java 25 build, eight JUnit tests and 99 GameTests passed. Survival replay filled all 17 positions three times, recovered all 33 blocks between player and drone and left the three unrelated blocks standing. All 37 restored files matched. No physical input or live multiplayer test. Next decision is owner feedback on repeated SHEL use and wall recognition.
+[Current decisions and verification](BLOCK-009.md#crew-decisions) supersede the earlier RCLW rules. Up to eight workers share a wall and its drops. All paid sections of one stroke are included even across gaps. Hand-built panels can match the older-save fallback. Guards can detour around floating blocks and teammates, but blocked cells and enclosed routes can still prevent closure.
 
-See [Stride](BLOCK-009.md#drone-stride-lab), [Grove](BLOCK-009.md#drone-grove-lab) and [Volley](BLOCK-009.md#drone-volley-lab) for earlier equipment, farming and shooting checks.
+Java 25 build, eight unit tests, 102 GameTests and two integrated Survival replays passed. Each replay checked four full shells, three parallel orders and 33 recovered items between player and drones. The three neighboring blocks remained. All 37 reset files matched. Repeat on a fresh copy with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Crew.ps1`. No physical input or live multiplayer pair tested. Next decision is owner feedback on recycling and detours.
+
+See [Reclaim](BLOCK-009.md#drone-reclaim-lab), [Stride](BLOCK-009.md#drone-stride-lab), [Grove](BLOCK-009.md#drone-grove-lab) and [Volley](BLOCK-009.md#drone-volley-lab) for earlier test environments.
 
 ## Earlier Drone Rampart Lab
 
