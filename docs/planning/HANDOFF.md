@@ -1,6 +1,13 @@
 # Blockdrones session handoff
 
-Updated 2026-12-24 for [BLOCK-009](BLOCK-009.md). Changes are local. Read README and AGENTS, check the tree, preserve all owner saves and leave the legacy repository untouched. Earlier labs below are historical. The next decision is owner playtest feedback and approval of the next scope.
+Updated 2026-12-24 for [BLOCK-009](BLOCK-009.md)'s multiplayer follow-up and the pending next tickets. Read README and AGENTS, check the actual working tree and branch, preserve all owner saves and leave the legacy repository untouched. Earlier labs below are historical. The next decision is owner playtest feedback and approval of the next scope.
+
+## Proposed next scopes (not approved for implementation)
+
+1. [BLOCK-010 — Personal Guardian: autonomous DEFEND_PLAYER](BLOCK-010.md): complete solo autonomous mobile owner protection, then a small coordinated guardian group, preserving existing FOLLOW, TURRET, manual actions and the new multiplayer ownership regressions. Deliver the focused, resettable Guardian Lab. Owner approval and BLOCK-009 playtest feedback remain outstanding.
+2. [BLOCK-011 — Benchmark I: Personal Guardian Homestead](BLOCK-011.md): only after verified completion of BLOCK-010, implement the first cumulative integrated benchmark world under the approved [integrated benchmark strategy](INTEGRATED_BENCHMARKS.md). Preserve the individual feature labs and test coverage. The benchmark is drafted, not generated or verified, and is not authorization to start it or expand gameplay scope.
+
+The merge that included the Drone Duo Lab and benchmark documentation retained both tickets; their next-step references are restored here together with the newer multiplayer baseline. Follow the actual current checkout and fresh verification when implementing. The prior [GameTest arena audit](BLOCK-009.md#gametest-arena-audit) remains applicable; run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\tools\\action-lab\\Test-Arenas.ps1` with Java 25. Latest recorded results are 113 tests and 339 verified trials (three per test); use the current registered test count, not a hard-coded historical total. See the Duo verification below for current coverage and gaps.
 
 ## Drone Duo Lab
 
