@@ -24,9 +24,12 @@ Descriptions below record the owner's directions and indicate details to specify
 | --- | --- | --- |
 | IDLE | Power down and remain inactive; stop consuming fuel and lose antigravity. | Safe landing, falling, wake-up, threat detection and unassigned default behavior. |
 | [FOLLOW](../planning/BLOCK-008.md) | Powered drones fly in rows at eye level with stronger armor outside. They follow the owner's route through forks and winding staircases in single file, reverse and explore local exits. They can temporarily remove wooden panels and, as a last resort, use extraction to open and restore one plain block. Tap Caps Lock to select one or hold to sweep within 64 blocks. Double-tap to dismiss the squad or, if empty, call the nearest 100 visible powered drones within 64 blocks. The hotbar counter fades at zero. | Test [long-range calls and the counter](../planning/BLOCK-008.md#drone-call-lab), [100-drone squads](../planning/BLOCK-008.md#drone-hundred-lab), [mid-stair reversals](../planning/BLOCK-008.md#drone-turnaround-lab), [stairs and stacked floors](../planning/BLOCK-008.md#drone-stair-lab), [branching halls and repairs](../planning/BLOCK-008.md#drone-indoor-lab), [blind corners](../planning/BLOCK-008.md#drone-corner-lab), [backtracking and recruitment](../planning/BLOCK-008.md#drone-return-lab), [passages](../planning/BLOCK-008.md#drone-passage-lab) and [detours](../planning/BLOCK-008.md#drone-pathfinder-lab). |
+| [CHARIOT](CHARIOT.md) | Owner-approved future squad directive: form a horizontally level moving platform of real drones, physically carry passengers and control it from a designated docking drone via player movement and gaze; optionally carry separate tripod-mounted turrets. | Moving solid support, pilot docking, slowest-member speed, downsizing and no automatic fall rescue; see canonical design. Separate ticket required. |
 | MOVE | Travel to a coordinate, individually or in formation, by flight or transportation infrastructure. | Arrival tolerance, routing, obstacle failures, mode selection, group coordination. |
 | SURVEY | Travel in a direction and obtain geographic/map information; encompasses EXPLORE concept. | Range, survey extent, observation model, map output, completion, ownership and visibility of information. |
 | PATROL | Traverse an assigned route or area, particularly to defend transportation networks. | Route, repeat policy, engagement rules, handoff to combat. |
+
+**Player control mode (not an ordinary autonomous directive):** [REMOTE_CONTROL](../design/REMOTE_CONTROL.md) is an owner-approved future direct piloting session with a vulnerable human body, unlimited cross-dimensional connection, real drone capabilities and an independent remote squad using the [shared formations](../design/FORMATIONS.md). It does not alter autonomous communications/authority. A separate implementation ticket is required.
 
 ### Resource acquisition
 
@@ -84,7 +87,7 @@ These are desired behavior families, not a settled list of distinct directive cl
 | RETREAT | Disengage and move to safety. | Safety target, urgency, fuel, destination and subsequent recovery. |
 | INVADE | Participate in capturing hostile facilities. | Command structure, capture mechanics, objective termination and coordination. |
 | INTERCEPT | Engage approaching threats. | Target identification, response range, termination and fallback. |
-| FORMATION / group combat | Execute coordinated military behavior directed by shared group logic. | Controller authority, individual instructions, formation maintenance, autonomy and emergency overrides. |
+| [FORMATION](../design/FORMATIONS.md) / group combat | Owner-approved shared preset library, adjustable spacing, independent rotation, command-unit anchors and fluid obstacle regrouping; supports human, remote and chariot squads where physically applicable. | Exact geometry/controls, tactical roles and autonomous military policy remain open. Separate ticket required. |
 | HOLD_POSITION | Maintain assigned position if needed. | Whether this is a separate directive, an action or a guard parameter. |
 
 Combat architecture is open. The owner wants distinct behavior for single ordinary mobs, groups of mobs, individual opposing drones, and organized fleets/armies. These may be separate directives, policy variants of a common combat directive, or a small high-level family backed by reusable tactical logic. Shared group planning is desired to avoid duplicated computations. Laser firing remains an action; combat maneuvers and numerical balance are separate design topics. Survival behavior should include the ability to flee, with local judgment and applicable commander policies.
@@ -144,4 +147,4 @@ This is a documentation convention, not a mandate for a specific Java interface 
 - Resolve SURVEY outputs and access rules without violating physical line of sight, and facility capture and routing semantics as related systems are designed.
 - Define universal movement, fuel, health, equipment, perception and item-use mechanics in their own shared specification. Do not duplicate those rules in each directive.
 
-All catalog entries remain living and tentative. No implementation or numerical balance is authorized merely by appearing in this file.
+Catalog entries are living and tentative unless expressly marked owner-approved and specified in a linked design. No implementation or numerical balance is authorized merely by appearing in this file.

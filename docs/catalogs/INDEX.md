@@ -8,7 +8,8 @@ This is a brainstorming index. Except for general owner intents described in the
 | Actions | Observe, navigate, break/harvest block, place block, collect/deposit/withdraw items, equip item, craft, smelt, burn fuel, fire laser, throw ender pearl, use potion, use fishing rod, communicate, delegate, repair |
 | Facilities | Command center, drone factory, maintenance center, armory, warehouse, fuel depot, mine, forestry operation, charcoal plant, smelting center, mob farm, amethyst facility, military outpost, fortress, observation post, logistics hub, transit station, brewing/enchanting facility |
 | Items and interactions | Chest, furnace fuel, spyglass, redstone, amethyst, ender pearl, fishing rod, potions, sponge, water bucket, hopper, TNT, gunpowder, obsidian, minecart/rail, armor, laser equipment |
-| Formations | Line, column, wedge, sphere, wall, ring, diamond, dispersed swarm, escort, encirclement |
+| Formations | [Owner-approved shared formation library](../design/FORMATIONS.md): rectangular grid, single-file column, V, ring, sphere, hollow sphere, cube, hollow cube, dispersed cloud, wall, horizontal platform. |
+| Player control modes | [CHARIOT](CHARIOT.md) and [REMOTE_CONTROL](../design/REMOTE_CONTROL.md) are approved future designs, not implementation tickets; share the formation library and applicable squad actions. |
 | Combat maneuvers | Direct engagement, flanking, concentrated fire, dispersal, coordinated retreat, evasive boost, cover construction, teleportation repositioning, terrain manipulation, invisibility, escort defense |
 | Blueprints | Facility archetypes, XS/S/M/L/XL variants, upgrades, aerial structures, protected underwater structures, logistics corridors |
 

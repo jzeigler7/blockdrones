@@ -14,6 +14,13 @@ Phase II, section 01 — 2026-12-11. Approved design directions and explicitly l
 - Proposal: at most one immediate superior, multiple possible subordinates, no cycles. Exact authority, reassignment and failure/succession rules remain open.
 - Do not require all drones to belong to formal armies, fleets, squads or convoys. Context-specific coordinated groups may be introduced when needed. No formal colony domain object is required.
 
+### 1.1 Player-commanded squads and control modes (approved 2026-12-23)
+
+- [Shared formations](FORMATIONS.md) describe context-specific player squads with predefined geometry, configurable spacing/orientation, a command origin and physical member behavior. Human and remote follower squads are independently capped at 100; no mandatory formal group membership or new permanent ranks.
+- [CHARIOT](../catalogs/CHARIOT.md) coordinates physical drone support/riding and an authorized human docking station. [REMOTE_CONTROL](REMOTE_CONTROL.md) is direct player embodiment of one owned drone, with a vulnerable human body, an independent remote group and manual nearby viewpoint transfer. Both reuse shared capabilities and real resource accounting.
+- REMOTE_CONTROL has no distance/obstruction/dimension limit as an explicit player-facing exception. It does **not** expand autonomous faction command permissions, yellow-laser line of sight, ordinary physical recruitment/interaction ranges, knowledge discovery or written-report/redstone logistics. The controlled drone and its followers must still act through real local perception and lawful physical interactions. Use bounded actual simulation for both endpoints, not omniscient telemetry or global force-loading.
+- These designs are approved for future implementation only through separate tickets; see the roadmap.
+
 ## 2. Directive execution
 
 - Exactly one active directive per drone. Configurable parameters are essential; validity, termination and resumption rules are directive-specific.

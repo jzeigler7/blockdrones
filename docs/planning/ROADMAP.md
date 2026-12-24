@@ -16,6 +16,10 @@ BLOCK-000 established the development environment. [BLOCK-001](BLOCK-001.md) add
 
 No exhaustive catalog completion is necessary. Derive only the actions required for each approved directive, and keep shared mechanics consistent. Numerical tuning is for playtesting.
 
+## Approved future player control designs (separate tickets required)
+
+Owner decisions, 2026-12-23: [shared formation system](../design/FORMATIONS.md), [CHARIOT](../catalogs/CHARIOT.md) and [REMOTE_CONTROL](../design/REMOTE_CONTROL.md) are approved design targets, not an expansion of BLOCK-009. Stage implementation separately: physical drone support/contact and riding, docking/controlled lift and multi-drone chariots; shared preset/spacing/orientation and obstacle transitions; direct drone embodiment with body vulnerability, cross-dimensional session management and remote squads. Scheduling depends on owner approval and playtesting. Review actual implementation prerequisites and scale before assigning tickets; do not infer an immediate change to the Personal Guardian milestone.
+
 ## Future candidate slices (not a fixed order)
 
 | Slice | Demonstration |
