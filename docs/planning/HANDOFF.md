@@ -2,9 +2,22 @@
 
 Updated 2026-12-23 for [BLOCK-009](BLOCK-009.md). Changes are local. Read README and AGENTS, check the tree, preserve all owner saves and leave the legacy repository untouched. Earlier labs below are historical. The next decision is owner playtest feedback and approval of the next scope.
 
-## Drone Rampart Lab
+## Drone Volley Lab
 
-The [BLOCK-009 follow-up](BLOCK-009.md#drone-rampart-lab) adds painted walls, stationary cover and formation firing. Keep action protocol 2 on both sides. Launch IntelliJ **Client** on Java 25 with `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, open **Singleplayer > Drone Rampart Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Rampart Lab`.
+The owner requested held RAP following the crosshair and persistent Cannon aim after another shot destroys the target. The owner also observed carrots left on the ground after FARM_CROPS. See [verification and limits](BLOCK-009.md#volley-behavior-and-verification). Use action protocol 3 on both sides.
+
+Open IntelliJ **Client** using Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient` from the project root. As **Dev**, choose **Singleplayer > Drone Volley Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Volley Lab`.
+
+1. Stay on diamond. Double-tap Caps Lock for 18 powered followers. Press **J**, type **RAP** and press Enter. Hold right-click and sweep the three targets on obsidian. Release to stop. A tap gives one shot.
+2. Equip **CAN** the same way. Right-click the target on glass twice about half a second apart. Keep clear of the blast. Listen for two overlapping charges. Watch the second shot continue toward the original point after the first opens the panel.
+3. Clear the selected control with **Q**. With both hands empty, tap a mature carrot. Give the worker about 25 seconds to finish all 12 plants. Inspect the replanted field, nearby ground and farmer's cargo.
+4. Close the game. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\VolleyLab-template\Restore.ps1` from the project root. This archives the played copy and restores `runs\VolleyLab-template\Drone Volley Lab`.
+
+Eight unit tests and 89 GameTests passed. Simulated Survival input produced 122 RAP shots from 12 drones with no early repeat. Both Cannons fired. All 12 carrots were replanted and no loose carrots remained. Reset verified across 36 files. Pickup requires physical reach, cargo room and a visible drop within four blocks. No live multiplayer pair or physical input test. Next decision is owner feedback on the new controls.
+
+## Earlier Drone Rampart Lab
+
+The [BLOCK-009 follow-up](BLOCK-009.md#drone-rampart-lab) adds painted walls, stationary cover and formation firing. Launch IntelliJ **Client** on Java 25 with `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, open **Singleplayer > Drone Rampart Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Rampart Lab`.
 
 1. Double-tap Caps Lock on diamond. Use **J**, the code and Enter to equip **STD**. Right-click a husk. Watch combat drones take the front slots.
 2. Equip **SHEL**. Tap, try walking and let the 17 guards box you in. Q clears the control. Right-click a guard to release the shell and watch the squad regroup.

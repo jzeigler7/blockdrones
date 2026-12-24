@@ -2,9 +2,29 @@
 
 **Owner-approved implementation ticket, 2026-12-23.** Build on the owner's existing FOLLOW squad and TURRET, not a replacement squad system. This is a staged unattended sprint: complete and verify the core, then progress through the additional actions in order while time permits. The ambitious action catalog below is not a claim that every action can be finished in 90 minutes.
 
+## Drone Volley Lab
+
+The owner requested held RAP following the crosshair and persistent Cannon aim after another shot destroys the target. The owner also observed carrots left on the ground after FARM_CROPS. The previous one-time pickup check could lose track of bouncing drops. These changes are in local commit `1cb12d9`. Use action protocol 3 on both sides.
+
+Open IntelliJ **Client** using Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient` from the project root. As **Dev**, choose **Singleplayer > Drone Volley Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Volley Lab`.
+
+1. Stay on diamond. Double-tap Caps Lock for 18 powered followers. Press **J**, type **RAP** and press Enter. Hold right-click and sweep the three targets on obsidian. Release to stop. A tap gives one shot.
+2. Equip **CAN** the same way. Right-click the target on glass twice about half a second apart. Keep clear of the blast. Listen for two overlapping charges. Watch the second shot continue toward the original point after the first opens the panel.
+3. Clear the selected control with **Q**. With both hands empty, tap a mature carrot. Give the worker about 25 seconds to finish all 12 plants. Inspect the replanted field, nearby ground and farmer's cargo.
+4. Close the game. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\VolleyLab-template\Restore.ps1` from the project root. This archives the played copy and restores `runs\VolleyLab-template\Drone Volley Lab`.
+
+### Volley behavior and verification
+
+- RAP gives the least recently selected ready shooters priority. One fresh server aim sample per tick updates shots in progress. With more than five eligible shooters, several can take a turn in the same tick. Each keeps its own five-tick aim, shared orange cooldown, wear and recoil. A spray can hit the edge of a hole near the crosshair. The actual first collision wins. Release, changing slots, opening a menu, losing focus or more than three ticks without updates ends repeats. The initial tap can finish. A blocked lane or lost target can interrupt an individual shot.
+- CAN keeps its original spread-adjusted world point on a block order. Entity targeting retains its existing rules. Equipment, health, permission, loaded-area and first-hit safety checks still apply. The second shot can miss through the opening or hit something behind it.
+- FARM_CROPS follows visible unclaimed item entities from the current cut, collects at contact and returns to replant. Recovery is bounded to four blocks around the plant and 60 pursuit ticks per cut. Full cargo, barriers, other pickups, merges into unrelated stacks and drops carried away can still prevent recovery.
+- Java 25 `.\gradlew.bat --offline --console=plain build runGameTestServer prepareClientRun` passed eight unit tests and 89 required GameTests. The suite included a three-shooter sweep, ten-shooter cadence and wear, cancellation, two overlapping Cannon charges and scattered carrots alongside an unrelated drop. The server logged an overload warning during the suite. No live multiplayer pair or physical input was tested.
+- Generated with `.\gradlew.bat --offline --console=plain -I tools/action-lab/generate.gradle -Prampart=false -Pvolley runServer`. To regenerate in a fresh checkout, use the action lab fixture below with `runs\009\volley-host`, change its copied server.properties to `level-name=Drone Volley Lab`, and pass only `-Pvolley` to the generator. Copy the resulting save and shared Restore.ps1 into `runs\VolleyLab-template`. All 36 files matched after reset.
+- Used `.\gradlew.bat --offline --console=plain -I runs/009/volley-play.gradle runClient` with a local input harness on copies of the Survival save. The initial run slowed when RAP opened holes in the backstop. After allowing edge impacts and scheduling larger groups, the 83-tick sweep logged 122 shots from 12 shooters. The fastest repeat was five server ticks and none fired after release. Cannon shots fired 13 ticks apart, each costing 2 HP. The first destroyed the target. All 12 carrot plants were replanted, with 38 carrots in cargo and zero loose. The count varies with loot rolls. Logs are local in `runs/009/volley2.log` and `runs/009/burst3.log`.
+
 ## Drone Rampart Lab
 
-The owner reported an irregular moving SHEL, slow deployments and a need to draw walls. This follow-up adds a stationary box, ground strokes on both controls and formation-based shooting and building. It preserves paid laser timing, module wear, recoil and cooldowns. Use matching builds for action protocol 2.
+The owner reported an irregular moving SHEL, slow deployments and a need to draw walls. This follow-up adds a stationary box, ground strokes on both controls and formation-based shooting and building. It preserves paid laser timing, module wear, recoil and cooldowns. The Volley update supersedes the original action protocol 2.
 
 Open IntelliJ **Client** on Java 25 with `Blockdrones.main` or launch `.\gradlew.bat runClient`. As **Dev**, choose **Singleplayer > Drone Rampart Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Rampart Lab`. The earlier action lab remains separate.
 
@@ -55,7 +75,7 @@ The pristine copy lives at `runs\ActionLab-template\Drone Squad Action Lab`. The
 - MINE is one block with room above it. A FARM_CROPS worker uses an Agricultural module and explores up to 24 observed, edge-connected crop cells on one level. It can cross young plants. It supports wheat, carrots, potatoes and beetroot. It uses real seed or produce, and leaves gaps when replanting fails. Full cargo conservatively stops new cuts. Only the worker's own unclaimed nearby drops are collected. Drops can fall away or be picked up first. No remote pickup. Harvest work times out after 60 seconds.
 - KILL uses Standard or Rapid against the selected hostile mob only. The drone closes to ten blocks and allows four seconds to regain sight. Other finite trips and pursuit have a 30-second limit. TURRET remains active under its established rules.
 - The J console creates session-only hotbar controls. They have no physical inventory stack. Picking up an item into that slot clears the control. Q clears it without a drop. To move it, clear and rebind in an empty slot. Death and reconnect clear shortcuts. Temporary actions cancel on reload or dismissal. Existing cooldowns persist.
-- RAP is a single trigger per press. The [Rampart update](#drone-rampart-lab) supersedes the original six-block wall, moving rings and approach to a firing point. Physical cover cannot guarantee protection against explosions.
+- RAP supports both a single press and [held fire](#drone-volley-lab). The [Rampart update](#drone-rampart-lab) supersedes the original six-block wall, moving rings and approach to a firing point. Physical cover cannot guarantee protection against explosions.
 - The six experimental codes remain unregistered. No automatic explosives, potions, water curtain or evacuation. Owner feedback on gesture timing, formation spacing, action costs and whether the console should remember slots can guide a later ticket.
 
 ## Verification

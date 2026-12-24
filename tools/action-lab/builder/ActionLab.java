@@ -114,7 +114,8 @@ public class ActionLab {
     @SubscribeEvent public static void tick(ServerTickEvent.Post e) {
         var s=e.getServer();
         boolean paint = s.getWorldData().getLevelName().equals("Drone Rampart Lab");
-        if (!s.isDedicatedServer() || !paint && !s.getWorldData().getLevelName().equals("Drone Squad Action Lab")) return;
+        boolean volley = s.getWorldData().getLevelName().equals("Drone Volley Lab");
+        if (!s.isDedicatedServer() || !paint && !volley && !s.getWorldData().getLevelName().equals("Drone Squad Action Lab")) return;
         l=s.overworld();
         if (++ticks==8) {
             var rules=l.getGameRules();
@@ -132,6 +133,23 @@ public class ActionLab {
             fill(-16,63,7,12,63,7,Blocks.SMOOTH_STONE);
             put(0,63,0,Blocks.DIAMOND_BLOCK);
             for (int i=0;i<18;i++) drone(i);
+            if (volley) {
+                fill(-6,64,20,6,67,20,Blocks.OBSIDIAN);
+                for (int x : new int[]{-4,0,4}) put(x,65,20,Blocks.TARGET);
+                fill(-15,64,23,-8,68,23,Blocks.OBSIDIAN);
+                fill(-13,64,17,-9,67,17,Blocks.GLASS);
+                put(-11,65,17,Blocks.TARGET);
+                fill(9,63,7,12,63,9,Blocks.FARMLAND);
+                for (var pos : BlockPos.betweenClosed(9,64,7,12,64,9)) {
+                    l.setBlock(pos,((CropBlock)Blocks.CARROTS).getStateForAge(7),2);
+                }
+                sign(-4,67,5,DyeColor.LIGHT_BLUE,"01 Recruit","Double Caps","Stay on blue","J then code");
+                sign(0,68,20,DyeColor.ORANGE,"02 RAP","Hold Use","Sweep targets","Release");
+                sign(-11,69,23,DyeColor.YELLOW,"03 CAN","Shoot glass","Click twice","Watch charges");
+                sign(12,65,11,DyeColor.LIME,"04 Carrots","Empty hands","Tap crop","Inspect cargo");
+                System.out.println("VOLLEY LAB READY");
+                return;
+            }
             if (paint) {
                 fill(-10,63,8,10,63,20,Blocks.SMOOTH_STONE);
                 fill(-8,63,13,-4,63,15,orange);

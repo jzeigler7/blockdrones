@@ -48,10 +48,13 @@ Press **J**, type a code and press **Enter**. Aim and right-click to use the sel
 
 | Code | Action |
 | --- | --- |
-| STD / RAP | One Standard or Rapid shot |
+| STD | One Standard shot |
+| RAP | Tap for one Rapid shot or hold Use and sweep your crosshair for rotating squad fire |
 | CAN / CLU / RING | Charged Cannon, six-beam Cluster or configured Ring |
 | SHEL | Tap to lock in place while guards box you in. Right-click a guard or tap SHEL again to release |
 | WALL | Tap solid ground for a 3 by 3 wall. Hold and trace a path for three-block-high cover |
+
+Open **[Drone Volley Lab](docs/planning/BLOCK-009.md#drone-volley-lab)** as **Dev**. Double-tap Caps Lock and sweep RAP across the three targets. Click CAN twice on the same glass panel before the first shot fires. Both drones keep their aim if the first shot breaks the target. Clear the selected control with Q and tap the ripe carrots with both hands empty. Watch the farmer retrieve scattered drops before replanting.
 
 Try **[Drone Rampart Lab](docs/planning/BLOCK-009.md#drone-rampart-lab)** as **Dev**. Double-tap Caps Lock on diamond. Select STD to bring armed followers forward and shoot from formation. Try SHEL in the clearing, then WALL on gold. With WALL or SHEL selected, hold Use and sweep the crosshair across the cyan ground. Release to build from cargo. Each column costs three blocks. Keep the ground in view and at least four blocks away.
 
