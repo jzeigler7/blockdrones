@@ -678,6 +678,54 @@ final class SquadTests {
         test.succeed();
     }
 
+    static void obstacles(GameTestHelper test) {
+        var p = owner(test);
+        var level = p.level();
+        var center = p.position();
+        var roof = p.blockPosition().above(3);
+        for (int layout = 0; layout < 3; layout++) {
+            var blocks = new java.util.ArrayList<BlockPos>();
+            for (int x = -3; x <= 3; x++) blocks.add(roof.offset(x, 0, -3));
+            if (layout > 0) {
+                blocks.add(roof.north());
+                blocks.add(roof.east());
+                blocks.add(roof.north(4).below());
+            }
+            if (layout == 2) {
+                blocks.add(roof);
+                blocks.add(roof.south());
+                blocks.add(roof.west());
+            }
+            for (var b : blocks) level.setBlockAndUpdate(b, Blocks.STONE.defaultBlockState());
+            var guards = new java.util.ArrayList<DroneEntity>();
+            for (int i = 0; i < 17; i++) {
+                var d = member(test, p);
+                d.snapTo(center.add((i % 5 - 2) * 1.75, 1.05, -(i / 5 + 1) * 2.5), 0, 0);
+                guards.add(d);
+            }
+            p.setYRot(layout * 91);
+            DefenseShell.toggle(p, FollowSquads.get(level).available(p));
+            for (int tick = 0; tick < 155; tick++) {
+                DefenseShell.tick(p);
+                for (var d : guards) {
+                    var before = d.position();
+                    d.travel(Vec3.ZERO);
+                    test.assertTrue(before.distanceTo(d.position()) <= 1.051
+                            && level.noBlockCollision(d, d.getBoundingBox().deflate(1E-6)), "continuous clear flight");
+                    if (d.order != null) d.order.tick(d, p);
+                }
+            }
+            var stuck = guards.stream().filter(d -> d.order == null || !d.position().closerThan(d.order.goal, 0.001))
+                    .map(d -> d.position().subtract(center) + " -> " +
+                            (d.order == null ? "idle" : d.order.goal.subtract(center))).toList();
+            test.assertTrue(stuck.isEmpty(), "obstacles " + layout + " " + stuck);
+            DefenseShell.release(p);
+            guards.forEach(DroneEntity::discard);
+            for (var b : blocks) level.removeBlock(b, false);
+        }
+        test.succeed();
+    }
+
     static void box(GameTestHelper test) {
         for (float yaw : new float[]{0, 37, 120, -140, 1}) box(test, yaw);
         test.succeed();
@@ -745,6 +793,113 @@ final class SquadTests {
         guards.forEach(DroneEntity::discard);
     }
 
+    static void wallFaces(GameTestHelper test) {
+        var p = owner(test);
+        var level = p.level();
+        var base = p.blockPosition().south(7);
+        var history = WallHistory.get(level);
+        for (var pos : BlockPos.betweenClosed(base.west().below(), base.east().above(2))) {
+            level.setBlockAndUpdate(pos, Blocks.COBBLESTONE.defaultBlockState());
+            if (pos.getY() < base.getY()) level.setBlockAndUpdate(pos.south(), Blocks.STONE.defaultBlockState());
+        }
+        var start = p.position();
+        for (var eye : java.util.List.of(start, start.add(0, 5, 6), start.add(5, 0, 6), start.add(-5, 0, 6))) {
+            p.setPos(eye);
+            for (var pos : BlockPos.betweenClosed(base.west(), base.east().above(2))) {
+                var point = Vec3.atCenterOf(pos);
+                if (eye.y > start.y) point = point.add(0, 0.499, 0);
+                else if (eye.x != start.x) point = point.add(Math.signum(eye.x - start.x) * 0.499, 0, 0);
+                var ray = new LaserRay(p.getEyePosition(), point);
+                var hit = (net.minecraft.world.phys.BlockHitResult) ray.trace(level, p);
+                test.assertTrue(history.identify(p, hit).size() == 9, "unrecorded " + hit.getDirection() + " " + hit.getBlockPos());
+            }
+        }
+        test.succeed();
+    }
+
+    static void crew(GameTestHelper test) {
+        crew(test, 2, 3);
+        crew(test, 3, 5); // Cross the pickup batch boundary.
+        test.succeed();
+    }
+
+    private static void crew(GameTestHelper test, int radius, int height) {
+        var p = owner(test);
+        var level = p.level();
+        var base = p.blockPosition().south(12);
+        var group = new java.util.ArrayList<DroneEntity>();
+        for (int i = -1; i <= 1; i++) {
+            var d = member(test, p);
+            d.snapTo(p.position().add(3 * i, 1, -3), 0, 0);
+            d.power().inventory().setItem(3, LaserTests.module(Family.EXTRACTION, i == 0 ? 5 : 3));
+            group.add(d);
+        }
+        var bar = new ActionBar();
+        p.getInventory().setSelectedSlot(bar.bind(p, SquadAction.RCLW));
+        for (var pos : BlockPos.betweenClosed(base.offset(-5,-1,-3), base.offset(5,-1,3))) {
+            level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        }
+        var id = java.util.UUID.randomUUID();
+        var wall = BlockPos.betweenClosed(base.west(radius), base.east(radius).above(height - 1));
+        for (var pos : wall) {
+            if (pos.getX() == base.getX()) continue;
+            var state = Blocks.COBBLESTONE.defaultBlockState();
+            level.setBlockAndUpdate(pos, state);
+            WallHistory.get(level).placed(p, id, pos, state);
+        }
+        // Losing a middle column cannot turn a single drawing into two
+        // partial orders. Simulate a staggered build and fill the gap later.
+        var history = WallHistory.get(level);
+        var side = aim(p, base.west(radius), SquadCommand.TAP);
+        var hit = (net.minecraft.world.phys.BlockHitResult) side.pick(p);
+        test.assertTrue(hit != null && history.identify(p, hit).size() == 2 * radius * height, "same stroke across gap");
+        for (int y = 0; y < height; y++) {
+            var pos = base.above(y);
+            level.setBlockAndUpdate(pos, Blocks.OBSIDIAN.defaultBlockState());
+            history.placed(p, id, pos, Blocks.OBSIDIAN.defaultBlockState());
+        }
+        var edge = new SquadCommand(side.sequence(), ActionBar.USE, base.west(radius - 1), 0, side.direction());
+        test.assertTrue(edge.pick(p) == null && edge.pick(p, true) != null, "same wall seam only for RCLW");
+        var unrelated = new SquadCommand(side.sequence(), ActionBar.USE, base.west(radius + 1), 0, side.direction());
+        test.assertTrue(unrelated.pick(p, true) == null, "unrelated seam rejected");
+        for (var pos : wall) {
+            p.tickCount += 5;
+            var dir = aim(p, pos.immutable(), SquadCommand.TAP);
+            var click = new SquadCommand(dir.sequence(), ActionBar.USE, dir.pos(), 0, dir.direction());
+            String result = bar.handle(p, new ActionBar.Input("RCLW", click));
+            test.assertTrue(group.stream().allMatch(d -> d.order != null), "crew on " + pos + " " + result);
+            for (var cell : wall) test.assertTrue(SquadOrder.claimed(level, cell), "whole wall reserved");
+            for (var d : group) d.cancelOrder();
+        }
+        p.tickCount += 5;
+        bar.handle(p, new ActionBar.Input("RCLW", aim(p, base.east(2).above(2), ActionBar.USE)));
+        var area = new net.minecraft.world.phys.AABB(base).inflate(6);
+        var cutters = new java.util.HashSet<DroneEntity>();
+        boolean simultaneous = false;
+        for (int tick = 0; tick < 600 && group.stream().anyMatch(d -> d.order != null); tick++) {
+            for (var d : group) {
+                if (d.order == null) continue;
+                d.travel(Vec3.ZERO);
+                d.order.tick(d, p);
+                if (d.emitter.green > 0) {
+                    cutters.add(d);
+                    d.emitter.green--;
+                }
+            }
+            if (group.stream().filter(d -> d.emitter.green > 0).count() > 1) simultaneous = true;
+            for (var drop : level.getEntitiesOfClass(ItemEntity.class, area)) drop.tick();
+            test.assertTrue(group.stream().allMatch(d -> d.order != null)
+                    || level.getEntitiesOfClass(ItemEntity.class, area).isEmpty(), "no early regroup");
+        }
+        int items = group.stream().mapToInt(d -> d.power().inventory().countItem(Items.COBBLESTONE)
+                + d.power().inventory().countItem(Items.OBSIDIAN)).sum();
+        test.assertTrue(simultaneous && cutters.size() == 3 && items == (2 * radius + 1) * height && group.stream().allMatch(d -> d.order == null && d.following()),
+                "cutters " + cutters.size() + " recovered " + items + " " + group.stream().map(d -> d.position().subtract(p.position())).toList());
+        for (var cell : wall) test.assertTrue(level.isEmptyBlock(cell) && !SquadOrder.claimed(level, cell), "released");
+        group.forEach(DroneEntity::discard);
+        for (var pos : BlockPos.betweenClosed(base.offset(-5,-1,-3), base.offset(5,-1,3))) level.removeBlock(pos, false);
+    }
+
     static void recycle(GameTestHelper test) {
         var level = test.getLevel();
         var p = new net.neoforged.neoforge.common.util.FakePlayer(level,
@@ -781,6 +936,18 @@ final class SquadTests {
         bar.handle(p, new ActionBar.Input("RCLW", aim(p, target, ActionBar.USE)));
         test.assertTrue(d.order == null, "iron cannot recover obsidian");
         cargo.setItem(3, LaserTests.module(Family.EXTRACTION, 5));
+        // Reissue from the surface of every paid block at arm's length.
+        // Center rays would actually intersect a different row or column.
+        for (var pos : BlockPos.betweenClosed(base.west().above(), base.east().above(3))) {
+            var direction = Vec3.atCenterOf(pos).add(0, 0, -0.499).subtract(p.getEyePosition()).normalize();
+            p.setXRot((float) -Math.toDegrees(Math.asin(direction.y)));
+            p.setYRot((float) Math.toDegrees(Math.atan2(-direction.x, direction.z)));
+            p.tickCount += 4;
+            var click = new SquadCommand(p.tickCount, ActionBar.USE, pos.immutable(), 0, direction);
+            result = bar.handle(p, new ActionBar.Input("RCLW", click));
+            test.assertTrue(d.order != null && SquadOrder.claimed(level, target), "adjacent " + pos + " " + result);
+            d.cancelOrder();
+        }
         p.tickCount += 4;
         result = bar.handle(p, new ActionBar.Input("RCLW", aim(p, target, ActionBar.USE)));
         test.assertTrue(d.order != null, "accepted " + result);

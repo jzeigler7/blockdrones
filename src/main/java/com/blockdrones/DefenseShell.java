@@ -1,6 +1,7 @@
 package com.blockdrones;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,7 @@ final class DefenseShell {
     private final List<UUID> guards = new ArrayList<>();
     private final Vec3 anchor;
     private final ResourceKey<Level> dimension;
+    private final Map<UUID, FollowFlight.LocalRoute> routes = new HashMap<>();
     private int age;
     private UUID passing;
     private int passUntil;
@@ -142,7 +144,14 @@ final class DefenseShell {
             shell.lastProgress = shell.age;
         }
         if (arrived < shell.guards.size() && shell.age - shell.lastProgress > 16) {
-            shell.clearUntil = shell.age + 5;
+            // A static row of settled guards can seal the direct lane even
+            // when the floating obstacle is no longer adjacent. Give every
+            // stalled guard an independent search instead of repeating entry.
+            for (var id : shell.guards) {
+                if (level.getEntity(id) instanceof DroneEntity d && !d.position().closerThan(d.order.goal, 1E-6)) {
+                    shell.routes.computeIfAbsent(id, ignored -> new FollowFlight.LocalRoute(anchor.y));
+                }
+            }
             shell.lastProgress = shell.age + 12;
             shell.passing = null;
         }
@@ -189,8 +198,30 @@ final class DefenseShell {
     Vec3 step(DroneEntity drone, ServerLevel level, Vec3 goal) {
         // Stagger approaches. Fly above the waiting formation, align exactly over
         // the assigned cell and descend without cutting across the adjacent column.
+        var route = routes.get(drone.getUUID());
+        if (route != null) return route.step(drone, level, goal);
         if (clearUntil > 0 && age <= clearUntil) return spread(drone, level, goal);
         if (age - clearUntil < guards.indexOf(drone.getUUID())) return Vec3.ZERO;
+        var step = direct(drone, level, goal);
+        if (step.lengthSqr() > 0) return step;
+        // A floating ledge can block either the climb, the crossing or the
+        // descent. Stop retrying the same flight path once terrain is in it.
+        var delta = goal.subtract(drone.position());
+        double climb = anchor.y + 2.3 - drone.getY();
+        var vertical = new Vec3(0, delta.horizontalDistanceSqr() <= 1E-12 ? delta.y : climb, 0);
+        var horizontal = new Vec3(delta.x, 0, delta.z);
+        if (FollowFlight.terrainClear(drone, level, limited(vertical))
+                && FollowFlight.terrainClear(drone, level, limited(horizontal))) return Vec3.ZERO;
+        route = new FollowFlight.LocalRoute(anchor.y);
+        routes.put(drone.getUUID(), route);
+        return route.step(drone, level, goal);
+    }
+
+    private static Vec3 limited(Vec3 delta) {
+        return delta.lengthSqr() <= 1.1025 ? delta : delta.normalize().scale(1.05);
+    }
+
+    private Vec3 direct(DroneEntity drone, ServerLevel level, Vec3 goal) {
         var delta = goal.subtract(drone.position());
         var id = drone.getUUID();
         if (age >= passUntil) passing = null;

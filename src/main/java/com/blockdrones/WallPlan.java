@@ -304,6 +304,10 @@ public final class WallPlan {
         SquadOrder.temporary(drone, task, goal);
     }
 
+    boolean building(UUID wall) {
+        return id.equals(wall);
+    }
+
     void release(DroneEntity drone) {
         builders.remove(drone.getUUID());
         for (var column : columns) {

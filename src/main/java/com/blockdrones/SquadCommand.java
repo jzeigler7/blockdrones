@@ -103,6 +103,10 @@ public record SquadCommand(int sequence, int gesture, BlockPos pos, int entity, 
     }
 
     HitResult pick(ServerPlayer player) {
+        return pick(player, false);
+    }
+
+    HitResult pick(ServerPlayer player, boolean recycle) {
         if (!aimed(player)) return null;
         var eye = player.getEyePosition();
         var level = player.level();
@@ -117,9 +121,13 @@ public record SquadCommand(int sequence, int gesture, BlockPos pos, int entity, 
             var target = direct.getEntity();
             return target.getId() == entity && level.getWorldBorder().isWithinBounds(target.blockPosition()) ? hit : null;
         }
-        return entity == 0 && hit instanceof BlockHitResult block && !block.isWorldBorderHit()
-                && pos.equals(block.getBlockPos()) && level.getWorldBorder().isWithinBounds(pos)
-                && player.mayInteract(level, pos) ? block : null;
+        if (entity != 0 || !(hit instanceof BlockHitResult block) || block.isWorldBorderHit()) return null;
+        var actual = block.getBlockPos();
+        // A moving eye can change the first hit at a seam. Only RCLW targets
+        // an entire wall, and only the server's visible, permitted cell wins.
+        if (!pos.equals(actual) && !(recycle && pos.distManhattan(actual) == 1
+                && WallHistory.get(level).sameWall(player, pos, actual))) return null;
+        return level.getWorldBorder().isWithinBounds(actual) && player.mayInteract(level, actual) ? block : null;
     }
 
     String handle(ServerPlayer player) {

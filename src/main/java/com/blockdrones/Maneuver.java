@@ -72,7 +72,7 @@ final class Maneuver {
             }
             return DefenseShell.toggle(owner, squads.available(owner));
         }
-        var hit = target.pick(owner);
+        var hit = target.pick(owner, action == SquadAction.RCLW);
         if (hit instanceof EntityHitResult direct && direct.getEntity() instanceof DroneEntity guard
                 && DefenseShell.click(owner, guard)) return "Shell released";
         if (action == SquadAction.ARMR) return ArmorJob.assign(owner);

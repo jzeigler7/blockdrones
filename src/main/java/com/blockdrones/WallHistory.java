@@ -1,8 +1,9 @@
 package com.blockdrones;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -41,8 +42,26 @@ final class WallHistory extends SavedData {
             Cell.CODEC.listOf(0, LIMIT).fieldOf("cells").codec().xmap(WallHistory::new, data -> List.copyOf(data.cells.values())));
     private final LinkedHashMap<BlockPos, Cell> cells = new LinkedHashMap<>();
 
+    private final Map<UUID, LinkedHashSet<BlockPos>> walls = new HashMap<>();
+
     private WallHistory(List<Cell> saved) {
-        for (var cell : saved) cells.put(cell.pos, cell);
+        for (var cell : saved) remember(cell);
+    }
+
+    private void remember(Cell cell) {
+        forget(cell.pos);
+        cells.put(cell.pos, cell);
+        walls.computeIfAbsent(cell.wall, key -> new LinkedHashSet<>()).add(cell.pos);
+        if (cells.size() > LIMIT) forget(cells.firstEntry().getKey());
+    }
+
+    private void forget(BlockPos pos) {
+        var old = cells.remove(pos);
+        if (old == null) return;
+        var group = walls.get(old.wall);
+        group.remove(pos);
+        if (group.isEmpty()) walls.remove(old.wall);
+        setDirty();
     }
 
     static WallHistory get(ServerLevel level) {
@@ -51,8 +70,7 @@ final class WallHistory extends SavedData {
 
     void placed(ServerPlayer owner, UUID id, BlockPos pos, BlockState state) {
         var cell = new Cell(pos.immutable(), state, id, owner.getUUID());
-        cells.putLast(cell.pos, cell);
-        if (cells.size() > LIMIT) cells.pollFirstEntry();
+        remember(cell);
         setDirty();
     }
 
@@ -72,7 +90,14 @@ final class WallHistory extends SavedData {
 
     private static void forget(ServerLevel level, BlockPos pos) {
         var history = level.getDataStorage().get(TYPE);
-        if (history != null && history.cells.remove(pos) != null) history.setDirty();
+        if (history != null) history.forget(pos);
+    }
+
+    boolean sameWall(ServerPlayer owner, BlockPos a, BlockPos b) {
+        var first = cells.get(a);
+        var second = cells.get(b);
+        return first != null && second != null && first.wall.equals(second.wall)
+                && first.owner.equals(owner.getUUID()) && first.owner.equals(second.owner);
     }
 
     boolean matches(Cell cell, boolean recorded) {
@@ -83,28 +108,36 @@ final class WallHistory extends SavedData {
         var first = cells.get(hit.getBlockPos());
         if (first == null) return olderPanel(owner, hit);
         if (!first.owner.equals(owner.getUUID()) || owner.level().getBlockState(first.pos) != first.state) return List.of();
-        // Walk only saved coordinates. The drone must still see and verify each cut.
-        var result = new LinkedHashMap<BlockPos, Cell>();
-        var queue = new ArrayDeque<Cell>();
-        result.put(first.pos, first);
-        queue.add(first);
-        while (!queue.isEmpty() && result.size() < MAX_WALL) {
-            var pos = queue.remove().pos;
-            for (var side : Direction.values()) {
-                var cell = cells.get(pos.relative(side));
-                if (cell != null && first.wall.equals(cell.wall) && first.owner.equals(cell.owner)
-                        && result.putIfAbsent(cell.pos, cell) == null) queue.add(cell);
-            }
+        // A delayed middle column or a hole must not split one stroke into
+        // click-dependent fragments. Look up the paid placements, never flood
+        // into neighboring terrain. Workers still verify each individual cut.
+        var result = new ArrayList<Cell>();
+        for (var pos : walls.get(first.wall)) {
+            var cell = cells.get(pos);
+            if (first.owner.equals(cell.owner)) result.add(cell);
+            if (result.size() >= MAX_WALL) break;
         }
-        return new ArrayList<>(result.values());
+        return result;
     }
 
     // Older saves have no placement records. Accept only a whole, visible,
     // freestanding rectangular face with a clear top, clear ends and solid footing.
     private List<Cell> olderPanel(ServerPlayer owner, BlockHitResult hit) {
+        var eye = owner.getEyePosition();
+        var pos = hit.getBlockPos();
+        // Infer the broad face from the panel itself. The click can land on
+        // its top or either end, even when looking along it at a steep angle.
+        for (var face : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST}) {
+            var normal = face.getUnitVec3();
+            if (eye.subtract(Vec3.atCenterOf(pos)).dot(normal) <= 0.5 || !exposed(owner.level(), pos, face)) continue;
+            var panel = olderPanel(owner, hit, face);
+            if (!panel.isEmpty()) return panel;
+        }
+        return List.of();
+    }
+
+    private List<Cell> olderPanel(ServerPlayer owner, BlockHitResult hit, Direction face) {
         var level = owner.level();
-        var face = hit.getDirection();
-        if (!face.getAxis().isHorizontal()) return List.of();
         var side = face.getClockWise();
         var bottom = hit.getBlockPos();
         while (bottom.getY() > hit.getBlockPos().getY() - 31 && exposed(level, bottom.below(), face)) {
@@ -128,7 +161,9 @@ final class WallHistory extends SavedData {
                 var pos = base.above(y);
                 if (!exposed(level, pos, face) || x == 0 && !level.isEmptyBlock(pos.relative(side, -1))
                         || x == width - 1 && !level.isEmptyBlock(pos.relative(side))) return List.of();
-                var ray = new LaserRay(owner.getEyePosition(), Vec3.atCenterOf(pos));
+                // Aim just inside the visible surface. A ray to the center can
+                // cross another cell of this same panel at grazing angles.
+                var ray = new LaserRay(owner.getEyePosition(), Vec3.atCenterOf(pos).add(face.getUnitVec3().scale(0.49999)));
                 if (!ray.start().closerThan(ray.end(), FollowCommand.RANGE) || !ray.loaded(level, 1)
                         || !(ray.trace(level, owner) instanceof BlockHitResult seen)
                         || seen.getType() != HitResult.Type.BLOCK || !seen.getBlockPos().equals(pos)

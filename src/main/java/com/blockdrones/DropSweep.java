@@ -1,5 +1,6 @@
 package com.blockdrones;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -21,10 +22,28 @@ import net.neoforged.neoforge.event.level.BlockDropsEvent;
 /** A cut records its actual drops. Later pickups require sight and physical contact. */
 final class DropSweep {
     private static final Codec<Map<UUID, BlockPos>> CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, BlockPos.CODEC);
-    private final Map<UUID, BlockPos> drops = new LinkedHashMap<>();
+    private final Map<UUID, BlockPos> drops;
     private UUID chasing;
     private int pursuit;
     private boolean full;
+
+    DropSweep() {
+        drops = new LinkedHashMap<>();
+    }
+
+    // Each collector steers independently, but all see the same outstanding
+    // drops. A teammate can take over when the original carrier leaves.
+    DropSweep(DropSweep shared) {
+        drops = shared.drops;
+    }
+
+    boolean empty() {
+        return drops.isEmpty();
+    }
+
+    boolean pursuing() {
+        return chasing != null;
+    }
 
     void record(BlockDropsEvent event) {
         for (var item : event.getDrops()) {
@@ -55,6 +74,10 @@ final class DropSweep {
     }
 
     boolean collect(SquadOrder order, DroneEntity drone, ServerPlayer owner) {
+        return collect(order, drone, owner, null);
+    }
+
+    boolean collect(SquadOrder order, DroneEntity drone, ServerPlayer owner, Collection<DropSweep> crew) {
         var level = owner.level();
         var reach = drone.getBoundingBox().inflate(0.4);
         double best = Double.POSITIVE_INFINITY;
@@ -77,16 +100,19 @@ final class DropSweep {
                             ClipContext.Fluid.NONE, drone)).getType() == HitResult.Type.MISS;
             if (visible && reach.intersects(item.getBoundingBox())) {
                 var rest = drone.power().inventory().addItem(item.getItem().copy());
-                pending.remove();
-                order.progress();
-                if (rest.isEmpty()) item.discard();
-                else {
+                if (rest.isEmpty()) {
+                    pending.remove();
+                    item.discard();
+                    order.progress();
+                } else {
                     item.setItem(rest);
                     full = true;
-                    return true;
+                    chasing = null;
+                    return crew == null;
                 }
                 continue;
             }
+            if (crew != null && crew.stream().anyMatch(other -> other != this && entry.getKey().equals(other.chasing))) continue;
             // If sight was lost, fly to the remembered cut, never to an unseen item.
             // Descend over the cell center. A loose item against a wall is within
             // pickup reach there, but the drone cannot fit directly over the item.
@@ -94,8 +120,11 @@ final class DropSweep {
                     Direction.Axis.Y, Math.max(item.blockPosition().getY() + 0.04, point.y))
                     : source.add(0, 0.1, 0);
             if (!visible && drone.position().closerThan(goal, 0.5)) {
-                pending.remove();
-                continue;
+                if (crew == null) {
+                    pending.remove();
+                    continue;
+                }
+                goal = source.add(0, 1.2, 0);
             }
             double cost = goal.distanceToSqr(drone.position()) + (visible ? 0 : 64);
             if (cost < best) {
@@ -104,13 +133,19 @@ final class DropSweep {
                 next = entry.getKey();
             }
         }
-        if (next == null) return true;
+        if (next == null) {
+            chasing = null;
+            return drops.isEmpty();
+        }
         if (!next.equals(chasing)) {
             chasing = next;
             pursuit = 0;
         }
-        if (++pursuit > 100) drops.remove(next);
-        else order.goal = destination;
+        if (++pursuit > (crew != null && crew.size() > 1 ? 45 : 100)) {
+            if (crew == null) drops.remove(next);
+            // Keep a live item on the shared list for another approach.
+            chasing = null;
+        } else order.goal = destination;
         return false;
     }
 

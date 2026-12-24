@@ -159,6 +159,81 @@ final class FollowFlight {
         return clear(drone, level, direct) ? direct : avoidEntity(drone, level, delta, direct, speed);
     }
 
+    /** Paid one-cell steps around a blocked shell lane. Only probe the
+     * immediate neighbors of the current position. Never plan through an
+     * unseen obstacle, a guard or a player. Recheck dynamic occupancy. */
+    static final class LocalRoute {
+        private final double floor;
+        private final Set<BlockPos> visited = new HashSet<>();
+        private final ArrayDeque<Vec3> trail = new ArrayDeque<>();
+        private Vec3 lastGoal, waypoint;
+
+        LocalRoute(double floor) {
+            this.floor = floor;
+        }
+
+        Vec3 step(DroneEntity drone, ServerLevel level, Vec3 goal) {
+            var here = drone.position();
+            if (!goal.equals(lastGoal) || visited.size() >= 64) {
+                visited.clear();
+                trail.clear();
+                lastGoal = goal;
+                waypoint = null;
+            }
+            if (waypoint != null) {
+                var leg = waypoint.subtract(here);
+                if (leg.lengthSqr() > 1E-8 && leg.lengthSqr() <= 1.00001 && clear(drone, level, leg)) return leg;
+                waypoint = null;
+            }
+            var delta = goal.subtract(here);
+            if (delta.lengthSqr() <= 1.0 && clear(drone, level, delta)) return delta;
+            var cell = index(here, goal);
+            visited.add(cell);
+            double best = Double.POSITIVE_INFINITY;
+            Vec3 advance = null;
+            for (var side : Detour.DIRECTIONS) {
+                var axis = side.getUnitVec3();
+                double along = delta.dot(axis);
+                // Land exactly on the goal plane on each axis, even for a
+                // player standing off-grid. Preserve clearance on the last step.
+                var move = axis.scale(along > 1E-6 ? Math.min(1, along) : 1);
+                var next = here.add(move);
+                if (next.y < Math.min(here.y, floor) - 1E-6 || !level.isInWorldBounds(BlockPos.containing(next))
+                        || !level.getWorldBorder().isWithinBounds(BlockPos.containing(next))
+                        || visited.contains(index(next, goal)) || !clear(drone, level, move)) continue;
+                var remaining = goal.subtract(next);
+                double score = remaining.length();
+                if (remaining.horizontalDistanceSqr() > 1 && next.y < floor + 2) score += 1.5;
+                if (score < best) {
+                    best = score;
+                    advance = move;
+                }
+            }
+            if (advance != null) {
+                trail.push(here);
+                waypoint = here.add(advance);
+                return advance;
+            }
+            // Backtrack only over a real, still open leg. If a teammate has
+            // filled it, restart at this junction after it moves on.
+            if (!trail.isEmpty()) {
+                var back = trail.pop().subtract(here);
+                if (back.lengthSqr() <= 1.00001 && clear(drone, level, back)) {
+                    waypoint = here.add(back);
+                    return back;
+                }
+            }
+            visited.clear();
+            trail.clear();
+            return Vec3.ZERO;
+        }
+
+        private static BlockPos index(Vec3 pos, Vec3 goal) {
+            var v = pos.subtract(goal);
+            return BlockPos.containing(Math.rint(v.x * 1000), Math.rint(v.y * 1000), Math.rint(v.z * 1000));
+        }
+    }
+
     private static final class Detour {
         private static final Direction[] DIRECTIONS = Direction.values();
         private final Set<BlockPos> visited = new HashSet<>();

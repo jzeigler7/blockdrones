@@ -35,6 +35,7 @@ final class SquadOrder {
     private final UUID victim;
     Maneuver action;
     private final FollowFlight flight = new FollowFlight();
+    private FollowFlight.LocalRoute approachRoute;
     private final HarvestJob work;
     private final LogJob logging;
     Vec3 goal;
@@ -184,6 +185,15 @@ final class SquadOrder {
         // First clear the plate, crop or owner's head. Descend only over the destination.
         if (goal.y < drone.getY() && goal.subtract(drone.position()).horizontalDistance() > 0.01) {
             destination = new Vec3(goal.x, drone.getY(), goal.z);
+        }
+        // A builder can be less than a block from its perch with a floating
+        // block between them. The ordinary formation steering waits there.
+        if (action != null && action.wall != null) {
+            if (approachRoute == null && !FollowFlight.terrainClear(drone, level,
+                    destination.subtract(drone.position()).normalize().scale(DronePower.Drive.FAST.step))) {
+                approachRoute = new FollowFlight.LocalRoute(Math.min(goal.y, drone.getY()) - 1);
+            }
+            if (approachRoute != null) return approachRoute.step(drone, level, goal);
         }
         return flight.navigate(drone, level, destination, true);
     }
