@@ -2,7 +2,7 @@
   "type": "minecraft:function",
   "environment": "minecraft:default",
   "function": "blockdrones:squad_actions",
-  "structure": "blockdrones:call_range",
+  "structure": "blockdrones:ring_range",
   "max_ticks": 60,
   "required": true
 }

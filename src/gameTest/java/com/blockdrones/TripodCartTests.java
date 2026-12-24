@@ -28,9 +28,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 final class TripodCartTests {
-    private static final BlockPos ORIGIN = new BlockPos(2, 2, 1);
-    private static final BlockPos TARGET = new BlockPos(2, 2, 4);
-
     private static TripodMinecart putCart(GameTestHelper test, ServerPlayer owner, BlockPos track) {
         var level = test.getLevel();
         var item = Blockdrones.TRIPOD_MINECART_ITEM.get();
@@ -51,7 +48,7 @@ final class TripodCartTests {
         var recipe = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).orElseThrow();
         var result = recipe.value().assemble(input);
         test.assertTrue(result.is(Blockdrones.TRIPOD_MINECART_ITEM.get()) && result.getCount() == 1, "shapeless cart recipe");
-        var track = test.absolutePos(ORIGIN.above(116));
+        var track = test.absolutePos(TestArena.center(test, 118));
         level.setBlockAndUpdate(track.below(), Blocks.STONE.defaultBlockState());
         level.setBlockAndUpdate(track, Blocks.RAIL.defaultBlockState());
         owner.snapTo(track.east(2), 90, 0);
@@ -93,8 +90,7 @@ final class TripodCartTests {
                 && level.tryAddFreshEntityWithPassengers(restored), "restore minecart and passenger " + problems.getReport());
         var rider = (DroneEntity) restored.getFirstPassenger();
         test.assertTrue(rider.docked() && rider.turret.active() && rider.isOwnedBy(owner.getUUID()), "restore defense");
-        var enemy = test.spawnWithNoFreeWill(EntityTypes.HUSK, TARGET);
-        enemy.snapTo(track.above().north(4), 0, 0);
+        var enemy = TestArena.target(test, EntityTypes.HUSK, track.above().north(4));
         rider.setHealth(2);
         rider.turret.tick(rider, owner);
         test.assertTrue(rider.turret.escaping() && !rider.isPassenger() && !restored.isVehicle(), "emergency undock");
@@ -111,7 +107,7 @@ final class TripodCartTests {
         var owner = LaserTests.player(test);
         var drone = LaserTests.drone(test, owner);
         var level = test.getLevel();
-        var start = test.absolutePos(ORIGIN.above(125));
+        var start = test.absolutePos(TestArena.center(test, 127));
         for (int i = 0; i < 13; i++) {
             var rail = start.south(i);
             level.setBlockAndUpdate(rail.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
@@ -127,8 +123,7 @@ final class TripodCartTests {
         drone.turret.toggle(drone, owner);
         drone.turret.tick(drone, owner);
         test.assertTrue(drone.getVehicle() == cart, "dock above rail");
-        var target = test.spawnWithNoFreeWill(EntityTypes.HUSK, TARGET);
-        target.snapTo(start.south(3).west(4).above(), 0, 0);
+        var target = TestArena.target(test, EntityTypes.HUSK, start.south(3).west(4).above());
         cart.setDeltaMovement(0, 0, 0.35);
         int fuel = drone.power().remaining();
         for (int i = 0; i < 32; i++) {
@@ -147,7 +142,7 @@ final class TripodCartTests {
         test.assertTrue(cart.getZ() > low.getZ() + 1, "empty minecart passes under low roof");
         cart.discard();
         target.discard();
-        for (var pos : BlockPos.betweenClosed(start.below(), start.south(12).above(2))) level.removeBlock(pos, false);
+        clearTrack(test, start, 12);
         test.succeed();
     }
 
@@ -155,7 +150,7 @@ final class TripodCartTests {
         var owner = LaserTests.player(test);
         var drone = LaserTests.drone(test, owner);
         var level = test.getLevel();
-        var start = test.absolutePos(ORIGIN.above(142));
+        var start = test.absolutePos(TestArena.center(test, 144));
         for (int i = 0; i <= 9; i++) {
             var rail = start.south(i);
             level.setBlockAndUpdate(rail.below(), Blocks.STONE.defaultBlockState());
@@ -185,8 +180,7 @@ final class TripodCartTests {
                         "retain tunnel pose through both exits on tick " + i + " " + drone.facing());
             }
         }
-        var target = test.spawnWithNoFreeWill(EntityTypes.HUSK, TARGET);
-        target.snapTo(start.south(2).west(4).above(), 0, 0);
+        var target = TestArena.target(test, EntityTypes.HUSK, start.south(2).west(4).above());
         for (int i = 0; i < 30 && target.isAlive(); i++) {
             float before = drone.facing().y();
             drone.rideTick();
@@ -197,7 +191,7 @@ final class TripodCartTests {
         target.discard();
         drone.discard();
         cart.discard();
-        for (var pos : BlockPos.betweenClosed(start.below(), start.south(9).above(2))) level.removeBlock(pos, false);
+        clearTrack(test, start, 9);
         test.succeed();
     }
 
@@ -205,7 +199,7 @@ final class TripodCartTests {
         var owner = LaserTests.player(test);
         var drone = LaserTests.drone(test, owner);
         var level = test.getLevel();
-        var start = test.absolutePos(ORIGIN.above(133));
+        var start = test.absolutePos(TestArena.center(test, 135));
         for (int i = 0; i < 6; i++) {
             level.setBlockAndUpdate(start.south(i).below(), Blocks.STONE.defaultBlockState());
             level.setBlockAndUpdate(start.south(i), Blocks.RAIL.defaultBlockState());
@@ -232,7 +226,15 @@ final class TripodCartTests {
         drone.turret.tick(drone, owner);
         test.assertTrue(!drone.docked() && drone.turret.state == Turret.State.FREE, "unbraced after cart loss");
         drone.discard();
-        for (var pos : BlockPos.betweenClosed(start.below(), start.south(5))) level.removeBlock(pos, false);
+        clearTrack(test, start, 5);
         test.succeed();
+    }
+
+    private static void clearTrack(GameTestHelper test, BlockPos start, int last) {
+        // Remove rails before their supports so teardown cannot drop rails into the next run.
+        for (int y = 2; y >= -1; y--) {
+            for (int i = 0; i <= last; i++) test.getLevel().removeBlock(start.south(i).above(y), false);
+        }
+        TestArena.clearDrops(test, start);
     }
 }

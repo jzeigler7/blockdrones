@@ -2,7 +2,7 @@
   "type": "minecraft:function",
   "environment": "minecraft:default",
   "function": "blockdrones:tripod_rails",
-  "structure": "blockdrones:chamber",
+  "structure": "blockdrones:ring_range",
   "max_ticks": 60,
   "required": true
 }

@@ -16,8 +16,12 @@ import net.minecraft.world.phys.Vec3;
 
 final class SquadTests {
     private static ServerPlayer owner(GameTestHelper test) {
+        return owner(test, new BlockPos(12, 80, 12));
+    }
+
+    private static ServerPlayer owner(GameTestHelper test, BlockPos origin) {
         var owner = (ServerPlayer) test.makeMockServerPlayer(GameType.SURVIVAL);
-        owner.snapTo(test.absolutePos(new BlockPos(12, 80, 12)), 0, 0);
+        owner.snapTo(test.absolutePos(origin), 0, 0);
         return owner;
     }
 
@@ -36,6 +40,20 @@ final class SquadTests {
         return new SquadCommand(player.tickCount, gesture, pos, 0, direction);
     }
 
+    // Match ServerLevel.tickNonPassenger before manual movement. Avoidance compares
+    // a neighbor's current position with its last tick, even after it stops moving.
+    private static void travel(DroneEntity drone) {
+        drone.commonTick();
+        drone.travel(Vec3.ZERO);
+    }
+
+    // ItemEntity.tick alone leaves tickCount at zero and tries to merge every frame.
+    private static void tickDrops(net.minecraft.server.level.ServerLevel level, net.minecraft.world.phys.AABB area) {
+        for (var item : level.getEntitiesOfClass(ItemEntity.class, area)) {
+            if (!item.isRemoved()) level.tickNonPassenger(item);
+        }
+    }
+
     // These loops step orders without ticking the world. Release the
     // stationary fixture drops explicitly. The live crew test ticks items.
     private static void pickup(DroneEntity drone) {
@@ -48,7 +66,7 @@ final class SquadTests {
 
     private static void run(GameTestHelper test, DroneEntity drone, ServerPlayer owner) {
         for (int t = 0; t < 400 && drone.order != null; t++) {
-            drone.travel(Vec3.ZERO);
+            travel(drone);
             pickup(drone);
             if (drone.order != null) drone.order.tick(drone, owner);
             if (drone.emitter.aim > 0) drone.emitter.advance(drone, owner);
@@ -60,7 +78,7 @@ final class SquadTests {
     }
 
     static void dispatch(GameTestHelper test) {
-        var p = owner(test);
+        var p = owner(test, new BlockPos(12, 80, 6));
         var level = p.level();
         var pos = p.blockPosition().south(10);
         var stand = pos.east(2);
@@ -82,6 +100,7 @@ final class SquadTests {
         aim(other, pos, 1).handle(other);
         test.assertTrue(d.following(), "foreign owner cannot dispatch");
         var distant = p.blockPosition().south(66).above();
+        TestArena.requireSpace(test, distant, 1, 1);
         level.setBlockAndUpdate(distant, Blocks.STONE.defaultBlockState());
         aim(p, distant, 1).handle(p);
         test.assertTrue(d.following(), "reject beyond 64");
@@ -186,6 +205,7 @@ final class SquadTests {
         for (int i = 0; i < 6; i++) p.level().removeBlock(wall.above(i), false);
         second.discard();
         d.discard();
+        TestArena.clearDrops(test, p.blockPosition());
         test.succeed();
     }
 
@@ -215,13 +235,14 @@ final class SquadTests {
     }
 
     static void actions(GameTestHelper test) {
-        var p = owner(test);
+        var p = owner(test, TestArena.center(test, 80).south(1));
         var d = member(test, p);
         var level = p.level();
         var pos = p.blockPosition().south(16);
         var module = LaserTests.module(Family.COMBAT, 3);
         d.power().inventory().setItem(3, module);
         var bar = new ActionBar();
+        TestArena.requireSpace(test, d.blockPosition(), 36, 36);
         for (var action : new SquadAction[]{SquadAction.STD, SquadAction.RAP, SquadAction.CAN, SquadAction.CLU, SquadAction.RING}) {
             level.setBlockAndUpdate(pos, Blocks.OBSIDIAN.defaultBlockState());
             d.snapTo(p.blockPosition().north(3).above(), 0, 0);
@@ -262,7 +283,7 @@ final class SquadTests {
         Maneuver.activate(p, SquadAction.SHEL, target);
         test.assertTrue(d.order != null && d.following(), "partial shell");
         for (int i = 0; i < 60; i++) {
-            d.travel(Vec3.ZERO);
+            travel(d);
             d.order.tick(d, p);
         }
         test.assertTrue(d.position().closerThan(d.order.goal, 0.1) && !d.getBoundingBox().intersects(p.getBoundingBox()), "physical cover");
@@ -285,7 +306,7 @@ final class SquadTests {
     }
 
     static void log(GameTestHelper test) {
-        var p = owner(test);
+        var p = owner(test, TestArena.center(test, 80).west(6).north(12));
         var d = member(test, p);
         var level = p.level();
         var root = p.blockPosition().south(10);
@@ -315,7 +336,7 @@ final class SquadTests {
             test.assertTrue(d.order != null && !d.following(), "logging starts " + answer);
             boolean entered = false;
             for (int t = 0; t < 4500 && d.order != null; t++) {
-                d.travel(Vec3.ZERO);
+                travel(d);
                 pickup(d);
                 if (d.position().closerThan(Vec3.atBottomCenterOf(base), 0.01)
                         && level.getBlockState(base.above()).is(net.minecraft.tags.BlockTags.LOGS)) entered = true;
@@ -373,7 +394,7 @@ final class SquadTests {
         for (int t = 0; t < 1500 && group.stream().anyMatch(d -> d.order != null); t++) {
             for (var d : group) {
                 if (d.order == null) continue;
-                d.travel(Vec3.ZERO);
+                travel(d);
                 pickup(d);
                 if (d.order != null) d.order.tick(d, owner);
                 if (d.emitter.green > 0) d.emitter.green--;
@@ -468,7 +489,7 @@ final class SquadTests {
         var cargo = farmer.power().inventory();
         var area = new net.minecraft.world.phys.AABB(pos).inflate(2);
         for (int t = 0; t < 180 && farmer.order != null; t++) {
-            farmer.travel(Vec3.ZERO);
+            travel(farmer);
             pickup(farmer);
             farmer.order.tick(farmer, owner);
             if (farmer.emitter.green > 0) farmer.emitter.green--;
@@ -484,7 +505,7 @@ final class SquadTests {
         farmer.snapTo(bed.add(0, 2, 0), 0, 90);
         front.snapTo(bed.add(0, 0.1, 0), 0, 0);
         for (int t = 0; t < 55 && farmer.order != null; t++) {
-            farmer.travel(Vec3.ZERO);
+            travel(farmer);
             farmer.order.tick(farmer, owner);
         }
         test.assertTrue(farmer.order != null && SquadOrder.claimed(level, pos)
@@ -534,7 +555,7 @@ final class SquadTests {
             for (var d : group) {
                 if (d.order == null) continue;
                 var before = d.position();
-                d.travel(Vec3.ZERO);
+                travel(d);
                 test.assertTrue(d.getY() < d.order.origin.getY() + 10, "farmers stay near their beds");
                 if (!d.position().closerThan(before, 0.001)) test.assertTrue(d.getXRot() == 90F, "travel facing the soil");
                 pickup(d);
@@ -621,7 +642,7 @@ final class SquadTests {
                 for (int t = 0; t < 120 && !level.isEmptyBlock(base.above(3)); t++) {
                     for (var drone : group) {
                         if (drone.order == null) continue;
-                        drone.travel(Vec3.ZERO);
+                        travel(drone);
                         drone.order.tick(drone, owner);
                         if (drone.emitter.green > 0) drone.emitter.green--;
                     }
@@ -661,7 +682,7 @@ final class SquadTests {
         aim(p, pos, 1).handle(p);
         boolean cleared = false, fed = false;
         for (int t = 0; t < 2600 && d.order != null; t++) {
-            d.travel(Vec3.ZERO);
+            travel(d);
             pickup(d);
             d.order.tick(d, p);
             if (d.emitter.green > 0) d.emitter.green--;
@@ -759,7 +780,7 @@ final class SquadTests {
         cargo.setItem(3, LaserTests.module(Family.AGRICULTURAL, 3));
         aim(p, pos, 1).handle(p);
         for (int t = 0; t < 100 && !level.isEmptyBlock(pos) && d.order != null; t++) {
-            d.travel(Vec3.ZERO);
+            travel(d);
             d.order.tick(d, p);
         }
         var drops = level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(1));
@@ -791,7 +812,7 @@ final class SquadTests {
     }
 
     static void cannon(GameTestHelper test) {
-        var p = owner(test);
+        var p = owner(test, new BlockPos(16, 80, 16));
         var level = p.level();
         var a = shooter(test, p, -1.5);
         var b = shooter(test, p, 1.5);
@@ -828,7 +849,7 @@ final class SquadTests {
     }
 
     static void held(GameTestHelper test) {
-        var p = owner(test);
+        var p = owner(test, TestArena.center(test, 80).north(15));
         var level = p.level();
         var left = p.blockPosition().south(16).above().west(5);
         var right = left.east(10);
@@ -977,7 +998,7 @@ final class SquadTests {
             for (int t = 0; t < 85; t++) {
                 DefenseShell.tick(p);
                 for (var d : guards) {
-                    d.travel(Vec3.ZERO);
+                    travel(d);
                     if (d.order != null) d.order.tick(d, p);
                 }
             }
@@ -988,7 +1009,7 @@ final class SquadTests {
             DefenseShell.release(p);
             for (int t = 0; t < 3 + pass * 3; t++) {
                 for (var d : guards) {
-                    if (d.exitTicks > 0) d.travel(Vec3.ZERO);
+                    if (d.exitTicks > 0) travel(d);
                     else {
                         var slot = squad.observe(d, p);
                         d.move(net.minecraft.world.entity.MoverType.SELF, slot.flight.step(d, p.level(), slot, p));
@@ -1032,7 +1053,7 @@ final class SquadTests {
                 DefenseShell.tick(p);
                 for (var d : guards) {
                     var before = d.position();
-                    d.travel(Vec3.ZERO);
+                    travel(d);
                     test.assertTrue(before.distanceTo(d.position()) <= 1.051
                             && level.noBlockCollision(d, d.getBoundingBox().deflate(1E-6)), "continuous clear flight");
                     if (d.order != null) d.order.tick(d, p);
@@ -1082,7 +1103,7 @@ final class SquadTests {
         for (int t = 0; t < 50; t++) {
             DefenseShell.tick(p);
             for (var d : guards) {
-                d.travel(Vec3.ZERO);
+                travel(d);
                 if (d.order != null) d.order.tick(d, p);
             }
         }
@@ -1103,7 +1124,7 @@ final class SquadTests {
         test.assertTrue(DefenseShell.click(p, guards.getFirst()) && !DefenseShell.active(p)
                 && guards.stream().allMatch(d -> d.order == null && d.following()), "release back to formation");
         if (yaw == 0) {
-            for (int t = 0; t < 6; t++) for (var d : guards) d.travel(Vec3.ZERO);
+            for (int t = 0; t < 6; t++) for (var d : guards) travel(d);
             test.assertTrue(guards.stream().noneMatch(d -> d.getBoundingBox().intersects(
                     p.getBoundingBox().expandTowards(0, 0, 1.5))), "front opens for walking " + guards.stream().map(d -> d.position().subtract(center)).toList());
         }
@@ -1195,7 +1216,8 @@ final class SquadTests {
         for (var drone : crew) {
             if (drone != diamond) drone.power().inventory().setItem(2, LaserTests.module(Family.EXTRACTION, 3));
         }
-        var floor = BlockPos.betweenClosed(base.offset(-7,-1,-5), base.offset(7,-1,5));
+        TestArena.requireSpace(test, base, 11, 8);
+        var floor = BlockPos.betweenClosed(base.offset(-10,-1,-7), base.offset(10,-1,7));
         for (var p : floor) level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
         var wall = BlockPos.betweenClosed(base.west(2), base.east(2).above(3));
         var stroke = java.util.UUID.randomUUID();
@@ -1207,17 +1229,17 @@ final class SquadTests {
         var bar = new ActionBar();
         owner.getInventory().setSelectedSlot(bar.bind(owner, SquadAction.RCLW));
         bar.handle(owner, new ActionBar.Input("RCLW", aim(owner, base.above(), ActionBar.USE)));
-        var area = new net.minecraft.world.phys.AABB(base).inflate(8);
+        var area = new net.minecraft.world.phys.AABB(base).inflate(11, 8, 8);
         int parallel = 0, early = 0;
         for (int t = 0; t < 900 && crew.stream().anyMatch(d -> d.order != null); t++) {
             for (var d : crew) {
                 if (d.order == null) continue;
-                d.travel(Vec3.ZERO);
+                travel(d);
                 DronePickup.scan(d, level);
                 d.order.tick(d, owner);
                 if (d.emitter.green > 0) d.emitter.green--;
             }
-            for (var item : level.getEntitiesOfClass(ItemEntity.class, area)) item.tick();
+            tickDrops(level, area);
             int hard = 0;
             for (var p : wall) if (level.getBlockState(p).is(Blocks.OBSIDIAN)) hard++;
             // At least one unassigned cut is still pending. Only diamond can take it.
@@ -1246,14 +1268,17 @@ final class SquadTests {
     }
 
     static void wideRecycle(GameTestHelper test) {
-        var owner = owner(test);
+        var owner = owner(test, TestArena.center(test, 80).north(15));
         var level = owner.level();
         var base = owner.blockPosition().south(15);
+        TestArena.requireSpace(test, base, 22, 17);
         var crew = helpers(test, owner, 16);
         for (int i = 0; i < crew.size(); i++) {
             crew.get(i).snapTo(owner.position().add(2 * (i % 8) - 7, 1, -3 - 2 * (i / 8)), 0, 0);
         }
-        var floor = BlockPos.betweenClosed(base.offset(-15,-1,-4), base.offset(15,-1,4));
+        // Drops ejected from an upper row can travel beyond the wall
+        // before landing. Keep them on the platform and inside tickDrops.
+        var floor = BlockPos.betweenClosed(base.offset(-21,-1,-9), base.offset(21,-1,9));
         for (var p : floor) level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
         var wall = BlockPos.betweenClosed(base.west(12), base.east(11).above(7));
         var stroke = java.util.UUID.randomUUID();
@@ -1269,7 +1294,7 @@ final class SquadTests {
             bar.handle(owner, click);
         }
         test.assertTrue(crew.stream().allMatch(d -> d.order != null), "full 16-drone crew");
-        var area = new net.minecraft.world.phys.AABB(base).inflate(17);
+        var area = new net.minecraft.world.phys.AABB(base).inflate(22, 17, 17);
         int lastCut = 0, cuts = 0, longest = 0, flips = 0;
         var motion = new Vec3[16];
         int[] reversals = new int[16];
@@ -1278,7 +1303,7 @@ final class SquadTests {
                 var d = crew.get(i);
                 if (d.order == null) continue;
                 var before = d.position();
-                d.travel(Vec3.ZERO);
+                travel(d);
                 var delta = d.position().subtract(before);
                 reversals[i] = motion[i] != null && motion[i].length() > 0.05 && delta.length() > 0.05
                         && motion[i].normalize().dot(delta.normalize()) < -0.85 ? reversals[i] + 1 : 0;
@@ -1291,7 +1316,7 @@ final class SquadTests {
                 d.order.tick(d, owner);
                 if (d.emitter.green > 0) d.emitter.green--;
             }
-            for (var item : level.getEntitiesOfClass(ItemEntity.class, area)) item.tick();
+            tickDrops(level, area);
             int wear = crew.stream().mapToInt(d -> d.emitter.modules.getItem(0).getDamageValue()).sum();
             if (wear > cuts) lastCut = t;
             if (wear < 192 && cuts > 0) longest = Math.max(longest, t - lastCut);
@@ -1328,7 +1353,9 @@ final class SquadTests {
         }
         var bar = new ActionBar();
         p.getInventory().setSelectedSlot(bar.bind(p, SquadAction.RCLW));
-        for (var pos : BlockPos.betweenClosed(base.offset(-5,-1,-3), base.offset(5,-1,3))) {
+        TestArena.requireSpace(test, base, 11, 8);
+        var floor = BlockPos.betweenClosed(base.offset(-10,-1,-7), base.offset(10,-1,7));
+        for (var pos : floor) {
             level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
         }
         var id = java.util.UUID.randomUUID();
@@ -1365,13 +1392,13 @@ final class SquadTests {
         }
         p.tickCount += 5;
         bar.handle(p, new ActionBar.Input("RCLW", aim(p, base.east(2).above(2), ActionBar.USE)));
-        var area = new net.minecraft.world.phys.AABB(base).inflate(6);
+        var area = new net.minecraft.world.phys.AABB(base).inflate(11, 8, 8);
         var cutters = new java.util.HashSet<DroneEntity>();
         boolean simultaneous = false;
         for (int tick = 0; tick < 600 && group.stream().anyMatch(d -> d.order != null); tick++) {
             for (var d : group) {
                 if (d.order == null) continue;
-                d.travel(Vec3.ZERO);
+                travel(d);
                 DronePickup.scan(d, level);
                 d.order.tick(d, p);
                 if (d.emitter.green > 0) {
@@ -1380,7 +1407,7 @@ final class SquadTests {
                 }
             }
             if (group.stream().filter(d -> d.emitter.green > 0).count() > 1) simultaneous = true;
-            for (var drop : level.getEntitiesOfClass(ItemEntity.class, area)) drop.tick();
+            tickDrops(level, area);
             test.assertTrue(group.stream().allMatch(d -> d.order != null)
                     || level.getEntitiesOfClass(ItemEntity.class, area).isEmpty(), "no early regroup");
         }
@@ -1394,7 +1421,7 @@ final class SquadTests {
                         + " remaining " + java.util.stream.StreamSupport.stream(wall.spliterator(), false).filter(cell -> !level.isEmptyBlock(cell)).map(cell -> cell.subtract(base)).toList());
         for (var cell : wall) test.assertTrue(level.isEmptyBlock(cell) && !SquadOrder.claimed(level, cell), "released");
         group.forEach(DroneEntity::discard);
-        for (var pos : BlockPos.betweenClosed(base.offset(-5,-1,-3), base.offset(5,-1,3))) level.removeBlock(pos, false);
+        for (var pos : floor) level.removeBlock(pos, false);
     }
 
     static void recycle(GameTestHelper test) {
@@ -1451,7 +1478,7 @@ final class SquadTests {
         p.snapTo(p.position().add(0, 0, -5), 0, 0);
         boolean edgeDrop = false;
         for (int i = 0; i < 600 && d.order != null; i++) {
-            d.travel(Vec3.ZERO);
+            travel(d);
             pickup(d);
             d.order.tick(d, p);
             // Reproduce a loose drop resting against the unrelated column.

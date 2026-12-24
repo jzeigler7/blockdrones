@@ -23,10 +23,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 final class FollowTests {
-    // Keep the expanded chamber inside a ticking chunk regardless of the randomized test origin.
     private static BlockPos arena(GameTestHelper test, int height) {
-        var pos = test.absolutePos(new BlockPos(2, height, 2));
-        return new BlockPos((pos.getX() & ~15) + 8, pos.getY(), (pos.getZ() & ~15) + 8);
+        var center = test.absolutePos(TestArena.center(test, height));
+        TestArena.requireSpace(test, center, 16, 16);
+        return center;
     }
 
     static void armor(GameTestHelper test) {
@@ -470,6 +470,7 @@ final class FollowTests {
         for (var pos : BlockPos.betweenClosed(origin.offset(-3, -1, 0), origin.offset(3, 2, 6))) {
             level.removeBlock(pos, false);
         }
+        TestArena.clearDrops(test, origin);
         test.succeed();
     }
 

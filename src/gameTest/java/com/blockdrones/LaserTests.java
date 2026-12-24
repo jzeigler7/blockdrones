@@ -32,9 +32,15 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 final class LaserTests {
-    private static final BlockPos ORIGIN = new BlockPos(2, 2, 1);
-    private static final BlockPos TARGET = new BlockPos(2, 2, 4);
     private static final int UNIT = DroneModule.UNIT;
+
+    private static BlockPos origin(GameTestHelper test) {
+        return TestArena.center(test, 2).north();
+    }
+
+    private static BlockPos targetCell(GameTestHelper test) {
+        return origin(test).south(3);
+    }
 
     static ItemStack module(Family family, int tier) {
         return new ItemStack(Blockdrones.MODULES.get(7 * family.ordinal() + tier).get());
@@ -42,14 +48,14 @@ final class LaserTests {
 
     static ServerPlayer player(GameTestHelper test) {
         var owner = (ServerPlayer) test.makeMockServerPlayer(GameType.CREATIVE);
-        owner.snapTo(test.absolutePos(ORIGIN.east(2)), 90, 0);
+        owner.snapTo(test.absolutePos(origin(test).east(2)), 90, 0);
         return owner;
     }
 
     static DroneEntity drone(GameTestHelper test, ServerPlayer owner) {
         var drone = new DroneEntity(Blockdrones.DRONE.get(), test.getLevel());
         drone.initializeOwner(owner.getUUID());
-        drone.snapTo(test.absolutePos(ORIGIN), 0, 0);
+        drone.snapTo(test.absolutePos(origin(test)), 0, 0);
         test.assertTrue(test.getLevel().addFreshEntity(drone), "spawn");
         drone.power().inventory().setItem(0, new ItemStack(Items.COAL, 4));
         test.assertTrue(drone.setPowered(true), "ignition");
@@ -165,7 +171,7 @@ final class LaserTests {
     }
 
     private static BlockHitResult target(GameTestHelper test) {
-        var pos = test.absolutePos(TARGET);
+        var pos = test.absolutePos(targetCell(test));
         return new BlockHitResult(Vec3.atCenterOf(pos).relative(Direction.NORTH, 0.5), Direction.NORTH, pos, false);
     }
 
@@ -186,15 +192,15 @@ final class LaserTests {
         int[] eligible = {0, 1, 2, 2, 3, 1, 4, 4};
         for (int i = -1; i < 7; i++) {
             for (int j = 0; j < blocks.length; j++) {
-                test.setBlock(TARGET, blocks[j]);
+                test.setBlock(targetCell(test), blocks[j]);
                 var stack = i == -1 ? ItemStack.EMPTY : module(Family.EXTRACTION, i);
                 laser.modules.setItem(0, stack);
                 laser.green = 0;
                 boolean valid = j < eligible[i + 1];
                 var result = harvestAfterTurn(drone, owner, target(test));
                 test.assertValueEqual(result, valid ? Result.HARVESTED : Result.TIER, "tier " + i + " " + blocks[j]);
-                test.assertValueEqual(test.getBlockState(TARGET).isAir(), valid, "instant removal");
-                var items = test.getEntities(EntityTypes.ITEM, TARGET, 1);
+                test.assertValueEqual(test.getBlockState(targetCell(test)).isAir(), valid, "instant removal");
+                var items = test.getEntities(EntityTypes.ITEM, targetCell(test), 1);
                 test.assertValueEqual(items.size(), valid ? 1 : 0, "loot");
                 if (valid) {
                     var drop = items.getFirst();
@@ -215,17 +221,17 @@ final class LaserTests {
         var drone = drone(test, owner);
         var laser = drone.emitter;
         int fuel = drone.power().remaining();
-        test.setBlock(TARGET, Blocks.OAK_LOG);
+        test.setBlock(targetCell(test), Blocks.OAK_LOG);
         test.assertValueEqual(harvestAfterTurn(drone, owner, target(test)), Result.HARVESTED, "bare hand");
         test.assertValueEqual(laser.green, 50, "bare delay");
-        test.assertTrue(test.getEntities(EntityTypes.ITEM, TARGET, 1).getFirst().getItem().is(Items.OAK_LOG), "wood");
+        test.assertTrue(test.getEntities(EntityTypes.ITEM, targetCell(test), 1).getFirst().getItem().is(Items.OAK_LOG), "wood");
         var extraction = module(Family.EXTRACTION, 3);
         extraction.setDamageValue(248);
         var hoe = module(Family.AGRICULTURAL, 1);
         laser.modules.setItem(0, extraction);
         laser.modules.setItem(1, hoe);
         for (var block : new Block[]{Blocks.OAK_LOG, Blocks.HAY_BLOCK, Blocks.DIRT, Blocks.DIRT, Blocks.DIRT}) {
-            test.setBlock(TARGET, block);
+            test.setBlock(targetCell(test), block);
             laser.green = 0;
             test.assertValueEqual(laser.request(drone, owner, target(test)), Result.HARVESTED, block.toString());
             test.assertValueEqual(laser.green, block == Blocks.HAY_BLOCK ? 30 : 20, "tool family");
@@ -234,7 +240,7 @@ final class LaserTests {
         test.assertValueEqual(hoe.getDamageValue(), 1, "hoe wear");
         test.assertValueEqual(drone.power().remaining(), fuel, "laser fuel");
         laser.green = 0;
-        test.setBlock(TARGET, Blocks.BEDROCK);
+        test.setBlock(targetCell(test), Blocks.BEDROCK);
         test.assertValueEqual(laser.request(drone, owner, target(test)), Result.PROTECTED, "bedrock");
         test.succeed();
     }
@@ -243,12 +249,12 @@ final class LaserTests {
         var owner = player(test);
         var drone = drone(test, owner);
         var point = target(test);
-        test.setBlock(TARGET, Blocks.DIRT);
-        test.setBlock(TARGET.north(), Blocks.GLASS);
+        test.setBlock(targetCell(test), Blocks.DIRT);
+        test.setBlock(targetCell(test).north(), Blocks.GLASS);
         test.assertValueEqual(drone.emitter.request(drone, owner, point), Result.BLOCKED, "through glass");
-        test.assertBlockPresent(Blocks.DIRT, TARGET);
-        test.setBlock(TARGET.north(), Blocks.AIR);
-        var ally = test.spawn(Blockdrones.DRONE.get(), TARGET.north());
+        test.assertBlockPresent(Blocks.DIRT, targetCell(test));
+        test.setBlock(targetCell(test).north(), Blocks.AIR);
+        var ally = test.spawn(Blockdrones.DRONE.get(), targetCell(test).north());
         var ray = new LaserRay(LaserRay.lens(drone, point.getLocation()), point.getLocation());
         test.assertTrue(ray.trace(test.getLevel(), drone) instanceof EntityHitResult hit
                 && hit.getEntity() == ally, "first collision");
@@ -258,7 +264,7 @@ final class LaserTests {
         for (int i = 0; i < 6; i++) cluster.impact(owner, new EntityHitResult(ally));
         cluster.finish(owner);
         test.assertTrue(Math.abs(ally.getHealth() - 0.4F) < 0.001F, "cluster vs armor");
-        test.assertBlockPresent(Blocks.DIRT, TARGET);
+        test.assertBlockPresent(Blocks.DIRT, targetCell(test));
         test.assertValueEqual(LaserCombat.SPREAD, 0.024, "ordinary beam spread");
         test.assertValueEqual(LaserCombat.CLUSTER_SPREAD, 0.16, "cluster spread");
         for (double spread : new double[]{0, LaserCombat.SPREAD, LaserCombat.CLUSTER_SPREAD}) {
@@ -333,8 +339,8 @@ final class LaserTests {
         var owner = player(test);
         var drone = drone(test, owner);
         // Clear sky above the chamber, with the same horizontal chunk footprint.
-        drone.snapTo(test.absolutePos(ORIGIN.above(30)), 0, 0);
-        owner.snapTo(test.absolutePos(ORIGIN.above(30).east(2)), 0, 0);
+        drone.snapTo(test.absolutePos(origin(test).above(30)), 0, 0);
+        owner.snapTo(test.absolutePos(origin(test).above(30).east(2)), 0, 0);
         var laser = drone.emitter;
         var stack = module(Family.COMBAT, 3);
         stack.setDamageValue(248);
@@ -363,13 +369,14 @@ final class LaserTests {
     }
 
     static void gap(GameTestHelper test) {
+        TestArena.requireSpace(test, test.absolutePos(origin(test)), 4, 35);
         var owner = player(test);
         var drone = drone(test, owner);
         var laser = drone.emitter;
         var stack = module(Family.COMBAT, 3);
         laser.modules.setItem(2, stack);
-        var front = ORIGIN.south();
-        for (var cell : new BlockPos[]{front, ORIGIN.below(), ORIGIN.above(), front.west()}) {
+        var front = origin(test).south();
+        for (var cell : new BlockPos[]{front, origin(test).below(), origin(test).above(), front.west()}) {
             test.setBlock(cell, Blocks.DIRT);
             var pos = test.absolutePos(cell);
             var selected = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
@@ -381,7 +388,7 @@ final class LaserTests {
             test.assertBlockPresent(Blocks.DIRT, cell);
             test.setBlock(cell, Blocks.AIR);
         }
-        test.setBlock(TARGET, Blocks.DIRT);
+        test.setBlock(targetCell(test), Blocks.DIRT);
         laser.mode = Mode.RAPID;
         test.assertValueEqual(laser.request(drone, owner, target(test)), Result.AIMING, "clear at selection");
         test.setBlock(front, Blocks.GLASS);
@@ -390,13 +397,13 @@ final class LaserTests {
         test.assertBlockPresent(Blocks.GLASS, front);
         test.assertTrue(laser.orange == 0 && DroneModule.remaining(stack) == 250 * UNIT, "blocked shot charged");
         test.setBlock(front, Blocks.WATER);
-        test.setBlock(TARGET.north(), Blocks.WATER);
+        test.setBlock(targetCell(test).north(), Blocks.WATER);
         test.assertTrue(!LaserRay.hasGap(drone, target(test)), "no air through water");
         test.setBlock(front, Blocks.AIR);
-        test.setBlock(TARGET.north(), Blocks.AIR);
+        test.setBlock(targetCell(test).north(), Blocks.AIR);
         laser.mode = Mode.HARVEST;
-        var pos = test.absolutePos(TARGET.above().west());
-        test.setBlock(TARGET.above().west(), Blocks.DIRT);
+        var pos = test.absolutePos(targetCell(test).above().west());
+        test.setBlock(targetCell(test).above().west(), Blocks.DIRT);
         var selected = new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0, -0.5), Direction.NORTH, pos, false);
         test.assertValueEqual(harvestAfterTurn(drone, owner, selected), Result.HARVESTED, "diagonal with air");
         var dir = selected.getLocation().subtract(drone.lensPivot()).normalize();
@@ -409,6 +416,7 @@ final class LaserTests {
     }
 
     static void burst(GameTestHelper test) {
+        TestArena.requireSpace(test, test.absolutePos(origin(test)), 10, 36);
         var owner = player(test);
         var drone = drone(test, owner);
         var laser = drone.emitter;
@@ -422,7 +430,7 @@ final class LaserTests {
 
         stack.setDamageValue(246);
         laser.mode = Mode.CLUSTER;
-        var victim = test.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, TARGET.north());
+        var victim = test.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, targetCell(test).north());
         test.assertValueEqual(laser.request(drone, owner, target(test)), Result.AIMING, "last cluster");
         for (int i = 0; i < 10; i++) laser.advance(drone, owner);
         test.assertTrue(stack.isEmpty() && laser.orange == 100, "paid once on first shot");
@@ -461,30 +469,30 @@ final class LaserTests {
         drone.turn(wrap, 2);
         test.assertTrue(Math.abs(Math.abs(drone.getYRot()) - 180) < 0.01, "short arc across north");
         var laser = drone.emitter;
-        test.setBlock(TARGET, Blocks.DIRT);
+        test.setBlock(targetCell(test), Blocks.DIRT);
         test.assertValueEqual(laser.request(drone, owner, target(test)), Result.AIMING, "turn before harvest");
         test.assertTrue(laser.aim == 5 && laser.green == 0, "large turn");
         for (int tick = 1; tick <= 5; tick++) {
-            test.assertBlockPresent(Blocks.DIRT, TARGET);
+            test.assertBlockPresent(Blocks.DIRT, targetCell(test));
             float before = drone.getYRot();
             laser.advance(drone, owner);
             float step = net.minecraft.util.Mth.degreesDifferenceAbs(before, drone.getYRot());
             test.assertTrue(step > 35 && step <= 36.001, "bounded turn " + tick);
         }
         test.assertValueEqual(laser.last, Result.HARVESTED, "harvest at alignment");
-        test.assertBlockPresent(Blocks.AIR, TARGET);
+        test.assertBlockPresent(Blocks.AIR, targetCell(test));
         laser.green = 0;
-        test.setBlock(TARGET, Blocks.DIRT);
+        test.setBlock(targetCell(test), Blocks.DIRT);
         drone.setYRot(135);
         laser.request(drone, owner, target(test));
         laser.advance(drone, owner);
         drone = reload(test, drone);
         laser = drone.emitter;
         test.assertValueEqual(laser.aim, 3, "turn persisted");
-        test.setBlock(TARGET.north(), Blocks.GLASS);
+        test.setBlock(targetCell(test).north(), Blocks.GLASS);
         for (int tick = 0; tick < 3; tick++) laser.advance(drone, owner);
         test.assertValueEqual(laser.last, Result.BLOCKED, "recheck cover after turn");
-        test.assertBlockPresent(Blocks.DIRT, TARGET);
+        test.assertBlockPresent(Blocks.DIRT, targetCell(test));
         test.assertValueEqual(laser.green, 0, "no wear delay on interruption");
         test.succeed();
     }
@@ -492,8 +500,8 @@ final class LaserTests {
     static void repeat(GameTestHelper test) {
         var owner = player(test);
         var drone = drone(test, owner);
-        drone.snapTo(test.absolutePos(ORIGIN.above(30)), 0, 0);
-        owner.snapTo(test.absolutePos(ORIGIN.above(30).east(2)), 0, -90);
+        drone.snapTo(test.absolutePos(origin(test).above(30)), 0, 0);
+        owner.snapTo(test.absolutePos(origin(test).above(30).east(2)), 0, -90);
         var laser = drone.emitter;
         var stack = module(Family.COMBAT, 3);
         laser.modules.setItem(2, stack);
@@ -542,10 +550,11 @@ final class LaserTests {
     }
 
     static void recoil(GameTestHelper test) {
+        TestArena.requireSpace(test, test.absolutePos(origin(test)), 11, 11);
         var owner = player(test);
         var drone = drone(test, owner);
-        drone.snapTo(test.absolutePos(ORIGIN.above(30)), 0, 0);
-        owner.snapTo(test.absolutePos(ORIGIN.above(30).east(2)), 0, 0);
+        drone.snapTo(test.absolutePos(origin(test).above(30)), 0, 0);
+        owner.snapTo(test.absolutePos(origin(test).above(30).east(2)), 0, 0);
         var start = drone.position();
         var laser = drone.emitter;
         laser.modules.setItem(2, module(Family.COMBAT, 3));
@@ -582,9 +591,10 @@ final class LaserTests {
     }
 
     static void tripod(GameTestHelper test) {
+        TestArena.requireSpace(test, test.absolutePos(origin(test)), 11, 11);
         var owner = player(test);
         var drone = drone(test, owner);
-        var plate = ORIGIN.below();
+        var plate = origin(test).below();
         test.setBlock(plate, Blockdrones.TRIPOD.get());
         var drops = Block.getDrops(test.getBlockState(plate), test.getLevel(), test.absolutePos(plate), null);
         test.assertTrue(drops.size() == 1 && drops.getFirst().is(Blockdrones.TRIPOD_ITEM.get()), "tripod drop");
@@ -604,7 +614,7 @@ final class LaserTests {
         drone.setPos(start);
         test.setBlock(plate, Blocks.STONE);
         test.assertTrue(!TripodBlock.supports(drone), "ordinary support");
-        test.setBlock(ORIGIN.south(2), Blocks.STONE);
+        test.setBlock(origin(test).south(2), Blocks.STONE);
         drone.recoil(new Vec3(0, 0, -1), Mode.CANNON);
         for (int t = 0; t < 20; t++) drone.travel(Vec3.ZERO);
         test.assertTrue(Math.abs(drone.getZ() - start.z - 1) < 0.001, "wall stopped recoil");
@@ -671,18 +681,19 @@ final class LaserTests {
     }
 
     static void turret(GameTestHelper test) {
+        TestArena.requireSpace(test, test.absolutePos(origin(test)), 6, 35);
         var owner = player(test);
         var drone = drone(test, owner);
         var menu = new DroneMenu(1, owner.getInventory(), drone);
         menu.clickMenuButton(owner, DroneMenu.ASSIGN_TURRET);
         test.assertValueEqual(drone.turret.state, Turret.State.NO_GEAR, "needs gear");
         drone.emitter.modules.setItem(2, module(Family.COMBAT, 3));
-        var plate = ORIGIN.south(2).below();
+        var plate = origin(test).south(2).below();
         test.setBlock(plate, Blockdrones.TRIPOD.get());
-        test.setBlock(ORIGIN.south(), Blocks.STONE);
+        test.setBlock(origin(test).south(), Blocks.STONE);
         menu.clickMenuButton(owner, DroneMenu.ASSIGN_TURRET);
         test.assertValueEqual(drone.turret.state, Turret.State.NO_TRIPOD, "hidden plate");
-        test.setBlock(ORIGIN.south(), Blocks.AIR);
+        test.setBlock(origin(test).south(), Blocks.AIR);
         test.setBlock(plate.south(), Blockdrones.TRIPOD.get());
         for (int i = 0; i < 10; i++) drone.turret.tick(drone, owner);
         test.assertValueEqual(drone.turret.allowed, 31, "all modes allowed");
@@ -698,11 +709,11 @@ final class LaserTests {
         test.setBlock(plate.south(), Blocks.AIR);
         drone = reload(test, drone);
         test.assertTrue(drone.turret.active() && drone.turret.allowed == 1, "persistent directive and filter");
-        var victim = test.spawnWithNoFreeWill(EntityTypes.HUSK, ORIGIN);
-        test.setBlock(ORIGIN.south(), Blocks.GLASS);
+        var victim = test.spawnWithNoFreeWill(EntityTypes.HUSK, origin(test));
+        test.setBlock(origin(test).south(), Blocks.GLASS);
         for (int t = 0; t < 12; t++) drone.turret.tick(drone, owner);
         test.assertTrue(drone.emitter.aim == 0, "no vision through glass");
-        test.setBlock(ORIGIN.south(), Blocks.AIR);
+        test.setBlock(origin(test).south(), Blocks.AIR);
         for (int t = 0; t < 6; t++) drone.turret.tick(drone, owner);
         test.assertTrue(drone.emitter.aim > 0 && drone.emitter.mode == Mode.STANDARD, "automatic allowed mode");
         test.setBlock(plate, Blocks.AIR);
@@ -733,7 +744,7 @@ final class LaserTests {
         spare.setDamageValue(27);
         cargo.setItem(1, spare);
         cargo.setItem(2, new ItemStack(Blockdrones.TRIPOD_ITEM.get(), 2));
-        var support = ORIGIN.below(2);
+        var support = origin(test).below(2);
         test.setBlock(support, Blocks.STONE);
         var mount = support.above();
         menu.clickMenuButton(owner, DroneMenu.ASSIGN_TURRET);
@@ -765,13 +776,12 @@ final class LaserTests {
         var owner = player(test);
         var drone = drone(test, owner);
         var level = test.getLevel();
-        var start = test.absolutePos(ORIGIN.above(96));
+        var start = test.absolutePos(origin(test).above(96));
         drone.snapTo(start, 135, 0);
         owner.snapTo(start.east(2), 90, 0);
         level.setBlockAndUpdate(start.below(), Blockdrones.TRIPOD.get().defaultBlockState());
         drone.emitter.modules.setItem(2, module(Family.COMBAT, 3));
-        var enemy = test.spawnWithNoFreeWill(EntityTypes.HUSK, TARGET);
-        enemy.snapTo(start.south(5), 0, 0);
+        var enemy = TestArena.target(test, EntityTypes.HUSK, start.south(5));
         drone.setHealth(2);
         drone.turret.toggle(drone, owner);
         drone.emitter.orange = 900; // Watch even between shots.
@@ -793,16 +803,16 @@ final class LaserTests {
     }
 
     static void fireDuringEscape(GameTestHelper test) {
+        TestArena.requireSpace(test, test.absolutePos(origin(test)), 8, 35);
         var owner = player(test);
         var drone = drone(test, owner);
         var level = test.getLevel();
-        var start = test.absolutePos(ORIGIN.above(88));
+        var start = test.absolutePos(origin(test).above(88));
         drone.snapTo(start, 135, 0);
         owner.snapTo(start.east(2), 90, 0);
         level.setBlockAndUpdate(start.below(), Blockdrones.TRIPOD.get().defaultBlockState());
         drone.emitter.modules.setItem(2, module(Family.COMBAT, 3));
-        var enemy = test.spawnWithNoFreeWill(EntityTypes.HUSK, TARGET);
-        enemy.snapTo(start.south(5), 0, 0);
+        var enemy = TestArena.target(test, EntityTypes.HUSK, start.south(5));
         drone.setHealth(2);
         drone.turret.allowed = 2; // Rapid only.
         drone.turret.toggle(drone, owner);
@@ -827,10 +837,11 @@ final class LaserTests {
     }
 
     static void escape(GameTestHelper test) {
+        TestArena.requireSpace(test, test.absolutePos(origin(test)), 8, 36);
         var owner = player(test);
         var drone = drone(test, owner);
         var level = test.getLevel();
-        var start = test.absolutePos(ORIGIN.above(48));
+        var start = test.absolutePos(origin(test).above(48));
         drone.snapTo(start, 0, 0);
         owner.snapTo(start.east(2), 90, 0);
         level.setBlockAndUpdate(start.below(), Blockdrones.TRIPOD.get().defaultBlockState());
@@ -841,8 +852,7 @@ final class LaserTests {
         }
         drone.emitter.modules.setItem(2, module(Family.COMBAT, 3));
         drone.power().inventory().setItem(2, module(Family.EXTRACTION, 3));
-        var enemy = test.spawnWithNoFreeWill(EntityTypes.HUSK, TARGET);
-        enemy.snapTo(start.south(5), 0, 0);
+        var enemy = TestArena.target(test, EntityTypes.HUSK, start.south(5));
         enemy.setOnGround(false); // First tick after spawning, before gravity checks the floor.
         drone.setHealth(2);
         drone.turret.retreat = false;
@@ -872,14 +882,16 @@ final class LaserTests {
         drone.discard();
         enemy.discard();
         level.removeBlock(start.below(), false);
+        TestArena.clearDrops(test, start);
         test.succeed();
     }
 
     static void tunnel(GameTestHelper test) {
+        TestArena.requireSpace(test, test.absolutePos(origin(test)), 35, 8);
         var owner = player(test);
         var drone = drone(test, owner);
         var level = test.getLevel();
-        var start = test.absolutePos(ORIGIN.above(72));
+        var start = test.absolutePos(origin(test).above(72));
         drone.snapTo(start, 47, -18);
         owner.snapTo(start.south(3), 0, 0);
         var dock = start.below();
@@ -893,8 +905,7 @@ final class LaserTests {
         for (var dir : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.UP}) {
             level.setBlockAndUpdate(start.relative(dir), Blocks.BEDROCK.defaultBlockState());
         }
-        var enemy = test.spawnWithNoFreeWill(EntityTypes.SKELETON, TARGET);
-        enemy.snapTo(start.west(6), 0, 0);
+        var enemy = TestArena.target(test, EntityTypes.SKELETON, start.west(6));
         drone.emitter.modules.setItem(2, module(Family.COMBAT, 3));
         drone.power().inventory().setItem(1, module(Family.EXTRACTION, 3));
         drone.setHealth(2);
@@ -930,14 +941,16 @@ final class LaserTests {
         drone.discard();
         enemy.discard();
         for (var pos : BlockPos.betweenClosed(start.north().below(), wall.south().above())) level.removeBlock(pos, false);
+        TestArena.clearDrops(test, start);
         test.succeed();
     }
 
     static void longTunnel(GameTestHelper test) {
+        TestArena.requireSpace(test, test.absolutePos(origin(test)), 35, 8);
         var owner = player(test);
         var drone = drone(test, owner);
         var level = test.getLevel();
-        var start = test.absolutePos(ORIGIN.above(110));
+        var start = test.absolutePos(origin(test).above(110));
         drone.snapTo(start, -90, 0);
         owner.snapTo(start.south(3), 0, 0);
         var end = start.east(11);
@@ -949,8 +962,7 @@ final class LaserTests {
             }
         }
         level.setBlockAndUpdate(start.below(), Blockdrones.TRIPOD.get().defaultBlockState());
-        var enemy = test.spawnWithNoFreeWill(EntityTypes.SKELETON, TARGET);
-        enemy.snapTo(start.west(2), 0, 0);
+        var enemy = TestArena.target(test, EntityTypes.SKELETON, start.west(2));
         drone.emitter.modules.setItem(2, module(Family.COMBAT, 3));
         drone.power().inventory().setItem(1, module(Family.EXTRACTION, 3));
         drone.setHealth(2);
@@ -967,6 +979,7 @@ final class LaserTests {
         drone.discard();
         enemy.discard();
         for (var pos : BlockPos.betweenClosed(start.north().below(), end.south().above())) level.removeBlock(pos, false);
+        TestArena.clearDrops(test, start);
         test.succeed();
     }
 
@@ -974,7 +987,7 @@ final class LaserTests {
         var owner = player(test);
         var drone = drone(test, owner);
         var level = test.getLevel();
-        var entry = test.absolutePos(ORIGIN.above(80));
+        var entry = test.absolutePos(origin(test).above(80));
         owner.snapTo(entry.east(3), 90, 0);
         drone.snapTo(entry.south(2), 180, 0);
         var seal = new TunnelSeal(drone, entry, null);
@@ -1001,8 +1014,7 @@ final class LaserTests {
         seal.aim(drone, owner);
         test.assertTrue(level.isEmptyBlock(entry), "no placement behind glass");
         level.removeBlock(entry.north(), false);
-        var occupant = test.spawnWithNoFreeWill(EntityTypes.HUSK, TARGET);
-        occupant.snapTo(entry, 0, 0);
+        var occupant = TestArena.target(test, EntityTypes.HUSK, entry);
         seal.aim(drone, owner);
         test.assertTrue(level.isEmptyBlock(entry), "do not wall in an occupant");
         occupant.discard();
@@ -1026,7 +1038,7 @@ final class LaserTests {
         var owner = player(test);
         var drone = drone(test, owner);
         var level = test.getLevel();
-        var start = test.absolutePos(ORIGIN.above(60));
+        var start = test.absolutePos(origin(test).above(60));
         drone.snapTo(start, 0, 0);
         owner.snapTo(start.east(2), 90, 0);
         var dock = start.below();
@@ -1035,8 +1047,7 @@ final class LaserTests {
         for (var pos : BlockPos.betweenClosed(wall.west(2).below(2), wall.east(2).above(2))) {
             level.setBlockAndUpdate(pos, Blocks.BEDROCK.defaultBlockState());
         }
-        var enemy = test.spawnWithNoFreeWill(EntityTypes.SKELETON, TARGET);
-        enemy.snapTo(start.south(6), 0, 0);
+        var enemy = TestArena.target(test, EntityTypes.SKELETON, start.south(6));
         drone.emitter.modules.setItem(2, module(Family.COMBAT, 3));
         drone.setHealth(2);
         drone.turret.toggle(drone, owner);
@@ -1166,7 +1177,7 @@ final class LaserTests {
         var owner = player(test);
         var drone = drone(test, owner);
         var stranger = (ServerPlayer) test.makeMockServerPlayer(GameType.SURVIVAL);
-        stranger.snapTo(test.absolutePos(ORIGIN.west(2)), 0, 0);
+        stranger.snapTo(test.absolutePos(origin(test).west(2)), 0, 0);
         test.assertTrue(!Turret.hostile(drone, owner, owner) && Turret.hostile(drone, owner, stranger), "survival PvP");
         test.assertTrue(!Turret.hostile(drone, owner, player(test)), "creative spared");
         test.assertTrue(!Turret.hostile(drone, owner, test.makeMockServerPlayer(GameType.ADVENTURE)), "adventure spared");
@@ -1181,7 +1192,7 @@ final class LaserTests {
         var foreign = new DroneEntity(Blockdrones.DRONE.get(), test.getLevel());
         foreign.initializeOwner(stranger.getUUID());
         test.assertTrue(!Turret.hostile(drone, owner, friend) && Turret.hostile(drone, owner, foreign), "ownership");
-        var passive = test.spawnWithNoFreeWill(EntityTypes.COW, ORIGIN.west());
+        var passive = test.spawnWithNoFreeWill(EntityTypes.COW, origin(test).west());
         test.assertTrue(!Turret.hostile(drone, owner, passive), "passive spared");
         passive.discard();
 
@@ -1361,10 +1372,10 @@ final class LaserTests {
     static void protectedTerrain(GameTestHelper test) {
         var owner = player(test);
         var drone = drone(test, owner);
-        test.setBlock(TARGET, Blocks.DIRT);
+        test.setBlock(targetCell(test), Blocks.DIRT);
         test.assertValueEqual(harvestAfterTurn(drone, owner, target(test)), Result.PROTECTED, "harvest");
         LaserCombat.explode(test.getLevel(), drone, owner, Mode.CANNON, target(test).getLocation());
-        test.assertBlockPresent(Blocks.DIRT, TARGET);
+        test.assertBlockPresent(Blocks.DIRT, targetCell(test));
         test.succeed();
     }
 }

@@ -7,7 +7,7 @@
     }
   },
   "function": "blockdrones:laser_protected",
-  "structure": "blockdrones:chamber",
+  "structure": "blockdrones:yard",
   "max_ticks": 60,
   "required": true
 }

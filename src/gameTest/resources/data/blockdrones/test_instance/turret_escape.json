@@ -2,7 +2,7 @@
   "type": "minecraft:function",
   "environment": "minecraft:default",
   "function": "blockdrones:turret_escape",
-  "structure": "blockdrones:chamber",
+  "structure": "blockdrones:call_range",
   "max_ticks": 60,
   "required": true
 }

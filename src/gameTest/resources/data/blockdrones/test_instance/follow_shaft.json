@@ -2,7 +2,7 @@
   "type": "minecraft:function",
   "environment": "minecraft:default",
   "function": "blockdrones:follow_shaft",
-  "structure": "blockdrones:chamber",
+  "structure": "blockdrones:yard",
   "max_ticks": 60,
   "required": true
 }
