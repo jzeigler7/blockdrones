@@ -2,6 +2,35 @@
 
 **Owner-approved implementation ticket, 2026-12-23.** Build on the owner's existing FOLLOW squad and TURRET, not a replacement squad system. This is a staged unattended sprint: complete and verify the core, then progress through the additional actions in order while time permits. The ambitious action catalog below is not a claim that every action can be finished in 90 minutes.
 
+## GameTest arena audit
+
+Owner follow-up on 2026-12-24. Check the other GameTests for chunk boundary failures and interference after the RING investigation.
+
+### Repeatable environment
+
+The prepared dedicated-server fixture is `C:\Users\jacob\OneDrive\Documents\Blockdrones\tools\action-lab\Test-Arenas.ps1`. With Java 25 selected, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Arenas.ps1` from the repository root. Run it again to reset. Minecraft replaces its disposable `runs\gameTestServer\gametestserver` world and chooses a new origin. This is independent of the owner saves.
+
+1. Check for 336 verified trials in the console and three distinct successful entries per scenario in `runs\gameTestServer\repeat.xml`. The runner rejects skipped, missing, duplicate and failed trials.
+2. Check the cluster logs for 100 deaths in 50 blast ticks in each trial. Each reload should produce exactly one saved blast. Check `turret_tunnel`, `turret_fire_escape`, `obscured_pickup` and `wide_recycle` in the same report.
+3. Use the [Drone Wide Lab](#drone-wide-lab) instructions below to play the collection scenario in Survival and restore the pristine save. The dedicated fixture exercises simultaneous cases which a single-player save cannot reproduce.
+
+### Investigation
+
+- The initial full run passed all 112 tests. A temporary development probe across the 111 drone cases sampled actors, terrain, laser footprints including load margins and elevated cleanup. Against the original structure sizes, 40 cases had samples outside their own X/Z footprint. Eight had elevated actors left over, including one additional case. These observations identify exposure to placement and other fixtures. They do not establish 41 separate test failures. The probe sampled synchronous work and did not observe every delayed callback.
+- Repeating `turret_tunnel` reproduced eight failures in 24 attempts. Its west target could occupy an adjacent tunnel's wall. In diagnostic batches of 40, six tunnels and eight `turret_fire_escape` trials failed. Missing contacts and obstacles from neighboring trials affected subsequent runs. FOLLOW also snapped nearby courses to the same chunk center.
+- Minecraft 26.3 waits for the chunks intersecting the test structure. Center elevated courses on that structure, use a 40 ? 8 ? 40 yard or the longer existing ranges and check representative extents before work starts. Spawn remote mobs directly in the arena and check registration. Remove elevated debris after assertions. The two failing turret scenarios then each passed 48 focused trials. The repeated probe saw zero sampled overflows or surviving elevated actors in 333 cases.
+- Running three copies of every test with vanilla `--repeatCount` then missed two cluster deadlines at tick 105 and one reload at tick 8. Three simultaneous 100-death clusters require at least 150 server ticks at the approved two blasts per tick. Each cluster has 60 ticks after triggering. Named environments now separate those timed workloads. The [repeat runner](../technical/DEVELOPMENT.md#gametest-isolation) gives each timed copy a distinct environment and lets ordinary cases share batches. No changes to production blast scheduling, test deadlines or retries.
+- The first isolated run passed 335 of 336 trials. The last wall cut stalled for 109 ticks. In focused runs we also saw 191/192 recoveries and rapid reversals. Two missing stacks were traced more than 17 blocks below the wall after leaving the narrow elevated platform. Widen the landing surface and tick area, advance items through the normal server entry point and update each worker's previous position before manual travel. This preserves vanilla merge timing and lets avoidance distinguish moving teammates from stationary ones.
+- Loaded, isolated trials still showed a pinned cutter behind a teammate and collectors reversing as stacks fell or bounced. Blocked cutters can now try the existing local detour. Collectors keep the route through small height changes and hold position for visible drops already in reach during pickup delay. The crew must still recover all 192 blocks, release every reservation, avoid six consecutive reversals and keep the longest cutting pause below 100 ticks. A temporary control disabling the in-reach hold failed all six `obscured_pickup` trials at the new assertion.
+
+### Audit verification
+
+- Two final runs of the resettable arena command each verified all 336 named trials. Every cluster processed 100 deaths in 50 blast ticks. The last run recorded whole-tick peaks of 52.16, 6.34 and 5.02 ms. The queue budget limits the number of blasts, with no guarantee of a 50 ms tick. The normal 112 test resources were restored. See `runs/009/arenaStress2.log` and `arenaStress3.log`.
+- Ran `.\gradlew.bat --offline --console=plain build runGameTestServer prepareClientRun` three times at different random origins. All 112 required tests passed on each run. A separate `.\gradlew.bat --offline --console=plain test --rerun` passed eight JVM tests. The packaged JAR excludes the probe, lab replay and test fixtures.
+- Ran the focused commands with `.\gradlew.bat --offline --console=plain -I tools/action-lab/repeat.gradle -Pfocus=<name> -Preps=<count> runGameTestServer`. Initial 24-trial sets covered `turret_watch`, `tripod_rails`, `turret_tunnel`, `laser_burst`, `follow_stairs` and `laser_terrain`. Diagnostic runs additionally used the ignored `runs/009/footprint/audit.gradle` init script. The final uninstrumented `wide_recycle` run passed all 240 trials. Control runs used an ignored copy of the source, separate from the normal build.
+- Ran `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Crew.ps1 -Wide` on a disposable copy of Drone Wide Lab. The integrated Survival client passed at tick 915. Sixteen cutters recovered 480 blocks with zero loose drops, the neighbor intact, a 50-tick maximum cutting pause and one consecutive reversal at most. Four farmers replanted 21 beds. The check recorded 18 followers after cleanup. All 37 installed files matched the template by SHA-256. Simulated input only. No physical mouse session or live multiplayer pair.
+- Local changes are in `6590e17` for timing and the runner, `9f22932` for the fixture geometry and simulation and `ee8be3b` for RCLW steering and its regression. No push.
+
 ## Drone Ring Lab
 
 Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient` from the project root. As **Dev**, open **Singleplayer > Drone Ring Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Ring Lab`.

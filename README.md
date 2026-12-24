@@ -108,7 +108,7 @@ Use Minecraft **26.3**, NeoForge **26.3.0.119** and a 64-bit **JDK 25**. With Ja
 .\gradlew.bat runGameTestServer
 ```
 
-See the [development guide](docs/technical/DEVELOPMENT.md) for the approved toolchain, IntelliJ setup, client and dedicated server commands, and verification limits.
+For a three-pass GameTest stress run, use [Test-Arenas.ps1](tools/action-lab/Test-Arenas.ps1). See the [development guide](docs/technical/DEVELOPMENT.md) for the approved toolchain, IntelliJ setup, client and dedicated server commands, and verification limits.
 
 ## Start here
 

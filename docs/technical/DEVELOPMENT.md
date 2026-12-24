@@ -46,7 +46,21 @@ Use the green Run arrow beside **Client**. Its classpath should be `Blockdrones.
 
 Each run uses its own ignored directory under `runs/` (`client`, `server`, `gameTestServer`). Keep development worlds disposable. The development server runs in offline mode. Gradle's `prepareServerRun` creates `runs/server/server.properties` with `server-ip=127.0.0.1` when missing. Existing settings are preserved. Check this address before reusing an existing server directory. If Minecraft asks for EULA acceptance, the owner must review it before continuing.
 
-The JUnit test checks the generated descriptor against the annotated entry point. The separate `src/gameTest` source set registers the mod-load check and drone tests in development runs. The latter use a 5 × 8 × 5 empty test chamber for collision and fall clearance. The normal JAR excludes both test suites. A successful `build` alone does not execute the GameTest server.
+The separate `src/gameTest` source set registers the mod-load check and drone tests in development runs. The normal JAR excludes the GameTests and JVM tests. A successful `build` alone does not execute the GameTest server.
+
+### GameTest isolation
+
+Run the [arena audit](../planning/BLOCK-009.md#gametest-arena-audit) from the repository root with Java 25 after populating the Gradle cache.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Arenas.ps1
+```
+
+Each run resets `runs\gameTestServer\gametestserver` and starts at a new random origin. The script requires three successful trials for each test instance in `runs\gameTestServer\repeat.xml` and restores the regular run configuration. Run it separately from other Gradle or IDE runs. For one focused workload use `.\gradlew.bat --offline --console=plain -I tools/action-lab/repeat.gradle -Pfocus=turret_tunnel -Preps=48 runGameTestServer`.
+
+- Minecraft waits for the chunks intersecting each test structure. Choose a footprint covering work sites, targets, flight paths and ray margins even for elevated courses. Center fixtures on the structure and check space with `TestArena.requireSpace`. Two structures can occupy the same chunk. Snapping to a chunk center can place two courses on top of one another.
+- Remove elevated actors, terrain and incidental drops after assertions. Stop tracks dropping rails by removing rails first. Keep gameplay checks for missing or excess drops before any cleanup.
+- Ordinary trials run together. The blast cluster and reload deadlines measure the same server-wide queue. Separate named environments give each its own batch, including each generated trial. Raw vanilla `--repeatCount` shares a batch across copies of a timed workload and can saturate that queue.
 
 ## BLOCK-000 verification on 2026-12-18
 

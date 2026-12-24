@@ -2,17 +2,17 @@
 
 Updated 2026-12-24 for [BLOCK-009](BLOCK-009.md). Changes are local. Read README and AGENTS, check the tree, preserve all owner saves and leave the legacy repository untouched. Earlier labs below are historical. The next decision is owner playtest feedback and approval of the next scope.
 
-## Drone Ring Lab
+## GameTest arena audit
 
-Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient` from the project root. As **Dev**, open **Singleplayer > Drone Ring Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Ring Lab`.
+Launch `C:\Users\jacob\OneDrive\Documents\Blockdrones\tools\action-lab\Test-Arenas.ps1` from the project root with Java 25 using `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Arenas.ps1`. Rerun to reset the disposable dedicated world. Look for 336 verified trials in `runs\gameTestServer\repeat.xml`, including both tunnel and escape cases, the two timed blast scenarios and wide-wall recovery. Focused repeats also write this file.
 
-1. Stay on diamond and double-tap **Caps Lock** to recruit both drones. With empty hands, right-click the low tripod on the right. Watch the level sweep clear four husks.
-2. After the sweep, right-click the raised tripod on the left. Watch the second drone tilt its sweep through all four husks at three heights. Each drone should use 24 iron Combat durability and remain at full health.
-3. To reset, close Minecraft and run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\RingLab-template\Restore.ps1` from the project root. It archives the played copy and restores `runs\RingLab-template\Drone Ring Lab`.
+The [investigation](BLOCK-009.md#gametest-arena-audit) found work outside ticking structures, neighboring courses sharing positions, simultaneous tests contending for the blast budget, drops leaving raised floors and RCLW steering stalls. Keep the original timing, work and recovery thresholds. Use the repeat runner for timed cases. Raw vanilla repeats share the server budget.
 
-The [Ring investigation](BLOCK-009.md#ring-investigation) traced the failures to untracked targets beyond the GameTest chamber and interference between nearby sweeps. The new arena contains every target and the full beam footprint. The south target always crosses a chunk boundary. Targeting and damage rules are unchanged. All 120 focused trials passed. Separate controls disabling plane fitting and limiting damage to three victims failed all eight trials as intended. All 112 GameTests passed in three full runs. Eight unit tests and both simulated Survival client runs passed. No live multiplayer pair. Repeat the client check with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Crew.ps1 -Ring`.
+Final verification passed all 112 GameTests at three random origins, two 336-trial stress runs, 240 wide-wall trials, eight unit tests and a simulated Survival replay. No physical mouse or live multiplayer session. For another ticket, start a fresh chat with ?Read README and HANDOFF, check the working tree and continue with the owner-approved scope.? The next scope still needs owner approval.
 
-See [Sentry](BLOCK-009.md#drone-sentry-lab), [Reliability](BLOCK-009.md#drone-reliability-lab), [Cleanup](BLOCK-009.md#drone-cleanup-lab), [Wide](BLOCK-009.md#drone-wide-lab), [Harvest](BLOCK-009.md#drone-harvest-lab), [Reinforcement](BLOCK-009.md#drone-reinforcement-lab), [Crew](BLOCK-009.md#drone-crew-lab), [Reclaim](BLOCK-009.md#drone-reclaim-lab), [Stride](BLOCK-009.md#drone-stride-lab), [Grove](BLOCK-009.md#drone-grove-lab) and [Volley](BLOCK-009.md#drone-volley-lab) for earlier test environments.
+For Survival, launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, open **Singleplayer > Drone Wide Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Wide Lab`. On diamond, double-tap Caps Lock. Right-click the same ripe carrot four times with empty hands. Use **J**, **RCLW**, **Enter** and nine taps on the wall. Expect 21 replants, all 480 blocks collected, no loose drops and the cobblestone on emerald intact. Close Minecraft and run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\WideLab-template\Restore.ps1` from the project root to archive and reset the played save.
+
+See [Ring](BLOCK-009.md#drone-ring-lab), [Sentry](BLOCK-009.md#drone-sentry-lab), [Reliability](BLOCK-009.md#drone-reliability-lab), [Cleanup](BLOCK-009.md#drone-cleanup-lab), [Wide](BLOCK-009.md#drone-wide-lab), [Harvest](BLOCK-009.md#drone-harvest-lab), [Reinforcement](BLOCK-009.md#drone-reinforcement-lab), [Crew](BLOCK-009.md#drone-crew-lab), [Reclaim](BLOCK-009.md#drone-reclaim-lab), [Stride](BLOCK-009.md#drone-stride-lab), [Grove](BLOCK-009.md#drone-grove-lab) and [Volley](BLOCK-009.md#drone-volley-lab) for earlier test environments.
 
 ## Earlier Drone Rampart Lab
 
