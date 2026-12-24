@@ -118,7 +118,7 @@ For a three-pass GameTest stress run, use [Test-Arenas.ps1](tools/action-lab/Tes
 
 ## Start here
 
-For a new session, see the [current handoff](docs/planning/HANDOFF.md) for the latest verified state and remaining decisions.
+For a new session, see the [current handoff](docs/planning/HANDOFF.md) for the latest verified state and remaining decisions. [BLOCK-010 — autonomous DEFEND_PLAYER](docs/planning/BLOCK-010.md) is the proposed next scope, awaiting owner approval. [BLOCK-011 — Benchmark I: Personal Guardian Homestead](docs/planning/BLOCK-011.md) is drafted to follow its successful completion.
 
 1. [AGENTS.md](AGENTS.md) — persistent engineering rules and approval boundaries.
 2. [Personal Guardian](docs/planning/PERSONAL_GUARDIAN.md) — first playable milestone and staged delivery.
@@ -128,6 +128,7 @@ For a new session, see the [current handoff](docs/planning/HANDOFF.md) for the l
 6. [Directive catalog](docs/catalogs/DIRECTIVES.md) and [catalog index](docs/catalogs/INDEX.md) — future possibilities; not a release checklist.
 7. [Shared formations](docs/design/FORMATIONS.md), [CHARIOT](docs/catalogs/CHARIOT.md) and [REMOTE_CONTROL](docs/design/REMOTE_CONTROL.md) — owner-approved future player-control designs; separate implementation tickets required.
 8. [Technical expectations](docs/technical/EXPECTATIONS.md), [legacy reference](docs/technical/LEGACY_REFERENCE.md), [roadmap](docs/planning/ROADMAP.md), [bootstrap assignment](docs/planning/BOOTSTRAP.md) and [open questions](docs/planning/OPEN_QUESTIONS.md).
+9. [Integrated benchmark strategy](docs/planning/INTEGRATED_BENCHMARKS.md) — recurring milestone-wide Survival regression/playtesting worlds, including [Benchmark I](docs/planning/BLOCK-011.md) after BLOCK-010.
 
 ## Authority and scope
 
