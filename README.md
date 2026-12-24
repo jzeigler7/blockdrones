@@ -53,16 +53,19 @@ Press **J**, type a code and press **Enter**. Aim and right-click to use the sel
 | RING | One configured sweep |
 | SHEL | Tap to lock in place while guards fly into a box. Right-click a guard or tap again to lift the front guards and release |
 | PLNT | Aim at soil. Tap for one sapling or hold to send one carrier to plant its supply at visible sites |
+| RCLW | Aim at a wall and right-click. A worker with cargo space and the right tool dismantles it and picks up its drops |
 | WALL | Tap for 3 by 3. Trace the ground for three-high cover. Drag from the ground up and across for a vertical rectangle |
 | ARMR | Right-click to equip the best available player armor from squad cargo. Replaced pieces go back to their carriers |
 
-Start with **[Drone Stride Lab](docs/planning/BLOCK-009.md#drone-stride-lab)** as **Dev**. Double-tap Caps Lock. Test SHEL and walk forward on release. Use ARMR, then draw WALL rectangles on both orange strips. Clear the control with Q and tap the carrots or oak. The farmer replants the field before spending bone meal on the last bed.
+Open **[Drone Reclaim Lab](docs/planning/BLOCK-009.md#drone-reclaim-lab)** as **Dev**. Double-tap Caps Lock on diamond. Use SHEL repeatedly while turning. SHEL only forms and releases the box. Use WALL on the gold strip beside you, then RCLW on its face. Try RCLW on the older straight wall and the recorded bend. Keep clear of loose drops if you want the drone to pick them up.
+
+Try **[Drone Stride Lab](docs/planning/BLOCK-009.md#drone-stride-lab)** as **Dev**. Double-tap Caps Lock. Test SHEL and walk forward on release. Use ARMR, then draw WALL rectangles on both orange strips. Clear the control with Q and tap the carrots or oak. The farmer replants the field before spending bone meal on the last bed.
 
 Try **[Drone Grove Lab](docs/planning/BLOCK-009.md#drone-grove-lab)** as **Dev**. Double-tap Caps Lock on diamond. Test SHEL, sweep the range with STD and CLU, then move your aim while charging CAN. Clear the control with Q. Tap the carrots, tap the oak trunk and hold on the birch trunk. Use PLNT on the dirt. Workers spend carried bone meal on new plants. Farmers cut mature crops before collecting, replant and harvest again if growth succeeds.
 
 Open **[Drone Volley Lab](docs/planning/BLOCK-009.md#drone-volley-lab)** as **Dev**. Double-tap Caps Lock and sweep RAP across the three targets. Click CAN twice on the same glass panel before the first shot fires. Both drones keep their aim if the first shot breaks the target. Clear the selected control with Q and tap the ripe carrots with both hands empty. Watch the farmer retrieve scattered drops before replanting.
 
-Try **[Drone Rampart Lab](docs/planning/BLOCK-009.md#drone-rampart-lab)** as **Dev**. Double-tap Caps Lock on diamond. Select STD to bring armed followers forward and shoot from formation. Try SHEL in the clearing, then WALL on gold. With WALL or SHEL selected, hold Use and sweep the crosshair across the cyan ground. Release to build from cargo. Each column costs three blocks. Keep the ground in view and at least four blocks away.
+Try **[Drone Rampart Lab](docs/planning/BLOCK-009.md#drone-rampart-lab)** as **Dev**. Double-tap Caps Lock on diamond. Select STD to bring armed followers forward and shoot from formation. Try SHEL in the clearing, then WALL on gold. With WALL selected, hold Use and sweep the crosshair across the cyan ground. Release to build from cargo. Each column costs three blocks. Start on visible ground. You can build right beside your feet.
 
 ## Trying the integrated laser
 

@@ -2,19 +2,19 @@
 
 Updated 2026-12-23 for [BLOCK-009](BLOCK-009.md). Changes are local. Read README and AGENTS, check the tree, preserve all owner saves and leave the legacy repository untouched. Earlier labs below are historical. The next decision is owner playtest feedback and approval of the next scope.
 
-## Drone Stride Lab
+## Drone Reclaim Lab
 
-Use matching builds with action protocol 5 and laser protocol 6. Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, choose **Singleplayer > Drone Stride Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Stride Lab`.
+Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. Use matching client and server builds with action and laser protocols both at 6. As **Dev**, open **Singleplayer > Drone Reclaim Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Reclaim Lab`.
 
-1. Double-tap Caps Lock on diamond. Press **J**, type **SHEL**, hit Enter and tap right-click. Turn and right-click a guard to release. Walk forward on cyan, then strafe and back up through the squad.
-2. For a replacement test, wear leather from the barrel under the ARMR sign. Equip **ARMR** with J and right-click. Check the helmet, chestplate, leggings and boots. The carriers keep the replaced pieces.
-3. Equip **WALL**. Start at one end of the orange strip ahead. Hold right-click, drag up and across into the sky until the preview reads five wide by five high, then release. Turn east and try five by four on the second strip. Check for obsidian followed by cobblestone.
-4. Press **Q** to clear the control. With both hands empty, tap the carrots on the left and the oak trunk on the right. Watch the last bed for bone meal and the drone's pitch after the leaves are gone.
-5. Close Minecraft. From the repository root run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\StrideLab-template\Restore.ps1`. This archives the played copy and restores `runs\StrideLab-template\Drone Stride Lab`.
+1. Stand on diamond and double-tap Caps Lock for 18 powered followers. Press **J**, type **SHEL** and press Enter. Hold right-click while sweeping across the range. Expect 17 guards and no construction. Release the button, then tap again to open the shell. Turn and reactivate before they finish regrouping.
+2. Use **J** and Enter to equip **WALL**. Tap the middle gold tile immediately ahead. Expect nine blocks and a clear standing space. Try the orange strip for a distant build.
+3. Equip **RCLW**, aim at a wall face and right-click once. Step away if you want the drone to collect all the drops. Wait for it to regroup. **Q** clears the selected control.
+4. Facing down the cyan path, recycle the older 3 by 3 cobblestone wall on the right. On the left, aim at the obsidian of the bent wall. Watch the drone dismantle 15 blocks and leave the touching cobblestone column on emerald.
+5. With Minecraft closed, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\ReclaimLab-template\Restore.ps1` from the project root. It archives the played copy and restores `runs\ReclaimLab-template\Drone Reclaim Lab`.
 
-[Current behavior and verification](BLOCK-009.md#stride-decisions) supersede earlier defaults. Java 25 build, eight unit tests and 97 GameTests passed. The Survival replay recorded all 17 guards, an unobstructed exit at constant height, 20 armor points, 45 wall blocks, eight replanted carrots and both workers IDLE at level pitch. All 37 reset files matched. Tight spaces can delay clearance. ARMR ranks available cargo and can replace stronger worn pieces. No physical input or live multiplayer pair was tested. Next decision is owner feedback on flight and drawing.
+[Reclaim decisions and verification](BLOCK-009.md#reclaim-decisions) supersede earlier control and distance rules. SHEL acts immediately and interrupts unfinished WALL orders. It still needs healthy available followers and clear space. RCLW uses one follower with suitable tools and free cargo. Older freestanding panels can match handmade walls. Java 25 build, eight JUnit tests and 99 GameTests passed. Survival replay filled all 17 positions three times, recovered all 33 blocks between player and drone and left the three unrelated blocks standing. All 37 restored files matched. No physical input or live multiplayer test. Next decision is owner feedback on repeated SHEL use and wall recognition.
 
-See the [Grove](BLOCK-009.md#drone-grove-lab) and [Volley](BLOCK-009.md#drone-volley-lab) labs for the earlier planting, logging and shooting checks.
+See [Stride](BLOCK-009.md#drone-stride-lab), [Grove](BLOCK-009.md#drone-grove-lab) and [Volley](BLOCK-009.md#drone-volley-lab) for earlier equipment, farming and shooting checks.
 
 ## Earlier Drone Rampart Lab
 
@@ -22,7 +22,7 @@ The [BLOCK-009 follow-up](BLOCK-009.md#drone-rampart-lab) adds painted walls, st
 
 1. Double-tap Caps Lock on diamond. Use **J**, the code and Enter to equip **STD**. Right-click a husk. Watch combat drones take the front slots.
 2. Equip **SHEL**. Tap, try walking and let the 17 guards box you in. Q clears the control. Right-click a guard to release the shell and watch the squad regroup.
-3. Tap **WALL** on gold. Hold Use with WALL or SHEL, trace the cyan L and release. Check the nine-block wall and the 36-block bend.
+3. Tap **WALL** on gold. Hold Use with WALL, trace the cyan L and release. Check the nine-block wall and the 36-block bend.
 4. With the game closed, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\RampartLab-template\Restore.ps1` from the project root to archive the previous run and restore the pristine save.
 
 [Rampart verification](BLOCK-009.md#rampart-verification) covers eight passing JUnit tests, 85 dedicated GameTests and simulated Dev input. Both boxes reached 17 guards and both releases returned all 18 followers. The 45 placements cost exactly 45 blocks. All 38 restored files matched. Use open overhead space. Obstructions or small squads can leave gaps. Existing orange aim delays still apply. No live multiplayer pair or physical input test. The next decision is owner feedback on the feel of drawing and firing.

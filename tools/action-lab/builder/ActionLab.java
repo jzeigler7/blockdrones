@@ -22,7 +22,7 @@ public class ActionLab {
     static final Block black = Blocks.POLISHED_BLACKSTONE;
     static ServerLevel l;
     static int ticks;
-    static boolean grove, stride;
+    static boolean grove, stride, reclaim;
 
     static void fill(int x,int y,int z,int X,int Y,int Z,Block b) {
         for(BlockPos p : BlockPos.betweenClosed(x,y,z,X,Y,Z)) l.setBlock(p,b.defaultBlockState(),2);
@@ -77,6 +77,13 @@ public class ActionLab {
                     Items.DIAMOND_LEGGINGS,Items.DIAMOND_BOOTS};
             if(i<gear.length) cargo.setItem(11,new ItemStack(gear[i]));
         }
+        if (reclaim) {
+            cargo.setItem(1,new ItemStack(Items.COBBLESTONE,24));
+            if (i % 3 == 0) {
+                cargo.setItem(2,LaserTests.module(DroneModule.Family.EXTRACTION,5));
+                cargo.setItem(3,new ItemStack(Items.OBSIDIAN,3));
+            }
+        }
         if (!d.setPowered(true) || !l.addFreshEntity(d)) throw new IllegalStateException();
     }
 
@@ -130,11 +137,12 @@ public class ActionLab {
 
     @SubscribeEvent public static void tick(ServerTickEvent.Post e) {
         var s=e.getServer();
+        reclaim = s.getWorldData().getLevelName().equals("Drone Reclaim Lab");
         stride = s.getWorldData().getLevelName().equals("Drone Stride Lab");
         grove = stride || s.getWorldData().getLevelName().equals("Drone Grove Lab");
         boolean paint = s.getWorldData().getLevelName().equals("Drone Rampart Lab");
         boolean volley = s.getWorldData().getLevelName().equals("Drone Volley Lab");
-        if (!s.isDedicatedServer() || !grove && !paint && !volley && !s.getWorldData().getLevelName().equals("Drone Squad Action Lab")) return;
+        if (!s.isDedicatedServer() || !reclaim && !grove && !paint && !volley && !s.getWorldData().getLevelName().equals("Drone Squad Action Lab")) return;
         l=s.overworld();
         if (++ticks==8) {
             var rules=l.getGameRules();
@@ -152,6 +160,28 @@ public class ActionLab {
             fill(-16,63,7,12,63,7,Blocks.SMOOTH_STONE);
             put(0,63,0,Blocks.DIAMOND_BLOCK);
             for (int i=0;i<18;i++) drone(i);
+            if (reclaim) {
+                fill(-1,63,1,1,63,1,Blocks.GOLD_BLOCK);
+                fill(-1,63,14,1,63,14,orange);
+                fill(-11,64,12,-9,66,12,Blocks.COBBLESTONE);
+                var dev = new net.neoforged.neoforge.common.util.FakePlayer(l,
+                        new com.mojang.authlib.GameProfile(UUIDUtil.createOfflinePlayerUUID("Dev"),"Dev"));
+                var id = java.util.UUID.randomUUID();
+                for (int i=0;i<5;i++) for (int y=64;y<67;y++) {
+                    var pos=new BlockPos(9+Math.min(i,2),y,12+Math.max(i-2,0));
+                    var block=i==0?Blocks.OBSIDIAN:Blocks.COBBLESTONE;
+                    l.setBlock(pos,block.defaultBlockState(),2);
+                    WallHistory.get(l).placed(dev,id,pos,block.defaultBlockState());
+                }
+                fill(8,64,12,8,66,12,Blocks.COBBLESTONE);
+                put(8,63,12,Blocks.EMERALD_BLOCK);
+                sign(5,67,5,DyeColor.LIGHT_BLUE,"01 Double Caps","J then SHEL","Use, turn, use","Repeat quickly");
+                sign(-5,67,5,DyeColor.YELLOW,"02 J then WALL","Gold up close","Orange ahead","Use RCLW");
+                sign(-13,65,13,DyeColor.LIME,"03 Older wall","J then RCLW","Aim at face","Collect nine");
+                sign(7,65,15,DyeColor.LIME,"04 Bent wall","Aim at black","Spare column","on emerald");
+                System.out.println("RECLAIM LAB READY");
+                return;
+            }
             if (stride) {
                 fill(-2,63,17,2,63,17,orange);
                 fill(18,63,-2,18,63,2,orange);

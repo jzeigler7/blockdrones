@@ -1,7 +1,8 @@
 allprojects {
     afterEvaluate {
         sourceSets.gameTest.java.srcDir("tools/action-lab/builder")
-        def host = project.hasProperty("stride") ? "stride-host" :
+        def host = project.hasProperty("reclaim") ? "reclaim-host" :
+                project.hasProperty("stride") ? "stride-host" :
                 project.hasProperty("grove") ? "grove-host" :
                 project.hasProperty("volley") ? "volley-host" :
                 project.hasProperty("rampart") ? "rampart-host" : "host"
