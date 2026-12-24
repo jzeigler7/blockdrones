@@ -63,7 +63,7 @@ public final class ActionBar {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("5").playToClient(State.TYPE, State.CODEC).playToServer(Input.TYPE, Input.CODEC, (input, context) -> {
+        event.registrar("6").playToClient(State.TYPE, State.CODEC).playToServer(Input.TYPE, Input.CODEC, (input, context) -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
             var bar = session(player);
             var result = bar.handle(player, input);
@@ -168,9 +168,9 @@ public final class ActionBar {
             volley = new SquadFire(player, action);
             return volley.sample(player, target, false);
         }
-        if (action == SquadAction.WALL || action == SquadAction.SHEL) {
+        if (action == SquadAction.WALL) {
             if (target.gesture() == BEGIN) {
-                stroke = new WallPlan.Stroke(player, action);
+                stroke = new WallPlan.Stroke(player);
                 stroke.sample(player, target);
                 return "";
             }

@@ -29,6 +29,7 @@ final class Maneuver {
     WallPlan wall;
     PlantJob planting;
     ArmorJob outfitting;
+    RecycleJob recycling;
 
     Maneuver(SquadAction action, Vec3 point) {
         this.action = action;
@@ -44,6 +45,8 @@ final class Maneuver {
     }
 
     static int priority(DroneEntity drone, SquadAction action) {
+        if (action == SquadAction.RCLW) return DirectiveEquipment.available(drone, Family.EXTRACTION,
+                stack -> DroneModule.remaining(stack) >= DroneModule.UNIT) ? 1 : 0;
         if (action == SquadAction.ARMR) return ArmorJob.carrying(drone) ? 1 : 0;
         if (action == SquadAction.PLNT) return PlantJob.slot(drone) < 0 ? 0 : 1;
         if (action == SquadAction.SHEL) return Math.round(drone.getHealth()) + SquadOrder.armor(drone);
@@ -60,13 +63,22 @@ final class Maneuver {
 
     static String activate(ServerPlayer owner, SquadAction action, SquadCommand target) {
         var squads = FollowSquads.get(owner.level());
-        if (action == SquadAction.SHEL) return DefenseShell.toggle(owner, squads.available(owner));
+        if (action == SquadAction.SHEL) {
+            // A defensive order takes precedence over unfinished construction.
+            for (var member : squads.members(owner, true)) {
+                if (member.order != null && member.order.action != null && member.order.action.wall != null) {
+                    member.cancelOrder();
+                }
+            }
+            return DefenseShell.toggle(owner, squads.available(owner));
+        }
         var hit = target.pick(owner);
         if (hit instanceof EntityHitResult direct && direct.getEntity() instanceof DroneEntity guard
                 && DefenseShell.click(owner, guard)) return "Shell released";
         if (action == SquadAction.ARMR) return ArmorJob.assign(owner);
         if (hit == null) return "Aim at a clear target within 64 blocks";
         if (action == SquadAction.WALL) return WallPlan.tap(owner, hit);
+        if (action == SquadAction.RCLW) return RecycleJob.assign(owner, hit);
         var task = new Maneuver(action, hit.getLocation());
         if (hit instanceof EntityHitResult direct) {
             if (!(direct.getEntity() instanceof LivingEntity)) return "Invalid target";
@@ -153,6 +165,10 @@ final class Maneuver {
     }
 
     void tick(SquadOrder order, DroneEntity drone, ServerPlayer owner) {
+        if (recycling != null) {
+            recycling.tick(order, drone, owner);
+            return;
+        }
         if (outfitting != null) {
             outfitting.tick(order, drone, owner);
             return;

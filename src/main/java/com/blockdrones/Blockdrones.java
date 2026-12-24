@@ -83,6 +83,8 @@ public final class Blockdrones {
         COMPONENTS.register(modBus);
         modBus.addListener(LaserPackets::register);
         NeoForge.EVENT_BUS.addListener(Turret::observeDrops);
+        NeoForge.EVENT_BUS.addListener(WallHistory::removed);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, WallHistory::replaced);
         NeoForge.EVENT_BUS.addListener(FollowAccess::tick);
         MENUS.register(modBus);
         ATTACHMENTS.register(modBus);

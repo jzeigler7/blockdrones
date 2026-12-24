@@ -27,6 +27,7 @@ final class TunnelSeal {
     private @Nullable Item salvaged;
     private boolean entered;
     private int turns;
+    private boolean placed;
 
     TunnelSeal(DroneEntity drone, BlockPos entrance, @Nullable ItemEntity drop) {
         this.entrance = entrance;
@@ -89,14 +90,18 @@ final class TunnelSeal {
         var level = (ServerLevel) drone.level();
         if (!passed(drone) || owner == null || owner.level() != level || !drone.canManage(owner) || !owner.mayBuild()
                 || !drone.power().enabled() || ++turns > DroneEntity.MAX_TURN_TICKS + 1) return false;
-        return place(drone, owner, LaserRay.GREEN, material(drone));
+        return place(drone, owner, LaserRay.GREEN, material(drone), Vec3.ZERO);
     }
 
-    boolean place(DroneEntity drone, ServerPlayer owner, double range, int slot) {
+    boolean placed() {
+        return placed;
+    }
+
+    boolean place(DroneEntity drone, ServerPlayer owner, double range, int slot, Vec3 offset) {
         var level = owner.level();
         if (slot < 0) return false;
         Vec3 pivot = drone.lensPivot();
-        Vec3 point = Vec3.atCenterOf(entrance);
+        Vec3 point = Vec3.atCenterOf(entrance).add(offset);
         if (drone.blockPosition().getY() == entrance.getY()) point = point.with(Direction.Axis.Y, pivot.y);
         var ray = new LaserRay(pivot, point);
         if (pivot.distanceTo(point) > range || !ray.loaded(level, 1)
@@ -122,6 +127,7 @@ final class TunnelSeal {
                     || !level.getBlockState(support).isFaceSturdy(level, support, face)
                     || !owner.mayInteract(level, support)) continue;
             if (DronePlacement.place(drone, slot, entrance, state, face)) {
+                placed = true;
                 drone.playSound(LaserSounds.HARVEST.get(), 0.9F, 0.65F);
                 PacketDistributor.sendToPlayersTrackingEntity(drone, new LaserPackets.Beam(
                         LaserRay.lens(drone, point), edge.get(), LaserPackets.Color.RED, drone.getId(), Vec3.ZERO));

@@ -82,6 +82,7 @@ final class SquadOrder {
         if (logging != null) logging.release(drone, origin);
         if (action != null && action.planting != null) action.planting.release(drone);
         if (action != null && action.wall != null) action.wall.release(drone);
+        if (action != null && action.recycling != null) action.recycling.release(drone);
         if (origin != null) unclaim((ServerLevel) drone.level(), drone.getUUID(), victim == null ? origin : victim);
     }
 
@@ -282,6 +283,7 @@ final class SquadOrder {
     }
 
     LaserHarvest harvest(DroneEntity drone, BlockState state) {
+        if (action != null && action.recycling != null) return action.recycling.tool(drone, state);
         if (logging != null) return logging.tool(drone, state);
         return work == null ? null : work.tool(drone, state);
     }
@@ -291,6 +293,7 @@ final class SquadOrder {
     }
 
     void drops(BlockDropsEvent event) {
+        if (action != null && action.recycling != null) action.recycling.drops(event);
         if (logging != null) logging.drops(event);
         if (work != null) work.drops(event);
     }

@@ -126,6 +126,7 @@ public final class ActionHud {
                 case RING -> new int[]{28, 34, 65, 73, 65, 34, 28};
                 case PLNT -> new int[]{0, 6, 70, 60, 8, 8, 62};
                 case ARMR -> new int[]{99, 119, 127, 62, 62, 62, 62};
+                case RCLW -> new int[]{12, 30, 51, 97, 67, 102, 60};
                 case WALL -> new int[]{0, 119, 119, 93, 93, 119, 119};
             }).toArray(int[][]::new);
 

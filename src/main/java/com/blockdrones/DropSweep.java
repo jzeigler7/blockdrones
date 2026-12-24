@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
@@ -87,7 +88,10 @@ final class DropSweep {
                 continue;
             }
             // If sight was lost, fly to the remembered cut, never to an unseen item.
-            var goal = visible ? new Vec3(point.x, Math.max(item.blockPosition().getY() + 0.04, point.y), point.z)
+            // Descend over the cell center. A loose item against a wall is within
+            // pickup reach there, but the drone cannot fit directly over the item.
+            var goal = visible ? Vec3.atBottomCenterOf(item.blockPosition()).with(
+                    Direction.Axis.Y, Math.max(item.blockPosition().getY() + 0.04, point.y))
                     : source.add(0, 0.1, 0);
             if (!visible && drone.position().closerThan(goal, 0.5)) {
                 pending.remove();

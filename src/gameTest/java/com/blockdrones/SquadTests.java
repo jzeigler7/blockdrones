@@ -638,6 +638,46 @@ final class SquadTests {
         test.succeed();
     }
 
+    static void reform(GameTestHelper test) {
+        var p = owner(test);
+        var center = p.position();
+        var guards = new java.util.ArrayList<DroneEntity>();
+        for (int n = 0; n < 17; n++) {
+            var d = member(test, p);
+            d.snapTo(center.add((n % 5 - 2) * 1.75, 1.05, -(n / 5 + 1) * 2.5), 0, 0);
+            guards.add(d);
+        }
+        var squad = FollowSquads.get(p.level());
+        for (int pass = 0; pass < 6; pass++) {
+            p.setYRot(78 * pass);
+            String result = DefenseShell.toggle(p, squad.available(p));
+            for (int t = 0; t < 85; t++) {
+                DefenseShell.tick(p);
+                for (var d : guards) {
+                    d.travel(Vec3.ZERO);
+                    if (d.order != null) d.order.tick(d, p);
+                }
+            }
+            var stuck = guards.stream().filter(d -> d.order == null || !d.position().closerThan(d.order.goal, 0.001))
+                    .map(d -> d.position().subtract(p.position()) + " to " +
+                            (d.order == null ? "idle" : d.order.goal.subtract(p.position()))).toList();
+            test.assertTrue(stuck.isEmpty(), "reform " + pass + " " + result + " " + stuck);
+            DefenseShell.release(p);
+            for (int t = 0; t < 3 + pass * 3; t++) {
+                for (var d : guards) {
+                    if (d.exitTicks > 0) d.travel(Vec3.ZERO);
+                    else {
+                        var slot = squad.observe(d, p);
+                        d.move(net.minecraft.world.entity.MoverType.SELF, slot.flight.step(d, p.level(), slot, p));
+                    }
+                }
+            }
+            p.setPos(p.position().add(0.35, 0, 0.25));
+        }
+        guards.forEach(DroneEntity::discard);
+        test.succeed();
+    }
+
     static void box(GameTestHelper test) {
         for (float yaw : new float[]{0, 37, 120, -140, 1}) box(test, yaw);
         test.succeed();
@@ -703,6 +743,81 @@ final class SquadTests {
                     && guards.stream().anyMatch(d -> d.exitTicks == 9), "dismissal opens the front too");
         }
         guards.forEach(DroneEntity::discard);
+    }
+
+    static void recycle(GameTestHelper test) {
+        var level = test.getLevel();
+        var p = new net.neoforged.neoforge.common.util.FakePlayer(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "wall-owner"));
+        p.snapTo(test.absolutePos(new BlockPos(12, 80, 12)), 0, 0);
+        level.addNewPlayer(p);
+        p.setGameMode(GameType.SURVIVAL);
+        p.connection.handleAcceptPlayerLoad(new net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket());
+        var d = member(test, p);
+        var cargo = d.power().inventory();
+        cargo.setItem(1, new ItemStack(Items.OBSIDIAN, 3));
+        cargo.setItem(2, new ItemStack(Items.COBBLESTONE, 6));
+        var base = p.blockPosition().south().below();
+        for (int x = -2; x <= 2; x++) {
+            level.setBlockAndUpdate(base.east(x), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(base.north().east(x), Blocks.STONE.defaultBlockState());
+        }
+        var bar = new ActionBar();
+        p.getInventory().setSelectedSlot(bar.bind(p, SquadAction.WALL));
+        String result = bar.handle(p, new ActionBar.Input("WALL", aim(p, base, ActionBar.USE)));
+        run(test, d, p);
+        test.assertTrue(cargo.countItem(Items.OBSIDIAN) == 0 && cargo.countItem(Items.COBBLESTONE) == 0
+                && level.isEmptyBlock(p.blockPosition()), "all nine adjacent, player clear " + result
+                + " remaining " + cargo.countItem(Items.OBSIDIAN) + "/" + cargo.countItem(Items.COBBLESTONE) + " " + d.position().subtract(p.position()));
+        var other = base.east(2).above();
+        level.setBlockAndUpdate(other, Blocks.COBBLESTONE.defaultBlockState());
+        var target = base.above(2);
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(target), net.minecraft.core.Direction.NORTH,
+                target, false);
+        test.assertTrue(WallHistory.get(level).identify(owner(test), hit).isEmpty(), "another owner cannot claim the panel");
+        p.tickCount += 4;
+        p.getInventory().setSelectedSlot(bar.bind(p, SquadAction.RCLW));
+        cargo.setItem(3, LaserTests.module(Family.EXTRACTION, 3));
+        bar.handle(p, new ActionBar.Input("RCLW", aim(p, target, ActionBar.USE)));
+        test.assertTrue(d.order == null, "iron cannot recover obsidian");
+        cargo.setItem(3, LaserTests.module(Family.EXTRACTION, 5));
+        p.tickCount += 4;
+        result = bar.handle(p, new ActionBar.Input("RCLW", aim(p, target, ActionBar.USE)));
+        test.assertTrue(d.order != null, "accepted " + result);
+        p.snapTo(p.position().add(0, 0, -5), 0, 0);
+        boolean edgeDrop = false;
+        for (int i = 0; i < 600 && d.order != null; i++) {
+            d.travel(Vec3.ZERO);
+            d.order.tick(d, p);
+            // Reproduce a loose drop resting against the unrelated column.
+            if (!edgeDrop && level.isEmptyBlock(other.west())) {
+                for (var item : level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(other.west()))) {
+                    item.setPos(Vec3.atBottomCenterOf(other.west()).add(0.36, 0, 0));
+                    edgeDrop = true;
+                    break;
+                }
+            }
+            if (d.emitter.green > 0) d.emitter.green--;
+        }
+        test.assertTrue(edgeDrop, "actual drop beside adjacent column");
+        test.assertTrue(d.order == null && d.following() && cargo.countItem(Items.OBSIDIAN) == 3
+                && cargo.countItem(Items.COBBLESTONE) == 6 && level.getBlockState(other).is(Blocks.COBBLESTONE),
+                "actual drops and separate neighbor " + cargo.countItem(Items.OBSIDIAN) + " " + cargo.countItem(Items.COBBLESTONE)
+                        + " " + d.position().subtract(p.position()));
+        for (var cell : BlockPos.betweenClosed(base.west().above(), base.east().above(3))) {
+            test.assertTrue(level.isEmptyBlock(cell) && !SquadOrder.claimed(level, cell), "clear and release " + cell);
+            level.setBlockAndUpdate(cell, Blocks.COBBLESTONE.defaultBlockState());
+        }
+        level.removeBlock(other, false);
+        d.snapTo(p.position().add(2, 1, -3), 0, 0);
+        test.assertTrue(WallHistory.get(level).identify(p, hit).size() == 9, "recognize a freestanding older wall");
+        level.setBlockAndUpdate(target.south(), Blocks.COBBLESTONE.defaultBlockState());
+        test.assertTrue(WallHistory.get(level).identify(p, hit).isEmpty(), "reject a backed or thick structure");
+        level.removeBlock(target.south(), false);
+        for (var cell : BlockPos.betweenClosed(base.west(2).north(), base.east(2).above(3))) level.removeBlock(cell, false);
+        d.discard();
+        level.removePlayerImmediately(p, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        test.succeed();
     }
 
     static void armr(GameTestHelper test) {
@@ -864,8 +979,7 @@ final class SquadTests {
             }
             level.removeBlock(cell, false);
         }
-        // A SHEL drag takes the same construction path. A second builder can
-        // finish the first one's column when its last block is spent.
+        // A second builder can finish the column when the first runs out of blocks.
         var helper = member(test, p);
         helper.snapTo(p.position().add(-1.75, 1.05, -2.5), 0, 0);
         var extra = helper.power().inventory();
@@ -875,7 +989,23 @@ final class SquadTests {
         p.tickCount += 4;
         bar.handle(p, new ActionBar.Input("SHEL", aim(p, pos, ActionBar.BEGIN)));
         bar.handle(p, new ActionBar.Input("SHEL", aim(p, pos.east(), ActionBar.END)));
-        test.assertTrue(!DefenseShell.active(p) && d.order != null && helper.order != null, "paint with SHEL");
+        test.assertTrue(!DefenseShell.active(p) && d.order == null && helper.order == null,
+                "brush packets cannot build with SHEL");
+        p.getInventory().setSelectedSlot(bar.bind(p, SquadAction.WALL));
+        bar.handle(p, new ActionBar.Input("WALL", aim(p, pos, ActionBar.USE)));
+        test.assertTrue(SquadOrder.claimed(level, pos) && d.order != null && helper.order != null, "pending wall");
+        p.getInventory().setSelectedSlot(bar.bind(p, SquadAction.SHEL));
+        p.tickCount += 4;
+        bar.handle(p, new ActionBar.Input("SHEL", aim(p, pos, ActionBar.USE)));
+        test.assertTrue(DefenseShell.active(p) && d.order.shielding() && helper.order.shielding(), "SHEL only defends");
+        test.assertTrue(!SquadOrder.claimed(level, pos) && !SquadOrder.claimed(level, pos.east()),
+                "SHEL recalls unfinished builders and releases their sites");
+        DefenseShell.release(p);
+        p.getInventory().setSelectedSlot(bar.bind(p, SquadAction.WALL));
+        p.tickCount += 4;
+        bar.handle(p, new ActionBar.Input("WALL", aim(p, pos, ActionBar.BEGIN)));
+        bar.handle(p, new ActionBar.Input("WALL", aim(p, pos.east(), ActionBar.END)));
+        test.assertTrue(d.order != null && helper.order != null, "share a WALL stroke");
         for (int i = 0; i < 20; i++) {
             for (var worker : new DroneEntity[]{d, helper}) {
                 if (worker.order != null) worker.order.tick(worker, p);

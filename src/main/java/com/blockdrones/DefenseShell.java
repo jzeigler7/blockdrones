@@ -27,6 +27,9 @@ final class DefenseShell {
     private int age;
     private UUID passing;
     private int passUntil;
+    private int clearUntil;
+    private int lastProgress;
+    private int settled;
 
     private DefenseShell(ServerPlayer owner) {
         anchor = owner.position();
@@ -57,9 +60,17 @@ final class DefenseShell {
                     .add(forward.scale(side[1])).add(right.scale(side[0]));
             if (vacant(owner, goal)) goals.add(goal);
         }
+        // Reusing the previous box while it is opening leaves two stacked rows
+        // in the incoming flight lanes. Make room before staggered entry.
+        if (members.stream().anyMatch(d -> d.position().subtract(shell.anchor).horizontalDistanceSqr() < 4)) {
+            shell.clearUntil = 5;
+        }
         for (var goal : goals) {
             if (members.isEmpty()) break;
-            var drone = members.stream().min(Comparator.comparingDouble(d -> d.position().distanceToSqr(goal))).orElseThrow();
+            var drone = members.stream().min(Comparator.comparingDouble(d -> {
+                var offset = d.position().subtract(goal);
+                return 3 * offset.horizontalDistanceSqr() + Math.abs(offset.y);
+            })).orElseThrow();
             members.remove(drone);
             var task = new Maneuver(SquadAction.SHEL, goal);
             task.shell = shell;
@@ -121,6 +132,20 @@ final class DefenseShell {
         shell.age++;
         shell.guards.removeIf(id -> !(level.getEntity(id) instanceof DroneEntity drone)
                 || !shell.contains(drone) || !drone.following() || !drone.canManage(owner));
+        int arrived = 0;
+        for (var id : shell.guards) {
+            if (level.getEntity(id) instanceof DroneEntity d && d.position().closerThan(d.order.goal, 1E-6)) arrived++;
+        }
+        if (arrived < shell.guards.size()) shell.clearLanes(level);
+        if (arrived != shell.settled) {
+            shell.settled = arrived;
+            shell.lastProgress = shell.age;
+        }
+        if (arrived < shell.guards.size() && shell.age - shell.lastProgress > 16) {
+            shell.clearUntil = shell.age + 5;
+            shell.lastProgress = shell.age + 12;
+            shell.passing = null;
+        }
         if (shell.guards.isEmpty() || !owner.isAlive() || owner.isSpectator() || owner.isPassenger() || shell.dimension != level.dimension()
                 || !owner.position().closerThan(anchor, 3) || owner.getY() < anchor.y - 0.3) {
             release(owner);
@@ -139,10 +164,33 @@ final class DefenseShell {
         }
     }
 
+    private void clearLanes(ServerLevel level) {
+        // Each vertical lane fills bottom first. On a second activation an
+        // upper guard may already be directly between the lower guard and its
+        // destination. Trade assignments instead of trying to pass through it.
+        for (var id : guards) {
+            if (!(level.getEntity(id) instanceof DroneEntity upper)) continue;
+            var top = upper.order.goal;
+            if (Math.abs(top.y - anchor.y - 1) > 1E-5
+                    || upper.position().subtract(top).horizontalDistanceSqr() > 1E-12) continue;
+            for (var other : guards) {
+                if (!(level.getEntity(other) instanceof DroneEntity lower)
+                        || !lower.order.goal.closerThan(top.add(0, -1, 0), 1E-5)) continue;
+                if (lower.position().subtract(top).horizontalDistanceSqr() > 1E-12
+                        || lower.getY() > upper.getY()) {
+                    upper.order.goal = lower.order.goal;
+                    lower.order.goal = top;
+                }
+                break;
+            }
+        }
+    }
+
     Vec3 step(DroneEntity drone, ServerLevel level, Vec3 goal) {
         // Stagger approaches. Fly above the waiting formation, align exactly over
         // the assigned cell and descend without cutting across the adjacent column.
-        if (age < guards.indexOf(drone.getUUID())) return Vec3.ZERO;
+        if (clearUntil > 0 && age <= clearUntil) return spread(drone, level, goal);
+        if (age - clearUntil < guards.indexOf(drone.getUUID())) return Vec3.ZERO;
         var delta = goal.subtract(drone.position());
         var id = drone.getUUID();
         if (age >= passUntil) passing = null;
@@ -155,7 +203,10 @@ final class DefenseShell {
             if (correction.lengthSqr() > 0) return correction;
         }
         double climb = anchor.y + (id.equals(passing) ? 3.4 : 2.3) - drone.getY();
-        if (Math.abs(climb) > 1E-6) return advance(drone, level, new Vec3(0, climb, 0));
+        if (Math.abs(climb) > 1E-6) {
+            var rising = advance(drone, level, new Vec3(0, climb, 0));
+            if (rising.lengthSqr() > 0 || climb > 0 && drone.getY() < anchor.y + 2) return rising;
+        }
         var step = advance(drone, level, new Vec3(delta.x, 0, delta.z));
         if (step.lengthSqr() > 0) return step;
         // A diagonal sweep can touch a neighboring lane. Slide along the
@@ -167,6 +218,22 @@ final class DefenseShell {
             passUntil = age + 18;
         }
         return step;
+    }
+
+    // Separate stalled neighbors along their nearest clear axis, without
+    // moving settled guards, clipping through the owner or teleporting.
+    private Vec3 spread(DroneEntity drone, ServerLevel level, Vec3 goal) {
+        var offset = drone.position().subtract(anchor);
+        if (offset.horizontalDistanceSqr() >= 10) return Vec3.ZERO;
+        var away = offset.horizontalDistanceSqr() < 0.01 ? goal.subtract(anchor) : offset;
+        Direction out = Math.abs(away.x) > Math.abs(away.z)
+                ? (away.x < 0 ? Direction.WEST : Direction.EAST) : (away.z < 0 ? Direction.NORTH : Direction.SOUTH);
+        for (var side : new Direction[]{out, out.getClockWise(), out.getCounterClockWise(), Direction.UP}) {
+            if (side.getAxis().isHorizontal() && offset.dot(side.getUnitVec3()) < -0.01) continue;
+            var move = side.getUnitVec3().scale(0.7);
+            if (FollowFlight.clear(drone, level, move)) return move;
+        }
+        return Vec3.ZERO;
     }
 
     private static Vec3 advance(DroneEntity drone, ServerLevel level, Vec3 delta) {

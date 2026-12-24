@@ -55,6 +55,8 @@ public final class DroneGameTests {
         register(event, "squad_actions", SquadTests::actions);
         register(event, "squad_cover", SquadTests::cover);
         register(event, "squad_box", SquadTests::box);
+        register(event, "squad_recycle", SquadTests::recycle);
+        register(event, "squad_reform", SquadTests::reform);
         register(event, "squad_paint", SquadTests::paint);
         register(event, "squad_priority", SquadTests::priority);
         register(event, "squad_rapid", SquadTests::rapid);

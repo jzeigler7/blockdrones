@@ -100,7 +100,7 @@ public final class SquadControls {
                 if (selected == SquadAction.PLNT) {
                     plantSlot = client.player.getInventory().getSelectedSlot();
                     plantDeadline = Util.getMillis() + Integer.getInteger("blockdrones.holdMs", 450);
-                } else if (selected == SquadAction.WALL || selected == SquadAction.SHEL) {
+                } else if (selected == SquadAction.WALL) {
                     brush = selected;
                     brushSlot = client.player.getInventory().getSelectedSlot();
                     paint(client, ActionBar.BEGIN);
