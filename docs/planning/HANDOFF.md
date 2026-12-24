@@ -2,20 +2,19 @@
 
 Updated 2026-12-23 for [BLOCK-009](BLOCK-009.md). Changes are local. Read README and AGENTS, check the tree, preserve all owner saves and leave the legacy repository untouched. Earlier labs below are historical. The next decision is owner playtest feedback and approval of the next scope.
 
-## Drone Grove Lab
+## Drone Stride Lab
 
-Use Java 25 and the same build on client and server (action protocol 4, laser protocol 5). Start IntelliJ **Client** with `Blockdrones.main` or run `.\gradlew.bat runClient` from the repository root. As **Dev**, choose **Singleplayer > Drone Grove Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Grove Lab`.
+Use matching builds with action protocol 5 and laser protocol 6. Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, choose **Singleplayer > Drone Stride Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Stride Lab`.
 
-1. Double-tap Caps Lock on diamond for 18 powered followers. Press **J**, type **SHEL** and hit Enter. Tap right-click, try walking, then right-click a guard to release.
-2. Equip **STD**, **CLU** and finally **CAN** the same way. Hold right-click and sweep across the targets on obsidian. Change aim during charging. Stay clear of blasts. Allow five seconds between modes. Cannon cooldown lasts a minute.
-3. Press **Q** to clear the selected control. With both hands empty, tap the carrots. Watch the worker cut the field, collect, plant, fertilize and recut. Inspect cargo after it goes IDLE.
-4. Tap the oak trunk for one tree. Hold on the birch trunk for more, including the wide spruce. Watch entry at the stump and inspect the wood and any leaf drops.
-5. Equip **PLNT** and tap the dirt on moss. Hold on another patch of clear soil for more sites. Each of the six workers starts with four oak saplings and ten bone meal. Growth varies.
-6. Close Minecraft. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\GroveLab-template\Restore.ps1` from the project root. It archives the played copy and restores `runs\GroveLab-template\Drone Grove Lab`.
+1. Double-tap Caps Lock on diamond. Press **J**, type **SHEL**, hit Enter and tap right-click. Turn and right-click a guard to release. Walk forward on cyan, then strafe and back up through the squad.
+2. For a replacement test, wear leather from the barrel under the ARMR sign. Equip **ARMR** with J and right-click. Check the helmet, chestplate, leggings and boots. The carriers keep the replaced pieces.
+3. Equip **WALL**. Start at one end of the orange strip ahead. Hold right-click, drag up and across into the sky until the preview reads five wide by five high, then release. Turn east and try five by four on the second strip. Check for obsidian followed by cobblestone.
+4. Press **Q** to clear the control. With both hands empty, tap the carrots on the left and the oak trunk on the right. Watch the last bed for bone meal and the drone's pitch after the leaves are gone.
+5. Close Minecraft. From the repository root run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\StrideLab-template\Restore.ps1`. This archives the played copy and restores `runs\StrideLab-template\Drone Stride Lab`.
 
-[Behavior and verification](BLOCK-009.md#grove-verification) cover eight passing unit tests and 94 dedicated GameTests. Simulated Survival input verified 17 guards, held fire, eight replanted beds with no loose carrots, 17 recovered logs and four spent saplings. All 36 reset files matched. Logging and planting use bounded searches. Keep area logging away from builds and expect variable growth and drops. No physical input or live multiplayer pair was tested.
+[Current behavior and verification](BLOCK-009.md#stride-decisions) supersede earlier defaults. Java 25 build, eight unit tests and 97 GameTests passed. The Survival replay recorded all 17 guards, an unobstructed exit at constant height, 20 armor points, 45 wall blocks, eight replanted carrots and both workers IDLE at level pitch. All 37 reset files matched. Tight spaces can delay clearance. ARMR ranks available cargo and can replace stronger worn pieces. No physical input or live multiplayer pair was tested. Next decision is owner feedback on flight and drawing.
 
-See the [earlier Volley Lab](BLOCK-009.md#drone-volley-lab) for the original RAP and Cannon tests.
+See the [Grove](BLOCK-009.md#drone-grove-lab) and [Volley](BLOCK-009.md#drone-volley-lab) labs for the earlier planting, logging and shooting checks.
 
 ## Earlier Drone Rampart Lab
 

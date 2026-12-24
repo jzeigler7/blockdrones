@@ -22,7 +22,7 @@ public class ActionLab {
     static final Block black = Blocks.POLISHED_BLACKSTONE;
     static ServerLevel l;
     static int ticks;
-    static boolean grove;
+    static boolean grove, stride;
 
     static void fill(int x,int y,int z,int X,int Y,int Z,Block b) {
         for(BlockPos p : BlockPos.betweenClosed(x,y,z,X,Y,Z)) l.setBlock(p,b.defaultBlockState(),2);
@@ -67,6 +67,15 @@ public class ActionLab {
         } else {
             d.emitter.modules.setItem(2,LaserTests.module(DroneModule.Family.COMBAT,i % 2 == 0 ? 5 : 3));
             cargo.setItem(2,new ItemStack(Blockdrones.TRIPOD_ITEM.get()));
+        }
+        if (stride) {
+            cargo.setItem(1,new ItemStack(Items.DIRT,32));
+            cargo.setItem(9,new ItemStack(Items.COBBLESTONE,8));
+            if (i==5 || i==13) cargo.setItem(10,new ItemStack(Items.OBSIDIAN,10));
+            Item[] gear={Items.IRON_HELMET,Items.DIAMOND_CHESTPLATE,Items.NETHERITE_LEGGINGS,
+                    Items.GOLDEN_BOOTS,Items.NETHERITE_HELMET,Items.IRON_CHESTPLATE,
+                    Items.DIAMOND_LEGGINGS,Items.DIAMOND_BOOTS};
+            if(i<gear.length) cargo.setItem(11,new ItemStack(gear[i]));
         }
         if (!d.setPowered(true) || !l.addFreshEntity(d)) throw new IllegalStateException();
     }
@@ -121,7 +130,8 @@ public class ActionLab {
 
     @SubscribeEvent public static void tick(ServerTickEvent.Post e) {
         var s=e.getServer();
-        grove = s.getWorldData().getLevelName().equals("Drone Grove Lab");
+        stride = s.getWorldData().getLevelName().equals("Drone Stride Lab");
+        grove = stride || s.getWorldData().getLevelName().equals("Drone Grove Lab");
         boolean paint = s.getWorldData().getLevelName().equals("Drone Rampart Lab");
         boolean volley = s.getWorldData().getLevelName().equals("Drone Volley Lab");
         if (!s.isDedicatedServer() || !grove && !paint && !volley && !s.getWorldData().getLevelName().equals("Drone Squad Action Lab")) return;
@@ -142,6 +152,32 @@ public class ActionLab {
             fill(-16,63,7,12,63,7,Blocks.SMOOTH_STONE);
             put(0,63,0,Blocks.DIAMOND_BLOCK);
             for (int i=0;i<18;i++) drone(i);
+            if (stride) {
+                fill(-2,63,17,2,63,17,orange);
+                fill(18,63,-2,18,63,2,orange);
+                fill(-14,63,10,-11,63,11,Blocks.FARMLAND);
+                for (var pos : BlockPos.betweenClosed(-14,64,10,-11,64,11)) {
+                    l.setBlock(pos,((CropBlock)Blocks.CARROTS).getStateForAge(7),2);
+                }
+                fill(10,64,11,10,68,11,Blocks.OAK_LOG);
+                put(11,68,11,Blocks.OAK_LOG);
+                fill(8,69,9,12,70,13,Blocks.OAK_LEAVES);
+                fill(9,71,10,11,71,12,Blocks.OAK_LEAVES);
+                put(-4,64,4,Blocks.BARREL);
+                var armor=(BarrelBlockEntity)l.getBlockEntity(new BlockPos(-4,64,4));
+                int index=0;
+                for (Item piece : new Item[]{Items.LEATHER_HELMET,Items.LEATHER_CHESTPLATE,
+                        Items.LEATHER_LEGGINGS,Items.LEATHER_BOOTS}) armor.setItem(index++,new ItemStack(piece));
+                armor.setChanged();
+                sign(4,67,4,DyeColor.LIGHT_BLUE,"01 Double Caps","J then SHEL","Tap twice","Walk on cyan");
+                sign(-4,67,4,DyeColor.LIGHT_BLUE,"02 J then ARMR","Leather below","Wear then Use","Check armor");
+                sign(-6,65,18,DyeColor.ORANGE,"03 WALL","Orange strips","Drag up and","across, release");
+                sign(16,65,5,DyeColor.ORANGE,"04 WALL","Face east","Try the other","vertical plane");
+                sign(-13,65,13,DyeColor.YELLOW,"05 Farm","Empty hands","Tap carrots","Replant first");
+                sign(10,65,15,DyeColor.LIME,"06 Oak","Empty hands","Tap trunk","Watch angle");
+                System.out.println("STRIDE LAB READY");
+                return;
+            }
             if (grove) {
                 fill(-7,64,21,7,68,22,Blocks.OBSIDIAN);
                 for (int x : new int[]{-4,0,4}) put(x,65,21,Blocks.TARGET);

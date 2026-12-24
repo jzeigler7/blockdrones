@@ -51,9 +51,12 @@ Press **J**, type a code and press **Enter**. Aim and right-click to use the sel
 | STD / RAP / CLU | Tap for one Standard shot, Rapid shot or Cluster burst. Hold to rotate ready drones as you sweep your crosshair |
 | CAN | Tap or hold for Cannon fire. Each drone locks its own aim when charging starts |
 | RING | One configured sweep |
-| SHEL | Tap to lock in place and snap guards into clear cells. Right-click a guard or tap SHEL again to release |
+| SHEL | Tap to lock in place while guards fly into a box. Right-click a guard or tap again to lift the front guards and release |
 | PLNT | Aim at soil. Tap for one sapling or hold to send one carrier to plant its supply at visible sites |
-| WALL | Tap solid ground for a 3 by 3 wall. Hold and trace a path for three-block-high cover |
+| WALL | Tap for 3 by 3. Trace the ground for three-high cover. Drag from the ground up and across for a vertical rectangle |
+| ARMR | Right-click to equip the best available player armor from squad cargo. Replaced pieces go back to their carriers |
+
+Start with **[Drone Stride Lab](docs/planning/BLOCK-009.md#drone-stride-lab)** as **Dev**. Double-tap Caps Lock. Test SHEL and walk forward on release. Use ARMR, then draw WALL rectangles on both orange strips. Clear the control with Q and tap the carrots or oak. The farmer replants the field before spending bone meal on the last bed.
 
 Try **[Drone Grove Lab](docs/planning/BLOCK-009.md#drone-grove-lab)** as **Dev**. Double-tap Caps Lock on diamond. Test SHEL, sweep the range with STD and CLU, then move your aim while charging CAN. Clear the control with Q. Tap the carrots, tap the oak trunk and hold on the birch trunk. Use PLNT on the dirt. Workers spend carried bone meal on new plants. Farmers cut mature crops before collecting, replant and harvest again if growth succeeds.
 
