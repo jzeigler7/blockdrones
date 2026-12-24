@@ -1,0 +1,13 @@
+// Repeat one registered GameTest without changing normal run configurations.
+allprojects {
+    afterEvaluate {
+        def focus = project.property("focus")
+        def reps = project.property("reps")
+        if (!(focus ==~ /[a-z0-9_]+/) || !(reps ==~ /[1-9][0-9]*/)) {
+            throw new GradleException("Provide -Pfocus=<test name> and -Preps=<positive count>")
+        }
+        neoForge.runs.gameTestServer.programArguments.set([
+            "--tests", "blockdrones:" + focus, "--repeatCount", reps, "--report", "repeat.xml"
+        ])
+    }
+}

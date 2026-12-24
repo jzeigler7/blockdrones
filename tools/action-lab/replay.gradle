@@ -4,7 +4,7 @@ allprojects {
         def id = project.property("crewReplay")
         if (!(id ==~ /[a-f0-9]{32}/)) throw new GradleException("Run Test-Crew.ps1")
         def lab = project.property("crewLab")
-        if (!(lab in ["Cleanup", "Wide", "Harvest", "Reinforcement", "Crew"])) throw new GradleException("Unknown test lab")
+        if (!(lab in ["Reliability", "Cleanup", "Wide", "Harvest", "Reinforcement", "Crew"])) throw new GradleException("Unknown test lab")
         sourceSets.gameTest.java.srcDir("tools/action-lab/replay")
         neoForge.runs.client.gameDirectory = file("runs/009/crew-$id")
         neoForge.runs.client.programArguments.addAll "--quickPlaySingleplayer", "Drone ${lab} Lab", "--width", "1200", "--height", "780"

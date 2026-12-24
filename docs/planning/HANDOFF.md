@@ -2,20 +2,17 @@
 
 Updated 2026-12-24 for [BLOCK-009](BLOCK-009.md). Changes are local. Read README and AGENTS, check the tree, preserve all owner saves and leave the legacy repository untouched. Earlier labs below are historical. The next decision is owner playtest feedback and approval of the next scope.
 
-## Drone Cleanup Lab
+## Drone Reliability Lab
 
-Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, open **Singleplayer > Drone Cleanup Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Cleanup Lab`.
+Launch IntelliJ **Client** on Java 25 with `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, choose **Singleplayer > Drone Reliability Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Reliability Lab`.
 
-1. Stand on diamond facing along the cyan path. Double-tap Caps Lock for five followers.
-2. Press **J**, type **RCLW**, press **Enter** and right-click the middle of the wall once. Stay back from the drops. Four drones have iron Extraction modules. One has diamond.
-3. Watch the iron cutters gather items while the diamond cutter works through the obsidian. Expect all eight cobblestone and twelve obsidian in squad cargo above the starting stock, five followers back in formation and the separate cobblestone on emerald intact.
-4. With Minecraft closed, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\CleanupLab-template\Restore.ps1` from the project root. It archives the played save and reinstalls `runs\CleanupLab-template\Drone Cleanup Lab`.
+1. Stand on diamond facing along cyan. Double-tap Caps Lock to recruit five drones. With empty hands, tap the same ripe carrot on the right four times quickly. Watch the four farmers clear the rows, gather carrots and cover all 21 beds before the first bone meal. Each starts with one dose.
+2. Press **J**, type **CAN** and press **Enter**. Tap the bullseye on the left once and stay on diamond. Watch the fifth drone charge for five seconds and blast the dirt target. Its iron Combat module should spend 32 durability and the drone should lose 2 HP.
+3. Close Minecraft and run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\ReliabilityLab-template\Restore.ps1` from the project root. It archives the played copy and restores `runs\ReliabilityLab-template\Drone Reliability Lab`.
 
-[Cleanup decisions](BLOCK-009.md#cleanup-decisions) cover early collection, distinct stack assignments and the four-block margin for closer helpers. The next decision is owner feedback on RCLW.
+[Investigation](BLOCK-009.md#farming-and-cannon-investigation) covers pinned farmers, blocked planting beams and the undersized Cannon test chamber. [Verification](BLOCK-009.md#reliability-verification) includes 300 four-farmer runs, 50 blocked-planter runs, 100 combat runs and two simulated Survival client passes. Eight unit tests and 112 required GameTests passed across three full builds. Repeat the lab with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Crew.ps1 -Reliability`. No live multiplayer pair. The next decision is owner playtest feedback and approval of the next scope.
 
-[Verification](BLOCK-009.md#cleanup-verification) used `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Crew.ps1 -Cleanup` on disposable copies with simulated Dev input. Two final runs each saw three iron helpers gather 18 items before the last two obsidian cuts. Both recovered all 20 items. The 480-block replay also passed. Eight JUnit tests passed. One full run passed all 111 GameTests. All four final runs passed the RCLW checks. Cannon and four-farmer failures remain intermittent, with only Cannon failing on the last run. No physical mouse or live multiplayer test.
-
-See [Wide](BLOCK-009.md#drone-wide-lab), [Harvest](BLOCK-009.md#drone-harvest-lab), [Reinforcement](BLOCK-009.md#drone-reinforcement-lab), [Crew](BLOCK-009.md#drone-crew-lab), [Reclaim](BLOCK-009.md#drone-reclaim-lab), [Stride](BLOCK-009.md#drone-stride-lab), [Grove](BLOCK-009.md#drone-grove-lab) and [Volley](BLOCK-009.md#drone-volley-lab) for earlier test environments.
+See [Cleanup](BLOCK-009.md#drone-cleanup-lab), [Wide](BLOCK-009.md#drone-wide-lab), [Harvest](BLOCK-009.md#drone-harvest-lab), [Reinforcement](BLOCK-009.md#drone-reinforcement-lab), [Crew](BLOCK-009.md#drone-crew-lab), [Reclaim](BLOCK-009.md#drone-reclaim-lab), [Stride](BLOCK-009.md#drone-stride-lab), [Grove](BLOCK-009.md#drone-grove-lab) and [Volley](BLOCK-009.md#drone-volley-lab) for earlier test environments.
 
 ## Earlier Drone Rampart Lab
 

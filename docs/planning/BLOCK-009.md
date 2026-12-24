@@ -2,6 +2,30 @@
 
 **Owner-approved implementation ticket, 2026-12-23.** Build on the owner's existing FOLLOW squad and TURRET, not a replacement squad system. This is a staged unattended sprint: complete and verify the core, then progress through the additional actions in order while time permits. The ambitious action catalog below is not a claim that every action can be finished in 90 minutes.
 
+## Drone Reliability Lab
+
+Launch IntelliJ **Client** on Java 25 with `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, choose **Singleplayer > Drone Reliability Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Reliability Lab`.
+
+1. Stand on diamond facing along cyan. Double-tap Caps Lock to recruit five drones. With empty hands, tap the same ripe carrot on the right four times quickly. Watch the four farmers clear the rows, gather carrots and cover all 21 beds before the first bone meal. Each starts with one dose.
+2. Press **J**, type **CAN** and press **Enter**. Tap the bullseye on the left once and stay on diamond. Watch the fifth drone charge for five seconds and blast the dirt target. Its iron Combat module should spend 32 durability and the drone should lose 2 HP.
+3. Close Minecraft and run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\ReliabilityLab-template\Restore.ps1` from the project root. It archives the played copy and restores `runs\ReliabilityLab-template\Drone Reliability Lab`.
+
+### Farming and Cannon investigation
+
+The owner requested root causes for the intermittent four-farmer and Cannon failures reported in Cleanup Lab.
+
+- In 100 four-farmer trials with the previous logic, 19 stalled and four failed bed coverage or replanting. Position traces showed a planter repeatedly asking for a blocked step with another drone directly above it. A separate trace showed an empty bed, intact farmland and available carrots when a teammate obstructed a planting beam. After 40 attempts the old code called the ordinary placement path, then discarded the assignment on failure. A crew could start fertilizing before every bed was planted.
+- Farmers now use a collision-checked local detour when forward and upward movement fail. Finished carriers lift clear of the two-block work lane. A blocked beam retains its bed and seed, periodically checking for a clear side angle. An intermediate 100-run batch caught two additional stalls. Collectors that lost their target at working height had stopped between rows, partly occupying the next cutter's hover position. They now move above their own bed. The normal order timeout, permission checks, cargo limits and first-hit rules still apply.
+- The failing Cannon trace returned `LOADED` at emission. Removing the test victim left a full-length miss. A five-block chamber could not guarantee all chunks needed for the 32-block ray and nine-block Cannon margin. Which other chunks were loaded depended on randomized placement and neighboring tests. The server correctly refused the shot without spending wear. The test now centers a clear lane inside the existing 32 by 76 range, verifies chunk coverage, checks the emission result before wear and checks chassis damage. All original timing, damage, payment, cooldown and mode-switch assertions remain. No change to weapon balance or chunk loading in gameplay.
+
+### Reliability verification
+
+- On Java 25 ran `.\gradlew.bat --offline --console=plain -I tools/action-lab/repeat.gradle -Pfocus=four_farmers -Preps=300 runGameTestServer`. All 300 passed with and without bone meal in each trial. The same command with `-Pfocus=blocked_farmer -Preps=50` and `-Pfocus=laser_combat -Preps=100` passed all 50 and 100 respectively. The obstruction test blocks forward and upward travel, waits for real collection of all drops, covers the planting ray for 55 ticks, then leaves only the side shot available. It checks the claim, one seed spent and an actual replant. Its first version introduced the blocker after the first carrot, sometimes trapping a still uncollected drop. The final fixture requires the entire harvest to be in cargo first.
+- Generated a Survival world with `.\gradlew.bat --offline --console=plain -I tools/action-lab/generate.gradle -Preliability runServer` in a fresh `runs\009\reliability-host` using `tools\action-lab\server.properties` with `level-name=Drone Reliability Lab`. Copied the named save and `tools\action-lab\Restore.ps1` to `runs\ReliabilityLab-template` and ran the restore command above. All 36 installed files matched the template by SHA-256.
+- Ran `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Crew.ps1 -Reliability` with simulated Dev input on disposable copies. On both final runs four farmers harvested and replanted all 21 beds before using bone meal. No carrots were left loose. The cannon hit the bullseye after 100 server ticks and spent exactly 32 durability and 2 HP on emission. The initial replay counted only positive end-of-tick values. Starting the charge also advances it that tick, so the replay now checks every value from 99 through 1, zero on emission and the inclusive elapsed interval. No physical mouse or live multiplayer pair.
+- Ran `.\gradlew.bat --offline --console=plain build runGameTestServer prepareClientRun` three times at different randomized world origins. Eight JUnit tests and all 112 required GameTests passed. The final run restored the standard client configuration.
+- Cannon coverage is in local commit `79dd040` and farming behavior and regressions in `b7d19d0`. About 14 minutes elapsed including client and server runs. No push.
+
 ## Drone Cleanup Lab
 
 Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, open **Singleplayer > Drone Cleanup Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Cleanup Lab`.

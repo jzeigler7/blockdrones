@@ -22,7 +22,7 @@ public class ActionLab {
     static final Block black = Blocks.POLISHED_BLACKSTONE;
     static ServerLevel l;
     static int ticks;
-    static boolean grove, stride, reclaim, reinforce, cleanup;
+    static boolean grove, stride, reclaim, reinforce, cleanup, reliability;
 
     static void fill(int x,int y,int z,int X,int Y,int Z,Block b) {
         for(BlockPos p : BlockPos.betweenClosed(x,y,z,X,Y,Z)) l.setBlock(p,b.defaultBlockState(),2);
@@ -89,6 +89,15 @@ public class ActionLab {
             cargo.setItem(2,LaserTests.module(DroneModule.Family.EXTRACTION,tier));
             cargo.setItem(3,LaserTests.module(DroneModule.Family.AGRICULTURAL,5));
         }
+        if (reliability) {
+            if (i == 4) {
+                d.emitter.modules.setItem(2,LaserTests.module(DroneModule.Family.COMBAT,3));
+                cargo.setItem(3,ItemStack.EMPTY);
+            } else {
+                d.emitter.modules.setItem(2,ItemStack.EMPTY);
+                cargo.setItem(4,new ItemStack(Items.BONE_MEAL));
+            }
+        }
         if (!d.setPowered(true) || !l.addFreshEntity(d)) throw new IllegalStateException();
     }
 
@@ -145,7 +154,8 @@ public class ActionLab {
         boolean harvest = s.getWorldData().getLevelName().equals("Drone Harvest Lab");
         boolean wide = s.getWorldData().getLevelName().equals("Drone Wide Lab");
         cleanup = s.getWorldData().getLevelName().equals("Drone Cleanup Lab");
-        reinforce = cleanup || wide || harvest || s.getWorldData().getLevelName().equals("Drone Reinforcement Lab");
+        reliability = s.getWorldData().getLevelName().equals("Drone Reliability Lab");
+        reinforce = reliability || cleanup || wide || harvest || s.getWorldData().getLevelName().equals("Drone Reinforcement Lab");
         boolean crew = s.getWorldData().getLevelName().equals("Drone Crew Lab");
         reclaim = crew || s.getWorldData().getLevelName().equals("Drone Reclaim Lab");
         stride = s.getWorldData().getLevelName().equals("Drone Stride Lab");
@@ -169,6 +179,20 @@ public class ActionLab {
             fill(-1,63,0,1,63,27,teal);
             fill(-16,63,7,12,63,7,Blocks.SMOOTH_STONE);
             put(0,63,0,Blocks.DIAMOND_BLOCK);
+            if (reliability) {
+                for (int i=2;i<=6;i++) drone(i);
+                fill(-11,63,10,-5,63,12,Blocks.FARMLAND);
+                for (var pos : BlockPos.betweenClosed(-11,64,10,-5,64,12))
+                    l.setBlock(pos,((CropBlock)Blocks.CARROTS).getStateForAge(7),2);
+                fill(2,64,20,10,70,23,Blocks.DIRT);
+                put(6,67,20,Blocks.TARGET);
+                sign(-4,67,4,DyeColor.LIGHT_BLUE,"01 Double Caps","Empty hands","4 quick taps","on one carrot");
+                sign(4,67,4,DyeColor.YELLOW,"02 J CAN Enter","Tap bullseye","5 sec charge","Stay on diamond");
+                sign(-12,65,13,DyeColor.LIME,"Carrots","21 beds first","then bone meal","4 farmers");
+                sign(11,65,19,DyeColor.YELLOW,"Cannon range","One iron shot","32 durability","2 HP strain");
+                System.out.println("RELIABILITY LAB READY");
+                return;
+            }
             if (cleanup) {
                 for (int i=2;i<=6;i++) drone(i);
                 var dev = new net.neoforged.neoforge.common.util.FakePlayer(l,
