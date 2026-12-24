@@ -23,6 +23,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /** Test-Crew.ps1 only. Simulate client input and measure outcomes on the integrated server. */
 @EventBusSubscriber(modid = "blockdrones", value = Dist.CLIENT)
 public final class CrewReplay {
+    private static final String WIDE = "Drone Wide Lab";
     private static final String WORLD = "Drone Crew Lab";
     private static final String REINFORCE = "Drone Reinforcement Lab";
     private static final String HARVEST = "Drone Harvest Lab";
@@ -67,10 +68,23 @@ public final class CrewReplay {
         }
         if (client.player == null || client.level == null || client.getSingleplayerServer() == null) return;
         var world = client.getSingleplayerServer().getWorldData().getLevelName();
-        if (!WORLD.equals(world) && !REINFORCE.equals(world) && !HARVEST.equals(world)) return;
+        if (!WIDE.equals(world) && !WORLD.equals(world) && !REINFORCE.equals(world) && !HARVEST.equals(world)) return;
         if (client.gui.screen() instanceof net.minecraft.client.gui.screens.PauseScreen) client.gui.screen().onClose();
         if (tick == 0 && (client.gui.screen() != null || !client.player.onGround())) return;
         int t = ++tick;
+        if (WIDE.equals(world)) {
+            if (t < 110) aim(client, -8, 64.3, 10);
+            else aim(client, 0, 67.5, 20);
+            if (t == 20 || t == 23) key(InputConstants.KEY_CAPSLOCK);
+            if (t == 110) key(InputConstants.KEY_J);
+            if (t == 115) type(client, "rclw");
+            if (t >= 80 && t < 92 || t >= 140 && t < 167) {
+                if (t % 3 == 2) mouse(client, InputConstants.PRESS);
+                if (t % 3 == 0) mouse(client, InputConstants.RELEASE);
+            }
+            if (WideReplay.done || t > 1800) client.stop();
+            return;
+        }
         // Let the delayed gold stack become available while every drone
         // is still idle. Keep the original spacing of the actual orders.
         if (HARVEST.equals(world)) t -= 60;
@@ -118,10 +132,19 @@ public final class CrewReplay {
     }
 
     @SubscribeEvent
+    public static void begin(ServerTickEvent.Pre event) {
+        if (tick > 0 && WIDE.equals(event.getServer().getWorldData().getLevelName())) WideReplay.start = System.nanoTime();
+    }
+
+    @SubscribeEvent
     public static void inspect(ServerTickEvent.Post event) {
         var server = event.getServer();
         int t = tick;
         if (t < 1 || server.getPlayerList().getPlayers().isEmpty()) return;
+        if (WIDE.equals(server.getWorldData().getLevelName())) {
+            WideReplay.inspect(server, t);
+            return;
+        }
         boolean harvest = HARVEST.equals(server.getWorldData().getLevelName());
         if (harvest || REINFORCE.equals(server.getWorldData().getLevelName())) {
             ReinforcementReplay.inspect(server, harvest ? t - 60 : t, harvest);

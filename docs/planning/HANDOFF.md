@@ -2,20 +2,20 @@
 
 Updated 2026-12-24 for [BLOCK-009](BLOCK-009.md). Changes are local. Read README and AGENTS, check the tree, preserve all owner saves and leave the legacy repository untouched. Earlier labs below are historical. The next decision is owner playtest feedback and approval of the next scope.
 
-## Drone Harvest Lab
+## Drone Wide Lab
 
-Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, choose **Singleplayer > Drone Harvest Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Harvest Lab`.
+Launch IntelliJ **Client** with Java 25 and `Blockdrones.main` or run `.\gradlew.bat runClient`. As **Dev**, select **Singleplayer > Drone Wide Lab** at `C:\Users\jacob\OneDrive\Documents\Blockdrones\runs\client\saves\Drone Wide Lab`.
 
-1. Before recruiting, turn around. The seven ingots on the raised gold block go into a nearby powered drone as their pickup delay ends. Inspect the two adjacent drones for the stack.
-2. Stand on diamond facing along cyan. Double-tap Caps Lock for 18 followers. With both hands empty, tap the same ripe carrot on the right four times promptly. Watch the eyes turn into flight, then down toward the plants. Look for one drone sweeping up carrots while others still cut. Check all 21 replants.
-3. Tap the oak trunk on the left three times. Press **J**, type **RCLW**, press **Enter** and tap the middle panel three times. Check the cleared oak, the 12 recovered wall blocks, no loose items and 11 drones in FOLLOW. Farmers and loggers finish in IDLE.
-4. Close Minecraft and run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\HarvestLab-template\Restore.ps1` from the project root. It archives the played copy before restoring `runs\HarvestLab-template\Drone Harvest Lab`.
+1. Stand on diamond, facing down cyan. Double-tap Caps Lock to recruit 22 powered drones. With both hands empty, tap the same ripe carrot on the right four times. Watch the eyes stay down between plants and through pickup. Expect 21 replants.
+2. Press **J**, type **RCLW** and press **Enter**. Tap the middle of the 40 by 12 wall nine times promptly, keeping the crosshair on a remaining block. Watch the initial eight recyclers grow to 16. They should spread out, take down vertical strips and collect at different times.
+3. Stay back so the workers collect the drops. Check that the 480-block panel disappears, the separate cobblestone on emerald remains, no loose drops remain and 18 followers regroup. The four farmers finish in IDLE.
+4. Close Minecraft and run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\runs\WideLab-template\Restore.ps1` from the repository root. It archives the played copy and restores `runs\WideLab-template\Drone Wide Lab`.
 
-[Current behavior and tests](BLOCK-009.md#harvest-and-flight-behavior) cover the four-farmer pause, automatic pickup and flight orientation. One farmer collects while others cut. Powered drones take eligible visible drops within the on-foot player margins. Free flight turns toward movement unless aiming or constrained. Real cargo, permissions, sight and accessible flight paths still matter. No live multiplayer or physical input test.
+[Decisions and measurements](BLOCK-009.md#large-wall-decisions) cover the stalled large wall and ground-facing FARM_CROPS. Recyclers spread across columns, stagger pickup and follow checked detours. Farmers stop before angled shots. Repeat the Survival scenario with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Crew.ps1 -Wide`. The next decision is owner feedback on recycling and farmer motion.
 
-Java 25 build, eight unit tests, two consecutive 108-test GameTest runs and two final integrated Survival replays passed. All 36 installed files matched. Intermittent combat and targeting test failures passed unchanged on rerun. Repeat the integrated Survival scenario with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\action-lab\Test-Crew.ps1 -Four`. The next decision is owner feedback on work sharing and turning speed.
+Two final Dev replays with simulated input each recovered 480 of 480 blocks with all 16 recyclers, left the separate control in place and replanted 21 beds. The longest gap between cuts fell from 300 ticks to at most 25. No repeated reversals or off-axis farmer movement in either run. Individuals can still wait during cleanup. See [Wide lab verification](BLOCK-009.md#wide-lab-verification) for the earlier misses and limitations. Eight JUnit tests and 110 required GameTests passed. The existing intermittent Cannon cost and turret targeting failures remain unexplained. No live multiplayer pair or physical mouse test.
 
-See [Reinforcement](BLOCK-009.md#drone-reinforcement-lab), [Crew](BLOCK-009.md#drone-crew-lab), [Reclaim](BLOCK-009.md#drone-reclaim-lab), [Stride](BLOCK-009.md#drone-stride-lab), [Grove](BLOCK-009.md#drone-grove-lab) and [Volley](BLOCK-009.md#drone-volley-lab) for earlier test environments.
+See [Harvest](BLOCK-009.md#drone-harvest-lab), [Reinforcement](BLOCK-009.md#drone-reinforcement-lab), [Crew](BLOCK-009.md#drone-crew-lab), [Reclaim](BLOCK-009.md#drone-reclaim-lab), [Stride](BLOCK-009.md#drone-stride-lab), [Grove](BLOCK-009.md#drone-grove-lab) and [Volley](BLOCK-009.md#drone-volley-lab) for earlier test environments.
 
 ## Earlier Drone Rampart Lab
 

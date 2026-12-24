@@ -38,7 +38,7 @@ final class ReinforcementReplay {
             busy++;
             var motion = d.position().subtract(d.oldPosition());
             if (d.order.kind == SquadOrder.Kind.FARM_CROPS && motion.length() > 0.1
-                    && d.getLookAngle().dot(motion.normalize()) > 0.92) flight.add(d.getUUID());
+                    && d.getLookAngle().y < -0.9999) flight.add(d.getUUID());
             if (sample) jobs.append(" ").append(d.getDroneNumber()).append("/").append(d.order.kind)
                     .append("#").append(d.emitter.modules.getItem(DroneModule.Family.AGRICULTURAL.ordinal()).getDamageValue())
                     .append("@").append(d.blockPosition().toShortString()).append("->")

@@ -142,7 +142,8 @@ public class ActionLab {
     @SubscribeEvent public static void tick(ServerTickEvent.Post e) {
         var s=e.getServer();
         boolean harvest = s.getWorldData().getLevelName().equals("Drone Harvest Lab");
-        reinforce = harvest || s.getWorldData().getLevelName().equals("Drone Reinforcement Lab");
+        boolean wide = s.getWorldData().getLevelName().equals("Drone Wide Lab");
+        reinforce = wide || harvest || s.getWorldData().getLevelName().equals("Drone Reinforcement Lab");
         boolean crew = s.getWorldData().getLevelName().equals("Drone Crew Lab");
         reclaim = crew || s.getWorldData().getLevelName().equals("Drone Reclaim Lab");
         stride = s.getWorldData().getLevelName().equals("Drone Stride Lab");
@@ -167,6 +168,28 @@ public class ActionLab {
             fill(-16,63,7,12,63,7,Blocks.SMOOTH_STONE);
             put(0,63,0,Blocks.DIAMOND_BLOCK);
             for (int i=0;i<18;i++) drone(i);
+            if (wide) {
+                for (int i=18;i<22;i++) drone(i);
+                var dev = new net.neoforged.neoforge.common.util.FakePlayer(l,
+                        new com.mojang.authlib.GameProfile(UUIDUtil.createOfflinePlayerUUID("Dev"),"Dev"));
+                var stroke = java.util.UUID.randomUUID();
+                fill(-23,63,16,23,63,24,Blocks.STONE);
+                for (var pos : BlockPos.betweenClosed(-20,64,20,19,75,20)) {
+                    l.setBlock(pos,Blocks.COBBLESTONE.defaultBlockState(),2);
+                    WallHistory.get(l).placed(dev,stroke,pos,Blocks.COBBLESTONE.defaultBlockState());
+                }
+                put(20,63,20,Blocks.EMERALD_BLOCK);
+                put(20,64,20,Blocks.COBBLESTONE);
+                fill(-11,63,10,-5,63,12,Blocks.FARMLAND);
+                for (var pos : BlockPos.betweenClosed(-11,64,10,-5,64,12))
+                    l.setBlock(pos,((CropBlock)Blocks.CARROTS).getStateForAge(7),2);
+                sign(4,67,4,DyeColor.LIGHT_BLUE,"01 Double Caps","Empty hands","4 taps carrots","Watch the eyes");
+                sign(5,67,4,DyeColor.YELLOW,"02 J RCLW","9 taps center","480 blocks","16 recyclers");
+                sign(-12,65,13,DyeColor.YELLOW,"Carrots","4 taps quickly","21 plants","Eyes down");
+                sign(21,65,18,DyeColor.LIME,"Control","Keep stone","on emerald","Separate block");
+                System.out.println("WIDE LAB READY");
+                return;
+            }
             if (reinforce) {
                 fill(-11,63,10,-5,63,12,Blocks.FARMLAND);
                 for (var pos : BlockPos.betweenClosed(-11,64,10,-5,64,12)) {
