@@ -12,8 +12,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** One physical press. Share the newest server ray across shots still turning. */
-final class RapidFire {
+final class SquadFire {
     private final Map<UUID, Integer> turns = new LinkedHashMap<>();
+    final SquadAction action;
     private final int slot;
     private final int start;
     private int turn;
@@ -23,7 +24,8 @@ final class RapidFire {
     BlockPos block;
     UUID entity;
 
-    RapidFire(ServerPlayer owner) {
+    SquadFire(ServerPlayer owner, SquadAction action) {
+        this.action = action;
         slot = owner.getInventory().getSelectedSlot();
         start = owner.tickCount;
         sampled = start - 1;
@@ -42,7 +44,7 @@ final class RapidFire {
     // Spread a full rotation across the five-tick cooldown. More than five
     // shooters can share a tick, but every shooter still pays for its own aim.
     int quota(int shooters) {
-        int period = LaserEmitter.Mode.RAPID.cooldown;
+        int period = action.mode.cooldown;
         int phase = (sampled - start) % period;
         return Math.max(1, (phase + 1) * shooters / period - phase * shooters / period);
     }
@@ -59,10 +61,12 @@ final class RapidFire {
     String sample(ServerPlayer owner, SquadCommand command, boolean repeat) {
         if (!active(owner) || sampled == owner.tickCount) return "";
         sampled = owner.tickCount;
+        // Give a normal click time to release before committing extra expensive shots.
+        if (repeat && action != SquadAction.RAP && sampled - start < 5) return "";
         point = null;
         block = null;
         entity = null;
-        var hit = command.rapidSight(owner);
+        var hit = command.fireSight(owner);
         if (hit == null) return "No clear aim";
         if (hit instanceof EntityHitResult direct) {
             if (!repeat && direct.getEntity() instanceof DroneEntity guard && DefenseShell.click(owner, guard)) {
@@ -74,6 +78,6 @@ final class RapidFire {
             block = terrain.getBlockPos();
         }
         point = hit.getLocation();
-        return Maneuver.rapid(owner, this, repeat);
+        return Maneuver.volley(owner, this, repeat);
     }
 }

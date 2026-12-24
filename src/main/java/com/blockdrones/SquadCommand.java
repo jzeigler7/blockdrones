@@ -85,7 +85,7 @@ public record SquadCommand(int sequence, int gesture, BlockPos pos, int entity, 
 
     // A held spray can cross empty sky or a freshly destroyed block. Use the
     // first server contact along the validated direction on every sample.
-    HitResult rapidSight(ServerPlayer player) {
+    HitResult fireSight(ServerPlayer player) {
         if (!aimed(player)) return null;
         var eye = player.getEyePosition();
         var level = player.level();

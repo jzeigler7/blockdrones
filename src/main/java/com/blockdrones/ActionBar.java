@@ -25,7 +25,7 @@ public final class ActionBar {
     private boolean locked;
     private int nextUse;
     private WallPlan.Stroke stroke;
-    private RapidFire rapid;
+    private SquadFire volley;
 
     static ActionBar session(ServerPlayer player) {
         return BARS.computeIfAbsent(player, ignored -> new ActionBar());
@@ -63,7 +63,7 @@ public final class ActionBar {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("3").playToClient(State.TYPE, State.CODEC).playToServer(Input.TYPE, Input.CODEC, (input, context) -> {
+        event.registrar("4").playToClient(State.TYPE, State.CODEC).playToServer(Input.TYPE, Input.CODEC, (input, context) -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
             var bar = session(player);
             var result = bar.handle(player, input);
@@ -81,13 +81,13 @@ public final class ActionBar {
             bar.locked = active;
             bar.sync(player, -1);
         }
-        if (bar.rapid != null && (held(player) != SquadAction.RAP || !bar.rapid.active(player))) bar.stopRapid();
+        if (bar.volley != null && (held(player) != bar.volley.action || !bar.volley.active(player))) bar.stopFire();
         if (bar.stroke != null && !bar.stroke.valid(player, held(player))) bar.stroke = null;
     }
 
-    private void stopRapid() {
-        if (rapid != null) rapid.release();
-        rapid = null;
+    private void stopFire() {
+        if (volley != null) volley.release();
+        volley = null;
     }
 
     boolean refresh(ServerPlayer player) {
@@ -131,7 +131,7 @@ public final class ActionBar {
         var action = SquadAction.parse(input.code());
         if (action == null) return "Unknown action";
         if (refresh(player)) sync(player, -1);
-        if (action != SquadAction.RAP || target.gesture() == BIND || target.gesture() == REMOVE) stopRapid();
+        if (volley != null && action != volley.action || target.gesture() == BIND || target.gesture() == REMOVE) stopFire();
         if (target.gesture() == BIND) {
             stroke = null;
             int slot = bind(player, action);
@@ -148,20 +148,20 @@ public final class ActionBar {
             sync(player, -1);
             return "Removed " + action.title;
         }
-        if (action == SquadAction.RAP) {
+        if (action.automatic()) {
             if (target.gesture() == END) {
-                stopRapid();
+                stopFire();
                 return "";
             }
             if (target.gesture() == REPEAT) {
-                if (rapid != null) rapid.sample(player, target, true);
+                if (volley != null) volley.sample(player, target, true);
                 return "";
             }
             if (target.gesture() != USE || player.tickCount < nextUse) return "";
-            stopRapid();
+            stopFire();
             nextUse = player.tickCount + 3;
-            rapid = new RapidFire(player);
-            return rapid.sample(player, target, false);
+            volley = new SquadFire(player, action);
+            return volley.sample(player, target, false);
         }
         if (action == SquadAction.WALL || action == SquadAction.SHEL) {
             if (target.gesture() == BEGIN) {

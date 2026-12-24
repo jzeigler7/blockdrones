@@ -5,11 +5,11 @@ import com.blockdrones.LaserEmitter.Mode;
 
 /** A control has no ItemStack representation. Real inventory contents always win. */
 public enum SquadAction {
-    STD("Standard Shot", "One shot / combat module", Mode.STANDARD, 0xffffad57),
+    STD("Standard Shot", "Tap once / hold for squad fire", Mode.STANDARD, 0xffffad57),
     SHEL("Defensive Shell", "Tap to box in / drag to build", null, 0xff79e2ec),
     RAP("Rapid Strike", "Hold to fire / sweep to aim", Mode.RAPID, 0xffffdd54),
-    CAN("Cannon Shot", "5 s charge / combat module, >2 HP", Mode.CANNON, 0xffff7565),
-    CLU("Cluster Shot", "Six beams / combat module", Mode.CLUSTER, 0xffff9762),
+    CAN("Cannon Shot", "Hold to stagger / locks at charge", Mode.CANNON, 0xffff7565),
+    CLU("Cluster Shot", "Hold for rotating six-beam bursts", Mode.CLUSTER, 0xffff9762),
     RING("Ring Sweep", "Configured sweep / combat module", Mode.RING, 0xffdea1ff),
     WALL("Construct Shield", "Tap 3x3 or drag / cargo blocks", null, 0xff99e48c);
 
@@ -22,6 +22,10 @@ public enum SquadAction {
         this.hint = hint;
         this.color = color;
         this.mode = mode;
+    }
+
+    public boolean automatic() {
+        return mode != null && mode != Mode.RING;
     }
 
     public static SquadAction parse(String value) {

@@ -347,7 +347,41 @@ final class SquadTests {
         if (d.order != null) d.order.tick(d, p);
         if (d.emitter.orange > 0) d.emitter.orange--;
         if (d.emitter.aim > 0) d.emitter.advance(d, p);
-        if (d.order != null && d.order.action.finishedRapid(d)) d.cancelOrder();
+        if (d.order != null && d.order.action.finishedShot(d)) d.cancelOrder();
+    }
+
+    static void held(GameTestHelper test) {
+        var p = owner(test);
+        var level = p.level();
+        var left = p.blockPosition().south(16).above().west(5);
+        var right = left.east(10);
+        level.setBlockAndUpdate(left, Blocks.OBSIDIAN.defaultBlockState());
+        level.setBlockAndUpdate(right, Blocks.OBSIDIAN.defaultBlockState());
+        var bar = new ActionBar();
+        for (var mode : new SquadAction[]{SquadAction.STD, SquadAction.CLU, SquadAction.CAN}) {
+            var a = shooter(test, p, -1.5);
+            var b = shooter(test, p, 1.5);
+            p.getInventory().setSelectedSlot(bar.bind(p, mode));
+            for (int t = 0; t < 120; t++) {
+                int end = mode == SquadAction.CAN ? 8 : 30;
+                if (t <= end) {
+                    int phase = t == 0 ? ActionBar.USE : t == end ? ActionBar.END : ActionBar.REPEAT;
+                    bar.handle(p, new ActionBar.Input(mode.name(), aim(p, t < 5 ? left : right, phase)));
+                } else p.tickCount++;
+                rapidTick(a, p);
+                rapidTick(b, p);
+                if (t == 6) test.assertTrue(a.emitter.aim > 0 && b.emitter.aim > 0, "overlapping " + mode);
+            }
+            test.assertTrue(a.emitter.last == LaserEmitter.Result.FIRED && b.emitter.last == LaserEmitter.Result.FIRED
+                    && a.order == null && b.order == null, "held shots finish " + mode);
+            if (mode == SquadAction.CAN) test.assertTrue(a.getYRot() > 0 && b.getYRot() < 0,
+                    "each cannon locked at charge start");
+            a.discard();
+            b.discard();
+        }
+        level.removeBlock(left, false);
+        level.removeBlock(right, false);
+        test.succeed();
     }
 
     static void volley(GameTestHelper test) {
@@ -475,6 +509,8 @@ final class SquadTests {
         var center = p.position();
         var result = DefenseShell.toggle(p, FollowSquads.get(p.level()).available(p));
         test.assertTrue(guards.stream().allMatch(d -> d.order != null), "start box " + yaw + " " + result);
+        if (yaw == 0) test.assertTrue(guards.stream().allMatch(d -> d.position().closerThan(d.order.goal, 0.001)),
+                "open formation snaps immediately");
         p.setPos(center.add(0.4, 0, 0));
         DefenseShell.tick(p);
         test.assertTrue(p.position().equals(center), "fixed center");

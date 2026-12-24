@@ -67,8 +67,46 @@ final class DefenseShell {
             shell.guards.add(drone.getUUID());
         }
         if (shell.guards.isEmpty()) return "Need healthy followers and clear space";
+        // Assign first so diagonal formations can vacate one another's cells.
+        // Snap only along a clear, loaded route. Keep local steering for detours.
+        for (var id : shell.guards) {
+            if (owner.level().getEntity(id) instanceof DroneEntity drone) shell.deploy(drone, owner.level());
+        }
         ACTIVE.put(owner, shell);
         return "Shell  " + shell.guards.size() + " / 17  -  Use a guard to release";
+    }
+
+    private void deploy(DroneEntity drone, ServerLevel level) {
+        var goal = drone.order.goal;
+        var start = drone.position();
+        var high = new Vec3(start.x, anchor.y + 2.3, start.z);
+        var over = new Vec3(goal.x, high.y, goal.z);
+        if (!clear(level, drone, start, high) || !clear(level, drone, high, over)
+                || !clear(level, drone, over, goal)) return;
+        var box = drone.getBoundingBox().move(goal.subtract(start)).deflate(1E-6);
+        if (!level.getEntities(drone, box, e -> e.isAlive() && !e.isSpectator()
+                && (e instanceof LivingEntity || e.canBeCollidedWith(drone))).isEmpty()) return;
+        var power = drone.power();
+        int ticks = (int) Math.ceil((start.distanceTo(high) + high.distanceTo(over)
+                + over.distanceTo(goal)) / DronePower.Drive.FAST.step);
+        if (power.estimate(level, drone.blockPosition()).hoverTicks(power.remaining()) <= 2L * ticks) return;
+        for (int i = 0; i < ticks; i++) {
+            if (power.payForTick(level, drone.blockPosition(), true) == DronePower.Drive.OFF) return;
+        }
+        drone.setDeltaMovement(Vec3.ZERO);
+        drone.snapTo(goal, drone.getYRot(), drone.getXRot());
+    }
+
+    private static boolean clear(ServerLevel level, DroneEntity drone, Vec3 from, Vec3 to) {
+        if (!new LaserRay(from, to).loaded(level, 1)) return false;
+        var path = to.subtract(from);
+        int steps = Math.max(1, (int) Math.ceil(path.length()));
+        var step = path.scale(1.0 / steps);
+        var box = drone.getBoundingBox().move(from.subtract(drone.position())).expandTowards(step).deflate(1E-6);
+        for (int i = 0; i < steps; i++, box = box.move(step)) {
+            if (!level.noBlockCollision(drone, box) || level.containsAnyLiquid(box)) return false;
+        }
+        return true;
     }
 
     private static boolean vacant(ServerPlayer owner, Vec3 feet) {

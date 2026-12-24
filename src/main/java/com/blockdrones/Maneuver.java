@@ -21,7 +21,7 @@ final class Maneuver {
     private Vec3 point;
     private UUID entity;
     private BlockPos block;
-    private RapidFire rapid;
+    private SquadFire volley;
     private boolean repeat;
     private boolean started;
     private int attempts;
@@ -33,8 +33,8 @@ final class Maneuver {
         this.point = point;
     }
 
-    boolean finishedRapid(DroneEntity drone) {
-        return rapid != null && started && drone.emitter.aim == 0;
+    boolean finishedShot(DroneEntity drone) {
+        return volley != null && started && drone.emitter.aim == 0;
     }
 
     private boolean usable(ItemStack stack) {
@@ -74,21 +74,21 @@ final class Maneuver {
         return task.assign(owner);
     }
 
-    static String rapid(ServerPlayer owner, RapidFire fire, boolean repeat) {
-        var task = new Maneuver(SquadAction.RAP, fire.point);
-        task.rapid = fire;
+    static String volley(ServerPlayer owner, SquadFire fire, boolean repeat) {
+        var task = new Maneuver(fire.action, fire.point);
+        task.volley = fire;
         task.repeat = repeat;
         if (!task.retarget(owner)) return "No clear aim";
         return task.assign(owner);
     }
 
     private boolean retarget(ServerPlayer owner) {
-        if (rapid == null) return true;
-        if (!rapid.active(owner)) return !repeat;
-        if (rapid.point == null) return false;
-        point = rapid.point;
-        block = rapid.block;
-        entity = rapid.entity;
+        if (volley == null) return true;
+        if (!volley.active(owner)) return !repeat;
+        if (volley.point == null) return false;
+        point = volley.point;
+        block = volley.block;
+        entity = volley.entity;
         return true;
     }
 
@@ -100,16 +100,16 @@ final class Maneuver {
             int participating = 0;
             for (var drone : members) {
                 if (drone.order != null) {
-                    if (drone.order.action != null && drone.order.action.rapid == rapid) participating++;
+                    if (drone.order.action != null && drone.order.action.volley == volley) participating++;
                 } else if (drone.emitter.aim == 0 && drone.emitter.orange <= action.mode.aim
                         && priority(drone, action) > 0) participating++;
             }
-            limit = rapid.quota(participating);
+            limit = volley.quota(participating);
             members.removeIf(d -> d.order != null || d.emitter.aim != 0);
         }
         var rank = Comparator.comparingDouble((DroneEntity d) -> d.distanceToSqr(owner))
                 .thenComparingLong(DroneEntity::getDroneNumber);
-        members.sort(rapid == null ? rank : Comparator.comparingInt(rapid::lastTurn).thenComparing(rank));
+        members.sort(volley == null ? rank : Comparator.comparingInt(volley::lastTurn).thenComparing(rank));
         DroneEntity fallback = null;
         Vec3 lift = null;
         int assigned = 0;
@@ -123,7 +123,7 @@ final class Maneuver {
                 if (!repeat) return issue(drone, drone.position());
                 // Every overlapping aim owns its own charge and firing state.
                 var shot = new Maneuver(action, point);
-                shot.rapid = rapid;
+                shot.volley = volley;
                 shot.repeat = true;
                 shot.issue(drone, drone.position());
                 if (++assigned == limit) return "";
@@ -142,7 +142,7 @@ final class Maneuver {
     }
 
     private String issue(DroneEntity drone, Vec3 goal) {
-        if (rapid != null) rapid.selected(drone);
+        if (volley != null) volley.selected(drone);
         DirectiveEquipment.module(drone, Family.COMBAT, this::usable);
         SquadOrder.temporary(drone, this, goal);
         return "BD-" + drone.getDroneNumber() + "  " + action.title;
@@ -192,7 +192,7 @@ final class Maneuver {
             point = mob.getBoundingBox().getCenter();
         }
         Vec3 eye = drone.lensPivot();
-        if (rapid != null && entity == null) {
+        if (volley != null && entity == null) {
             // A spray can cross open sky or the edge of a hole made by
             // the preceding beam. Never shoot through an intervening body.
             var direction = point.subtract(eye).normalize();
@@ -220,8 +220,8 @@ final class Maneuver {
         if (action == SquadAction.RING || drone.emitter.paidBurst()) return true;
         // Cannon retains the original spread-adjusted world point for its full
         // charge. LaserCombat traces the actual first collision at emission.
-        if (action == SquadAction.CAN && block != null) {
-            return owner.mayBuild() && owner.level().isLoaded(block) && owner.mayInteract(owner.level(), block)
+        if (action == SquadAction.CAN) {
+            return block == null || owner.mayBuild() && owner.level().isLoaded(block) && owner.mayInteract(owner.level(), block)
                     && owner.level().getWorldBorder().isWithinBounds(block);
         }
         if (!retarget(owner) || !acquire(drone, owner)) return false;
