@@ -1199,10 +1199,20 @@ final class SquadTests {
         drops.collect(drone.order, drone, owner, crew, source -> true);
         test.assertTrue(!drops.pursuing() && pickup.pursuing() && helper.order.goal.closerThan(item.position(), 0.5)
                 && item.isAlive(), "nearby helper takes the sole claim without remote pickup");
+        item.setDefaultPickUpDelay();
+        for (int t = 0; t < 8; t++) {
+            item.setPos(helper.position().add(t % 2 == 0 ? 0.55 : -0.55, 0.5, 0));
+            pickup.collect(helper.order, helper, owner, crew, source -> true);
+            test.assertTrue(pickup.pursuing() && helper.order.goal.equals(helper.position()) && item.isAlive(),
+                    "hold still while a delayed drop bounces within pickup reach");
+        }
+        item.setNoPickUpDelay();
+        pickup.collect(helper.order, helper, owner, crew, source -> true);
+        test.assertTrue(!item.isAlive() && drops.empty() && helper.power().inventory().countItem(Items.COBBLESTONE) == 1,
+                "collect once the pickup delay expires");
         helper.cancelOrder();
         helper.discard();
         drone.cancelOrder();
-        item.discard();
         drone.discard();
         test.succeed();
     }

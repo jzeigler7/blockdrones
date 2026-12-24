@@ -135,7 +135,8 @@ final class DropSweep {
                     && new LaserRay(drone.lensPivot(), point).loaded(level, 1)
                     && level.clip(new ClipContext(drone.lensPivot(), point, ClipContext.Block.COLLIDER,
                             ClipContext.Fluid.NONE, drone)).getType() == HitResult.Type.MISS;
-            if (visible && reach.intersects(item.getBoundingBox()) && DronePickup.eligible(drone, item)) {
+            boolean inReach = visible && reach.intersects(item.getBoundingBox());
+            if (inReach && DronePickup.eligible(drone, item)) {
                 if (DronePickup.take(drone, item)) {
                     pending.remove();
                     order.progress();
@@ -167,6 +168,9 @@ final class DropSweep {
             var goal = visible ? Vec3.atBottomCenterOf(item.blockPosition()).with(
                     Direction.Axis.Y, Math.max(item.blockPosition().getY() + 0.04, point.y))
                     : source.add(0, 0.1, 0);
+            // A fresh drop can bounce between adjacent cells during its
+            // pickup delay. Keep the claim without chasing it inside reach.
+            if (column != null && inReach && item.hasPickUpDelay()) goal = drone.position();
             // At the sight boundary the cut may be many blocks above
             // the fallen stack. Keep the last observed destination when
             // sight flickers instead of climbing back toward the cut.

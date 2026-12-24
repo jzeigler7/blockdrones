@@ -210,14 +210,21 @@ final class SquadOrder {
         if (shielding()) return action.shell.step(drone, level, goal);
         if (kind == Kind.FARM_CROPS && !drone.faceBeds()) return Vec3.ZERO;
         boolean recycler = action != null && action.recycling != null;
+        boolean collecting = recycler && action.recycling.pursuing(drone);
         if ((recycler || kind == Kind.FARM_CROPS) && approachRoute != null) {
-            if (goal.equals(detourGoal)) return approachRoute.step(drone, level, goal);
+            // A falling stack changes height every tick. Keep the same local
+            // route through small changes so each sidestep can finish before
+            // steering back to the stack. Reacquire on arrival or a cell away.
+            if (goal.equals(detourGoal) || collecting && goal.x == detourGoal.x && goal.z == detourGoal.z
+                    && Math.abs(goal.y - detourGoal.y) < 1 && !drone.position().closerThan(detourGoal, 0.001)) {
+                return approachRoute.step(drone, level, detourGoal);
+            }
             approachRoute = null;
         }
         // A line of collectors hovering shoulder to shoulder can block
         // every horizontal approach to the last item. Use the clear space
         // below them instead of waiting to align exactly over it.
-        if (recycler && action.recycling.pursuing(drone)
+        if (collecting
                 || goal.y < drone.getY() && (work != null && work.pursuing() || logging != null && logging.pursuing())) {
             var delta = goal.subtract(drone.position());
             double step = DronePower.Drive.FAST.step;
@@ -257,9 +264,9 @@ final class SquadOrder {
             if (approachRoute != null) return approachRoute.step(drone, level, goal);
         }
         var step = flight.navigate(drone, level, destination, true);
-        // A planter blocked both ahead and above needs a lateral route.
-        // Also break paired climbs when workers try to pass one another.
-        boolean pinned = kind == Kind.FARM_CROPS && !work.pursuing() && step.lengthSqr() < 1E-10;
+        // A planter or cutter blocked both ahead and above needs a
+        // lateral route. Waiting in place can pin the final cutter forever.
+        boolean pinned = (recycler || kind == Kind.FARM_CROPS && !work.pursuing()) && step.lengthSqr() < 1E-10;
         if (pinned || (kind == Kind.FARM_CROPS || recycler) && step.y > 0 && drone.getY() >= goal.y + 1) {
             return detour(drone, level);
         }
