@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
@@ -25,6 +26,9 @@ final class DropSweep {
     private Map<UUID, BlockPos> drops;
     private UUID chasing;
     private int pursuit;
+    private UUID deferred;
+    private int retry;
+    private double nearest;
     private boolean full;
 
     DropSweep() {
@@ -44,8 +48,18 @@ final class DropSweep {
         chasing = null;
     }
 
+    int outstanding(ServerPlayer owner) {
+        drops.keySet().removeIf(id -> !(owner.level().getEntity(id) instanceof ItemEntity item)
+                || !item.isAlive() || item.getTarget() != null);
+        return drops.size();
+    }
+
     boolean empty() {
         return drops.isEmpty();
+    }
+
+    void releaseTarget() {
+        chasing = null;
     }
 
     boolean pursuing() {
@@ -85,17 +99,32 @@ final class DropSweep {
     }
 
     boolean collect(SquadOrder order, DroneEntity drone, ServerPlayer owner, Collection<DropSweep> crew) {
+        return collect(order, drone, owner, crew, null);
+    }
+
+    // Wall crews pursue one remembered drop at a time. Prefer the current
+    // item until it disappears or progress stalls, even as nearby drops fall.
+    boolean collect(SquadOrder order, DroneEntity drone, ServerPlayer owner, Collection<DropSweep> crew,
+                    Predicate<BlockPos> column) {
         var level = owner.level();
         var reach = DronePickup.reach(drone);
         double best = Double.POSITIVE_INFINITY;
         Vec3 destination = null;
         UUID next = null;
+        if (column != null) {
+            if (retry > 0) retry--;
+            var source = drops.get(chasing);
+            if (source == null || !column.test(source)) chasing = null;
+        }
         var pending = drops.entrySet().iterator();
         while (pending.hasNext()) {
             var entry = pending.next();
+            if (column != null && (chasing != null && !chasing.equals(entry.getKey())
+                    || retry > 0 && entry.getKey().equals(deferred) || !column.test(entry.getValue()))) continue;
             var source = Vec3.atBottomCenterOf(entry.getValue());
             if (!(level.getEntity(entry.getKey()) instanceof ItemEntity item) || !item.isAlive()
                     || item.getTarget() != null) {
+                if (column != null) chasing = null;
                 pending.remove();
                 continue;
             }
@@ -109,6 +138,7 @@ final class DropSweep {
                 if (DronePickup.take(drone, item)) {
                     pending.remove();
                     order.progress();
+                    if (column != null) chasing = null;
                 } else {
                     full = true;
                     chasing = null;
@@ -117,18 +147,22 @@ final class DropSweep {
                 continue;
             }
             if (crew != null && crew.stream().anyMatch(other -> other != this && entry.getKey().equals(other.chasing))) continue;
-            // If sight was lost, fly to the remembered cut, never to an unseen item.
+            // Use the cut as the initial search point for an unseen item.
             // Descend over the cell center. A loose item against a wall is within
             // pickup reach there, but the drone cannot fit directly over the item.
             var goal = visible ? Vec3.atBottomCenterOf(item.blockPosition()).with(
                     Direction.Axis.Y, Math.max(item.blockPosition().getY() + 0.04, point.y))
                     : source.add(0, 0.1, 0);
+            // At the sight boundary the cut may be many blocks above
+            // the fallen stack. Keep the last observed destination when
+            // sight flickers instead of climbing back toward the cut.
+            if (!visible && column != null && entry.getKey().equals(chasing)) goal = order.goal;
             if (!visible && drone.position().closerThan(goal, 0.5)) {
                 if (crew == null) {
                     pending.remove();
                     continue;
                 }
-                goal = source.add(0, 1.2, 0);
+                if (column == null) goal = source.add(0, 1.2, 0);
             }
             double cost = goal.distanceToSqr(drone.position()) + (visible ? 0 : 64);
             if (cost < best) {
@@ -144,6 +178,20 @@ final class DropSweep {
         if (!next.equals(chasing)) {
             chasing = next;
             pursuit = 0;
+            nearest = Double.POSITIVE_INFINITY;
+        }
+        if (column != null) {
+            double distance = drone.position().distanceTo(destination);
+            if (distance < nearest - 0.1) {
+                nearest = distance;
+                pursuit = 0;
+            }
+            if (++pursuit > 24) {
+                deferred = chasing;
+                retry = 30;
+                chasing = null;
+            } else order.goal = destination;
+            return false;
         }
         if (++pursuit > (crew != null && crew.size() > 1 ? 45 : 100)) {
             if (crew == null) drops.remove(next);

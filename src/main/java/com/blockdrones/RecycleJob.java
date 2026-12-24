@@ -12,6 +12,7 @@ import java.util.UUID;
 
 import com.blockdrones.DroneModule.Family;
 import com.blockdrones.WallHistory.Cell;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,14 +35,18 @@ final class RecycleJob {
     private final DropSweep drops = new DropSweep();
     private final Map<UUID, Worker> workers = new LinkedHashMap<>();
     private final List<DropSweep> collectors = new ArrayList<>();
-    private int batch, removed;
+    private final Map<BlockPos, Integer> columns = new HashMap<>();
+    private final boolean large;
+    private int removed;
     private boolean collecting;
 
     private final class Worker {
         final DropSweep pickup = new DropSweep(drops);
         final Set<Cell> blocked = new HashSet<>();
         Cell target;
-        int attempts, flank;
+        BlockPos column;
+        int attempts, flank, sweeping, quiet;
+        double distance;
         boolean waiting, contributed;
     }
 
@@ -50,6 +55,8 @@ final class RecycleJob {
         pending = new ArrayList<>(cells);
         this.face = face;
         this.recorded = recorded;
+        large = cells.size() > 24;
+        for (var cell : cells) columns.merge(cell.pos().atY(0), 1, Integer::sum);
     }
 
     private static boolean capable(DroneEntity drone, BlockState state) {
@@ -170,6 +177,11 @@ final class RecycleJob {
             worker.blocked.add(worker.target);
             requeue(worker.target);
         }
+        if (!retry) {
+            var column = worker.target.pos().atY(0);
+            columns.computeIfPresent(column, (key, count) -> count == 1 ? null : count - 1);
+            if (large && !columns.containsKey(column)) worker.sweeping = 55;
+        }
         worker.target = null;
         worker.attempts = 0;
         order.goal = drone.position();
@@ -186,22 +198,51 @@ final class RecycleJob {
         var tools = new HashMap<BlockState, Boolean>();
         Cell best = null;
         double score = Double.POSITIVE_INFINITY;
+        // Keep the front clear by cutting whole vertical strips. Spread
+        // new assignments laterally, then stay with that column as it falls.
+        var penalties = new HashMap<BlockPos, Double>();
+        if (large) {
+            for (var other : workers.values()) {
+                if (other == worker || other.column == null || !columns.containsKey(other.column)) continue;
+                penalties.put(other.column, 10000.0);
+                for (var side : Direction.Plane.HORIZONTAL) {
+                    penalties.merge(other.column.relative(side), 32.0, Double::sum);
+                    penalties.merge(other.column.relative(side, 2), 6.0, Double::sum);
+                }
+            }
+        }
         for (var cell : pending) {
             if (worker.blocked.contains(cell) || !tools.computeIfAbsent(cell.state(), s -> capable(drone, s))) continue;
             var pos = cell.pos();
             double cost = drone.position().distanceTo(Vec3.atCenterOf(pos)) - pos.getY() * 4.0;
+            if (large) {
+                var column = pos.atY(0);
+                cost += penalties.getOrDefault(column, 0.0);
+                if (column.equals(worker.column)) cost -= 256;
+            }
             if (cost < score) {
                 best = cell;
                 score = cost;
             }
         }
-        if (best != null) pending.remove(best);
+        if (best != null) {
+            pending.remove(best);
+            worker.column = best.pos().atY(0);
+            worker.distance = Double.POSITIVE_INFINITY;
+        }
         return best;
     }
 
     private void approach(SquadOrder order, DroneEntity drone, ServerLevel level, Worker worker) {
         // After a pickup break a worker may be touching the remaining
         // wall. Do not spend another 50 ticks hovering at a blocked angle.
+        if (large && worker.attempts > 0) {
+            double left = drone.position().distanceTo(order.goal);
+            if (left < worker.distance - 0.15 && left > 0.1) {
+                worker.distance = left;
+                return;
+            }
+        }
         int retry = 25;
         if (++worker.attempts > retry * 4) {
             advance(order, drone, worker, true);
@@ -216,12 +257,13 @@ final class RecycleJob {
         };
         for (int distance = 3; distance <= 5; distance++) {
             var offset = worker.target.pos().relative(side, distance).above(2);
-            if (worker.flank != 0 && worker.attempts == 1) {
+            if (!large && worker.flank != 0 && worker.attempts == 1) {
                 offset = offset.relative(side.getClockWise(), worker.flank);
             }
             var goal = Vec3.atBottomCenterOf(offset);
             if (SquadOrder.vacant(level, goal) && SquadOrder.approach(drone, goal)) {
                 order.goal = goal;
+                worker.distance = drone.position().distanceTo(goal);
                 break;
             }
         }
@@ -248,7 +290,14 @@ final class RecycleJob {
         return worker != null && worker.pickup.pursuing();
     }
 
-    private void waitAbove(SquadOrder order, DroneEntity drone) {
+    private void waitAbove(SquadOrder order, DroneEntity drone, Worker worker) {
+        // Losing a stack to contact pickup can leave a one-tick gap before
+        // the next claim. Don't climb out of the lane between nearby items.
+        if (large && worker.quiet < 3) {
+            worker.quiet++;
+            order.goal = drone.position();
+            return;
+        }
         // Vacate the pickup lane for teammates and keep this worker on duty.
         if (drone.getY() < order.goal.y - 0.01) return;
         order.goal = drone.position();
@@ -260,8 +309,8 @@ final class RecycleJob {
 
     private void collect(SquadOrder order, DroneEntity drone, ServerPlayer owner, Worker worker) {
         if (!drops.empty()) {
-            if (!worker.pickup.full()) worker.pickup.collect(order, drone, owner, collectors);
-            if (!worker.pickup.pursuing()) waitAbove(order, drone);
+            if (!worker.pickup.full()) worker.pickup.collect(order, drone, owner, collectors, source -> true);
+            if (!worker.pickup.pursuing()) waitAbove(order, drone, worker);
             if (collectors.stream().allMatch(DropSweep::full)) {
                 finish(owner, "Cargo full - drops remain");
                 return;
@@ -274,7 +323,7 @@ final class RecycleJob {
             progress(owner.level());
             for (var member : workers.values()) member.waiting = false;
             collecting = false;
-            batch = 0;
+            for (var member : workers.values()) member.sweeping = 0;
         }
     }
 
@@ -282,20 +331,31 @@ final class RecycleJob {
         var level = owner.level();
         var worker = workers.get(drone.getUUID());
         if (worker == null) return;
+        if (worker.target != null || worker.pickup.pursuing()) worker.quiet = 0;
         if (worker.target != null && drone.emitter.green > 0) return;
+        if (worker.target == null && !collecting && worker.sweeping > 0) {
+            worker.sweeping--;
+            if (!worker.pickup.full() && !drops.empty()) {
+                worker.pickup.collect(order, drone, owner, collectors, source -> source.atY(0).equals(worker.column));
+                if (worker.pickup.pursuing() && worker.sweeping > 0) return;
+                worker.pickup.releaseTarget();
+            }
+            worker.sweeping = 0;
+        }
         // A cutter that has already fired can sweep the ground while
         // the other drones finish their committed shots overhead.
         if (!collecting && worker.target == null && worker.contributed && workers.size() > 1
                 && !drops.empty() && !worker.pickup.full()
                 && workers.values().stream().anyMatch(w -> w.target != null)
-                && pending.isEmpty() && (worker.pickup.pursuing() || collectors.stream().noneMatch(DropSweep::pursuing))) {
-            worker.pickup.collect(order, drone, owner, collectors);
+                && pending.isEmpty() && (large || worker.pickup.pursuing() || collectors.stream().noneMatch(DropSweep::pursuing))) {
+            worker.pickup.collect(order, drone, owner, collectors, source -> !columns.containsKey(source.atY(0)));
             if (worker.pickup.pursuing()) return;
-            waitAbove(order, drone);
+            waitAbove(order, drone, worker);
         }
         if (worker.target == null && !worker.waiting && !collecting && !pending.isEmpty()) {
             if (drone.emitter.green > 0) return;
             if (!worker.pickup.full() && drone.power().estimate(level, drone.blockPosition()).freeSlots() > 0) {
+                worker.pickup.releaseTarget();
                 worker.target = next(drone, worker);
             }
             worker.waiting = worker.target == null;
@@ -341,8 +401,16 @@ final class RecycleJob {
             progress(level);
             worker.contributed = true;
             removed++;
-            collecting |= ++batch >= 24 || drops.needsPickup(drone, owner);
+            // Leave headroom for in-flight shots in the bounded drop list.
+            // Only exceptional pressure needs a synchronized pickup break.
+            collecting |= large ? drops.outstanding(owner) >= 224 : drops.needsPickup(drone, owner);
         }
-        advance(order, drone, worker, result == LaserEmitter.Result.MISSING || result == LaserEmitter.Result.WORN);
+        // The emitter traces slightly past the aim point. At a corner it
+        // can reject a line that the initial center trace accepted. Leave
+        // the block available for another approach, never count it as gone.
+        advance(order, drone, worker, switch (result) {
+            case MISSING, WORN, BLOCKED, GAP, LOADED -> true;
+            default -> false;
+        });
     }
 }

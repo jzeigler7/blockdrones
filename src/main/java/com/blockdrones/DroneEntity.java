@@ -401,13 +401,23 @@ public final class DroneEntity extends LivingEntity {
         return Math.max(Mth.degreesDifferenceAbs(getYRot(), goal.y()), Math.abs(goal.x() - getXRot()));
     }
 
+    boolean faceBeds() {
+        return getXRot() == 90F || turn(new Rotations(90F, getYRot(), 0), Mth.ceil((90F - getXRot()) / 18F));
+    }
+
     // Explicit aiming and tight passage alignment have first priority. Use
     // actual displacement, so detours face the route rather than the final goal.
     private void lookAlongFlight(Vec3 motion) {
         boolean moving = motion.lengthSqr() > 0.0016;
         stillTicks = moving || directed ? 0 : Math.min(5, stillTicks + 1);
-        if (directed || emitter.aim > 0 || !power.enabled() || isPassenger()
-                || !moving && stillTicks < 3) return;
+        if (directed || emitter.aim > 0 || !power.enabled() || isPassenger()) return;
+        // A farmer watches the beds through turns, pickup and short stops.
+        // An explicit laser turn above still wins, including a side planting shot.
+        if (order != null && order.kind == SquadOrder.Kind.FARM_CROPS) {
+            faceBeds();
+            return;
+        }
+        if (!moving && stillTicks < 3) return;
         Rotations goal;
         if (moving) {
             var heading = angles(motion);

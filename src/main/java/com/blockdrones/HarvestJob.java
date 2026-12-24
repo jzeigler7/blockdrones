@@ -295,8 +295,12 @@ final class HarvestJob {
         if (phase == Phase.PLANT) {
             if (!Cultivation.aim(drone, pos)) return;
             var sight = new LaserRay(drone.lensPivot(), Vec3.atBottomCenterOf(pos).add(0, 0.05, 0));
-            if (sight.trace(level, drone) instanceof EntityHitResult hit
-                    && hit.getEntity() instanceof DroneEntity && ++obstructed <= 40) {
+            var first = sight.trace(level, drone);
+            // A neighboring seedling can appear across a side shot while
+            // the lens turns. Reacquire the bed from above before giving up.
+            if ((first instanceof EntityHitResult hit && hit.getEntity() instanceof DroneEntity
+                    || first instanceof BlockHitResult block && block.getType() == HitResult.Type.BLOCK
+                    && !block.getBlockPos().equals(pos)) && ++obstructed <= 40) {
                 order.goal = Vec3.atBottomCenterOf(pos.above(2));
                 return;
             }
@@ -318,7 +322,7 @@ final class HarvestJob {
             phase = Phase.GROW;
             // A side shot may finish directly over a teammate's last
             // empty bed. Wait above our own plant, never over theirs.
-            if (field.size() > 1) order.goal = Vec3.atBottomCenterOf(pos.above(2));
+            if (field.size() > 1 && !overBed(drone)) order.goal = Vec3.atBottomCenterOf(pos.above(2));
         }
         // Wait for the other farmers' exposed beds as well as our own.
         if (!drone.position().closerThan(order.goal, 0.001)) return;
@@ -334,6 +338,28 @@ final class HarvestJob {
             if (!Cultivation.aim(drone, pos) || Cultivation.fertilize(drone, owner, pos)) return;
         }
         finishBed(order, drone, owner);
+    }
+
+    // A finished carrier may be parked above an empty bed. A different
+    // approach keeps that chassis out of both the flight path and the beam.
+    private void sideView(SquadOrder order, DroneEntity drone, ServerLevel level, Vec3 target) {
+        var lens = drone.lensPivot().subtract(drone.position());
+        for (var side : Direction.Plane.HORIZONTAL) {
+            var goal = Vec3.atBottomCenterOf(pos.above(2).relative(side, 2));
+            if (goal.equals(order.goal) || !SquadOrder.vacant(level, goal)) continue;
+            var ray = new LaserRay(goal.add(lens), target);
+            if (!ray.loaded(level, 1)) continue;
+            var hit = ray.trace(level, drone);
+            if (hit != null && hit.getType() == HitResult.Type.MISS) {
+                order.goal = goal;
+                return;
+            }
+        }
+    }
+
+    private boolean overBed(DroneEntity drone) {
+        return drone.getY() >= pos.getY() + 1
+                && Vec3.atBottomCenterOf(pos).subtract(drone.position()).horizontalDistanceSqr() < 1E-6;
     }
 
     void tick(SquadOrder order, DroneEntity drone, ServerPlayer owner) {
@@ -357,15 +383,21 @@ final class HarvestJob {
         if (!drone.position().closerThan(order.goal, 0.001)) {
             // A neighbor can occupy the exact hover cell. A clear,
             // in-range planting shot from above is equally valid.
-            if (phase != Phase.PLANT && phase != Phase.GROW || drone.getY() < pos.getY() + 1.9
+            if (phase != Phase.PLANT && phase != Phase.GROW
+                    || drone.getY() < pos.getY() + 1.9 && !overBed(drone)
                     || !drone.position().closerThan(order.goal, 3)) return;
             var shot = new LaserRay(drone.lensPivot(), Vec3.atBottomCenterOf(pos).add(0, 0.05, 0));
             var first = shot.loaded(level, 1) ? shot.trace(level, drone) : null;
             if (phase == Phase.GROW) {
                 if (field.stream().anyMatch(job -> job.phase == Phase.PLANT)
                         || !(first instanceof BlockHitResult block) || !block.getBlockPos().equals(pos)) return;
-            } else if (first == null || first.getType() != HitResult.Type.MISS) return;
+            } else if (first == null || first.getType() != HitResult.Type.MISS) {
+                if (first instanceof EntityHitResult hit && hit.getEntity() instanceof DroneEntity
+                        && overBed(drone) && ++obstructed % 8 == 0) sideView(order, drone, level, shot.end());
+                return;
+            }
             order.goal = drone.position();
+            return; // Stop before turning away from the ground for a side shot.
         }
         if (phase != Phase.CUT) {
             tend(order, drone, owner);

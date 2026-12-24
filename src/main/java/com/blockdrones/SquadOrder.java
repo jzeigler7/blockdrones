@@ -37,6 +37,7 @@ final class SquadOrder {
     Maneuver action;
     private final FollowFlight flight = new FollowFlight();
     private FollowFlight.LocalRoute approachRoute;
+    private Vec3 detourGoal;
     final HarvestJob work;
     final LogJob logging;
     Vec3 goal;
@@ -207,17 +208,27 @@ final class SquadOrder {
         if (action != null && !drone.following()) return Vec3.ZERO;
         if (drone.emitter.aim > 0 || drone.position().closerThan(goal, shielding() ? 1E-6 : 0.001)) return Vec3.ZERO;
         if (shielding()) return action.shell.step(drone, level, goal);
+        if (kind == Kind.FARM_CROPS && !drone.faceBeds()) return Vec3.ZERO;
+        boolean recycler = action != null && action.recycling != null;
+        if ((recycler || kind == Kind.FARM_CROPS) && approachRoute != null) {
+            if (goal.equals(detourGoal)) return approachRoute.step(drone, level, goal);
+            approachRoute = null;
+        }
         // A line of collectors hovering shoulder to shoulder can block
         // every horizontal approach to the last item. Use the clear space
         // below them instead of waiting to align exactly over it.
-        if (goal.y < drone.getY() && (action != null && action.recycling != null && action.recycling.pursuing(drone)
-                || work != null && work.pursuing() || logging != null && logging.pursuing())) {
+        if (recycler && action.recycling.pursuing(drone)
+                || goal.y < drone.getY() && (work != null && work.pursuing() || logging != null && logging.pursuing())) {
             var delta = goal.subtract(drone.position());
             double step = DronePower.Drive.FAST.step;
             var direct = delta.length() <= step ? delta : delta.normalize().scale(step);
             if (FollowFlight.clear(drone, level, direct)) return direct;
             var down = new Vec3(0, Math.max(-step, delta.y), 0);
-            if (FollowFlight.clear(drone, level, down)) return down;
+            if (delta.y < -0.001 && FollowFlight.clear(drone, level, down)) return down;
+            // Formation steering would climb over the neighboring drone,
+            // then the pickup descent would undo that climb next tick.
+            // Complete a checked detour before descending again.
+            if (recycler) return detour(drone, level);
         }
         // Two adjacent beds are exactly one chassis apart. Align a
         // fractional horizontal error before climbing into the work plane,
@@ -245,7 +256,19 @@ final class SquadOrder {
             }
             if (approachRoute != null) return approachRoute.step(drone, level, goal);
         }
-        return flight.navigate(drone, level, destination, true);
+        var step = flight.navigate(drone, level, destination, true);
+        // Two workers crossing above the crop rows can both keep climbing
+        // to pass one another. Route around the neighbor after one chassis.
+        if ((kind == Kind.FARM_CROPS || recycler) && step.y > 0 && drone.getY() >= goal.y + 1) {
+            return detour(drone, level);
+        }
+        return step;
+    }
+
+    private Vec3 detour(DroneEntity drone, ServerLevel level) {
+        detourGoal = goal;
+        approachRoute = new FollowFlight.LocalRoute(Math.min(drone.getY(), goal.y) - 1);
+        return approachRoute.step(drone, level, goal);
     }
 
     boolean shielding() {

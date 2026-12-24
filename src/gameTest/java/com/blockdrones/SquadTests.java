@@ -475,7 +475,10 @@ final class SquadTests {
         for (int t = 0; t < 900 && !fertilized && group.stream().anyMatch(d -> d.order != null); t++) {
             for (var d : group) {
                 if (d.order == null) continue;
+                var before = d.position();
                 d.travel(Vec3.ZERO);
+                test.assertTrue(d.getY() < d.order.origin.getY() + 10, "farmers stay near their beds");
+                if (!d.position().closerThan(before, 0.001)) test.assertTrue(d.getXRot() == 90F, "travel facing the soil");
                 pickup(d);
                 d.order.tick(d, owner);
                 if (d.emitter.green > 0) d.emitter.green--;
@@ -1078,9 +1081,105 @@ final class SquadTests {
         test.succeed();
     }
 
+    static void obscuredPickup(GameTestHelper test) {
+        var owner = owner(test);
+        var level = owner.level();
+        var drone = member(test, owner);
+        var start = owner.blockPosition().south(3);
+        drone.snapTo(Vec3.atBottomCenterOf(start), 0, 0);
+        var landing = start.south(8);
+        var point = Vec3.atBottomCenterOf(landing);
+        var item = new ItemEntity(level, point.x, point.y, point.z, new ItemStack(Items.COBBLESTONE));
+        level.addFreshEntity(item);
+        var drops = new DropSweep();
+        var crew = java.util.List.of(drops);
+        drops.record(new net.neoforged.neoforge.event.level.BlockDropsEvent(level, landing.above(9),
+                Blocks.COBBLESTONE.defaultBlockState(), null, java.util.List.of(item), drone, ItemStack.EMPTY));
+        SquadOrder.temporary(drone, new Maneuver(SquadAction.RCLW, drone.position()), drone.position());
+        drops.collect(drone.order, drone, owner, crew, source -> true);
+        var seen = drone.order.goal;
+        test.assertTrue(seen.closerThan(point, 0.5), "approach the fallen item");
+        var obstruction = start.south(4);
+        level.setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());
+        item.setPos(point.add(0, 0, 2));
+        drops.collect(drone.order, drone, owner, crew, source -> true);
+        test.assertTrue(seen.equals(drone.order.goal), "hold the last sighting through occlusion");
+        level.removeBlock(obstruction, false);
+        drops.collect(drone.order, drone, owner, crew, source -> true);
+        test.assertTrue(drone.order.goal.closerThan(item.position(), 0.5), "reacquire the moved stack");
+        drone.cancelOrder();
+        item.discard();
+        drone.discard();
+        test.succeed();
+    }
+
+    static void wideRecycle(GameTestHelper test) {
+        var owner = owner(test);
+        var level = owner.level();
+        var base = owner.blockPosition().south(15);
+        var crew = helpers(test, owner, 16);
+        for (int i = 0; i < crew.size(); i++) {
+            crew.get(i).snapTo(owner.position().add(2 * (i % 8) - 7, 1, -3 - 2 * (i / 8)), 0, 0);
+        }
+        var floor = BlockPos.betweenClosed(base.offset(-15,-1,-4), base.offset(15,-1,4));
+        for (var p : floor) level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        var wall = BlockPos.betweenClosed(base.west(12), base.east(11).above(7));
+        var stroke = java.util.UUID.randomUUID();
+        for (var p : wall) {
+            var state = Blocks.COBBLESTONE.defaultBlockState();
+            level.setBlockAndUpdate(p, state);
+            WallHistory.get(level).placed(owner, stroke, p, state);
+        }
+        var bar = new ActionBar();
+        owner.getInventory().setSelectedSlot(bar.bind(owner, SquadAction.RCLW));
+        for (int i = 0; i < 9; i++) {
+            var click = new ActionBar.Input("RCLW", aim(owner, base.above(3), ActionBar.USE));
+            bar.handle(owner, click);
+        }
+        test.assertTrue(crew.stream().allMatch(d -> d.order != null), "full 16-drone crew");
+        var area = new net.minecraft.world.phys.AABB(base).inflate(17);
+        int lastCut = 0, cuts = 0, longest = 0, flips = 0;
+        var motion = new Vec3[16];
+        int[] reversals = new int[16];
+        for (int t = 0; t < 1200 && crew.stream().anyMatch(d -> d.order != null); t++) {
+            for (int i = 0; i < crew.size(); i++) {
+                var d = crew.get(i);
+                if (d.order == null) continue;
+                var before = d.position();
+                d.travel(Vec3.ZERO);
+                var delta = d.position().subtract(before);
+                reversals[i] = motion[i] != null && motion[i].length() > 0.05 && delta.length() > 0.05
+                        && motion[i].normalize().dot(delta.normalize()) < -0.85 ? reversals[i] + 1 : 0;
+                if (reversals[i] == 3) System.out.println("Wide reversal at " + t + " drone " + i + " from "
+                        + before.subtract(owner.position()) + " move " + delta + " to " + d.order.goal.subtract(owner.position())
+                        + " pickup " + d.order.action.recycling.pursuing(d));
+                flips = Math.max(flips, reversals[i]);
+                motion[i] = delta;
+                DronePickup.scan(d, level);
+                d.order.tick(d, owner);
+                if (d.emitter.green > 0) d.emitter.green--;
+            }
+            for (var item : level.getEntitiesOfClass(ItemEntity.class, area)) item.tick();
+            int wear = crew.stream().mapToInt(d -> d.emitter.modules.getItem(0).getDamageValue()).sum();
+            if (wear > cuts) lastCut = t;
+            if (wear < 192 && cuts > 0) longest = Math.max(longest, t - lastCut);
+            cuts = wear;
+        }
+        int cargo = crew.stream().mapToInt(d -> d.power().inventory().countItem(Items.COBBLESTONE)).sum();
+        test.assertTrue(cuts == 192 && cargo == 192 && level.getEntitiesOfClass(ItemEntity.class, area).isEmpty()
+                && crew.stream().allMatch(d -> d.order == null && d.following() && d.emitter.modules.getItem(0).getDamageValue() > 0)
+                && flips < 6 && longest < 100, "wide wall cuts " + cuts + " cargo " + cargo + " pause " + longest
+                + " flips " + flips + " busy " + crew.stream().filter(d -> d.order != null).map(d -> d.position().subtract(owner.position())
+                        + " -> " + d.order.goal.subtract(owner.position())).toList());
+        for (var p : wall) test.assertTrue(level.isEmptyBlock(p) && !SquadOrder.claimed(level, p), "clear all reservations");
+        crew.forEach(DroneEntity::discard);
+        for (var p : floor) level.removeBlock(p, false);
+        test.succeed();
+    }
+
     static void crew(GameTestHelper test) {
         crew(test, 2, 3);
-        crew(test, 3, 5); // Cross the pickup batch boundary.
+        crew(test, 3, 5); // Exercise staggered pickup on mixed materials.
         test.succeed();
     }
 
@@ -1141,6 +1240,7 @@ final class SquadTests {
             for (var d : group) {
                 if (d.order == null) continue;
                 d.travel(Vec3.ZERO);
+                DronePickup.scan(d, level);
                 d.order.tick(d, p);
                 if (d.emitter.green > 0) {
                     cutters.add(d);
@@ -1157,7 +1257,8 @@ final class SquadTests {
         test.assertTrue(simultaneous && cutters.size() == 3 && items == (2 * radius + 1) * height && group.stream().allMatch(d -> d.order == null && d.following()),
                 "cutters " + cutters.size() + " recovered " + items + " " + group.stream().map(d -> d.position().subtract(p.position()) + "->" +
                         (d.order == null ? "done" : d.order.goal.subtract(p.position()))).toList()
-                        + " drops " + level.getEntitiesOfClass(ItemEntity.class, area).stream().map(item -> item.position().subtract(p.position())).toList()
+                        + " drops " + level.getEntitiesOfClass(ItemEntity.class, area.inflate(3, 200, 3)).stream()
+                        .map(item -> item.position().subtract(p.position())).toList()
                         + " remaining " + java.util.stream.StreamSupport.stream(wall.spliterator(), false).filter(cell -> !level.isEmptyBlock(cell)).map(cell -> cell.subtract(base)).toList());
         for (var cell : wall) test.assertTrue(level.isEmptyBlock(cell) && !SquadOrder.claimed(level, cell), "released");
         group.forEach(DroneEntity::discard);
