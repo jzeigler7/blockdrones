@@ -8,6 +8,32 @@ import net.minecraft.world.phys.HitResult;
 
 /** Physical item contact for powered drones, independent of their directive. */
 final class DronePickup {
+    private static final String WORK_DROP = "blockdrones:work_drop";
+
+    // Vanilla merges stacks only when their pickup targets match. Tag our
+    // own reservations so drones cannot take ordinary player-only items.
+    static void reserve(DroneEntity worker, ItemEntity item) {
+        if (item.getTarget() != null || worker.ownerId() == null) return;
+        item.setTarget(worker.ownerId());
+        item.getPersistentData().putBoolean(WORK_DROP, true);
+    }
+
+    static boolean reserved(ItemEntity item) {
+        return item.getTarget() != null && item.getPersistentData().getBooleanOr(WORK_DROP, false);
+    }
+
+    static void release(DroneEntity worker, ItemEntity item) {
+        if (reserved(item) && worker.isOwnedBy(item.getTarget())) {
+            item.setTarget(null);
+            item.getPersistentData().remove(WORK_DROP);
+        }
+    }
+
+    static boolean accessible(DroneEntity drone, ItemEntity item) {
+        return item.getTarget() == null || drone.getUUID().equals(item.getTarget())
+                || reserved(item) && drone.isOwnedBy(item.getTarget());
+    }
+
     static AABB reach(DroneEntity drone) {
         // The same margins that Player.aiStep uses around the player's body.
         return drone.getBoundingBox().inflate(1, 0.5, 1);
@@ -27,7 +53,7 @@ final class DronePickup {
 
     static boolean eligible(DroneEntity drone, ItemEntity item) {
         return item.isAlive() && !item.hasPickUpDelay() && !item.getItem().isEmpty()
-                && (item.getTarget() == null || drone.getUUID().equals(item.getTarget()));
+                && accessible(drone, item);
     }
 
     // The caller checks reach and sight. Never discard a partial stack.

@@ -149,6 +149,7 @@ final class RecycleJob {
         collectors.remove(worker.pickup);
         if (worker.target != null) requeue(worker.target);
         if (workers.isEmpty()) {
+            drops.release(drone);
             for (var cell : claimed) SquadOrder.unclaim((ServerLevel) drone.level(), id, cell.pos());
         }
     }

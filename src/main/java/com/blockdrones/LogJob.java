@@ -147,6 +147,7 @@ final class LogJob {
     }
 
     void release(DroneEntity drone, BlockPos origin) {
+        drops.release(drone);
         if (assisting()) {
             SquadOrder.unclaim((ServerLevel) drone.level(), drone.getUUID(), new LoggingStation(station));
             return;

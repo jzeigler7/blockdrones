@@ -59,7 +59,7 @@ final class SquadTests {
     private static void pickup(DroneEntity drone) {
         var level = (net.minecraft.server.level.ServerLevel) drone.level();
         for (var item : level.getEntitiesOfClass(ItemEntity.class, DronePickup.reach(drone))) {
-            if (item.getTarget() == null) item.setNoPickUpDelay();
+            if (DronePickup.accessible(drone, item)) item.setNoPickUpDelay();
         }
         DronePickup.scan(drone, level);
     }
@@ -134,6 +134,91 @@ final class SquadTests {
         low.discard();
         level.removeBlock(pos, false);
         level.removeBlock(stand, false);
+        test.succeed();
+    }
+
+    static void twoOwners(GameTestHelper test) {
+        var a = owner(test);
+        var b = owner(test, new BlockPos(16, 80, 12));
+        var level = a.level();
+        var miner = member(test, a);
+        var neighbor = member(test, b);
+        var squads = FollowSquads.get(level);
+        var pos = a.blockPosition().south(7);
+        level.setBlockAndUpdate(pos.below(), Blocks.DIRT.defaultBlockState());
+        level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        for (var d : java.util.List.of(miner, neighbor)) {
+            d.power().inventory().setItem(1, LaserTests.module(Family.EXTRACTION, 3));
+        }
+        test.assertTrue(!squads.recruit(b, miner, false), "a foreign caller cannot recruit a follower");
+        aim(a, pos, SquadCommand.DOUBLE).handle(a);
+        aim(b, pos, SquadCommand.DOUBLE).handle(b);
+        test.assertTrue(!miner.following() && neighbor.following() && neighbor.order == null
+                && miner.getUUID().equals(SquadOrder.claimant(level, pos)), "only the first miner owns the cut");
+        for (int t = 0; t < 160 && !level.isEmptyBlock(pos) && miner.order != null; t++) {
+            travel(miner);
+            miner.order.tick(miner, a);
+        }
+        var area = new net.minecraft.world.phys.AABB(pos).inflate(3);
+        var items = level.getEntitiesOfClass(ItemEntity.class, area);
+        test.assertTrue(items.size() == 1 && items.getFirst().getItem().is(Items.COBBLESTONE), "one real drop");
+        var drop = items.getFirst();
+        drop.setNoPickUpDelay();
+        neighbor.snapTo(drop.position(), 0, 0);
+        DronePickup.scan(neighbor, level);
+        test.assertTrue(drop.isAlive() && neighbor.power().inventory().countItem(Items.COBBLESTONE) == 0,
+                "neighbor cannot intercept the other squad's harvest");
+        neighbor.snapTo(b.blockPosition().north(3), 0, 0);
+        run(test, miner, a);
+        test.assertTrue(miner.power().inventory().countItem(Items.COBBLESTONE) == 1
+                && level.getEntitiesOfClass(ItemEntity.class, area).isEmpty() && !SquadOrder.claimed(level, pos)
+                && !miner.following() && neighbor.following() && squads.size(b.getUUID()) == 1,
+                "miner recovered its cargo and returned to idle without dismissing the other squad");
+
+        // Identical stacks from both owners reach the same cell. Exercise
+        // vanilla's stationary merge pass before interrupting either worker.
+        var other = pos.east(4);
+        level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(other, Blocks.STONE.defaultBlockState());
+        miner.snapTo(a.blockPosition().above().north(3), 0, 0);
+        neighbor.snapTo(b.blockPosition().above().north(3), 0, 0);
+        test.assertTrue(squads.recruit(a, miner, false), "recall the miner");
+        aim(a, pos, SquadCommand.DOUBLE).handle(a);
+        aim(b, other, SquadCommand.DOUBLE).handle(b);
+        for (int t = 0; t < 160 && (!level.isEmptyBlock(pos) || !level.isEmptyBlock(other)); t++) {
+            for (var d : java.util.List.of(miner, neighbor)) {
+                if (level.isEmptyBlock(d == miner ? pos : other)) continue;
+                test.assertTrue(d.order != null, "both miners deployed");
+                travel(d);
+                d.order.tick(d, d == miner ? a : b);
+                if (d.emitter.green > 0) d.emitter.green--;
+            }
+        }
+        var overlap = area.inflate(3);
+        items = level.getEntitiesOfClass(ItemEntity.class, overlap);
+        test.assertTrue(items.size() == 2, "both cuts dropped stone");
+        for (var item : items) {
+            item.setPos(Vec3.atBottomCenterOf(pos));
+            item.setDeltaMovement(Vec3.ZERO);
+            item.setNoGravity(true);
+        }
+        for (int t = 0; t < 41; t++) tickDrops(level, overlap);
+        test.assertTrue(items.stream().allMatch(i -> i.isAlive() && i.getItem().getCount() == 1)
+                && items.stream().filter(i -> DronePickup.eligible(miner, i)).count() == 1
+                && items.stream().filter(i -> DronePickup.eligible(neighbor, i)).count() == 1,
+                "overlapping work drops stay separate");
+        miner.cancelOrder();
+        test.assertTrue(items.stream().filter(i -> i.getTarget() == null).count() == 1
+                && neighbor.getUUID().equals(SquadOrder.claimant(level, other)), "cancel releases only one order");
+        neighbor.cancelOrder();
+        test.assertTrue(items.stream().allMatch(i -> i.getTarget() == null), "release interrupted work drops");
+        neighbor.snapTo(Vec3.atBottomCenterOf(pos), 0, 0);
+        DronePickup.scan(neighbor, level);
+        test.assertTrue(neighbor.power().inventory().countItem(Items.COBBLESTONE) == 2
+                && level.getEntitiesOfClass(ItemEntity.class, overlap).isEmpty(), "ordinary pickup resumes");
+        miner.discard();
+        neighbor.discard();
+        level.removeBlock(pos.below(), false);
         test.succeed();
     }
 

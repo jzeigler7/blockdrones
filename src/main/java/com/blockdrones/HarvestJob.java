@@ -115,8 +115,9 @@ final class HarvestJob {
     }
 
     void release(DroneEntity drone, BlockPos origin) {
-        if (!farm) return;
         field.remove(this);
+        if (field.isEmpty()) drops.release(drone);
+        if (!farm) return;
         worker = null;
         var level = (ServerLevel) drone.level();
         for (var cell : visited) {

@@ -335,6 +335,10 @@ public final class DroneEntity extends LivingEntity {
         ownerId = owner;
     }
 
+    @Nullable UUID ownerId() {
+        return ownerId;
+    }
+
     public boolean isOwnedBy(UUID playerId) {
         return playerId.equals(ownerId);
     }

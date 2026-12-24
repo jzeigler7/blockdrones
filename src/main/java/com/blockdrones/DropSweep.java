@@ -10,6 +10,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -50,7 +51,7 @@ final class DropSweep {
 
     int outstanding(ServerPlayer owner) {
         drops.keySet().removeIf(id -> !(owner.level().getEntity(id) instanceof ItemEntity item)
-                || !item.isAlive() || item.getTarget() != null);
+                || !item.isAlive() || !available(owner, item));
         return drops.size();
     }
 
@@ -66,9 +67,25 @@ final class DropSweep {
         return chasing != null;
     }
 
+    private static boolean available(ServerPlayer owner, ItemEntity item) {
+        return item.getTarget() == null || owner.getUUID().equals(item.getTarget()) && DronePickup.reserved(item);
+    }
+
     void record(BlockDropsEvent event) {
+        if (!(event.getBreaker() instanceof DroneEntity worker)) return;
         for (var item : event.getDrops()) {
-            if (drops.size() < 256) drops.put(item.getUUID(), event.getPos().immutable());
+            if (drops.size() >= 256) break;
+            if (item.getTarget() != null) continue;
+            DronePickup.reserve(worker, item);
+            drops.put(item.getUUID(), event.getPos().immutable());
+        }
+    }
+
+    // Only the last worker releases uncollected cargo on cancellation or overflow.
+    void release(DroneEntity worker) {
+        var level = (ServerLevel) worker.level();
+        for (var id : drops.keySet()) {
+            if (level.getEntity(id) instanceof ItemEntity item) DronePickup.release(worker, item);
         }
     }
 
@@ -82,7 +99,7 @@ final class DropSweep {
         var projected = new SimpleContainer(cargo.getContainerSize());
         for (int i = 0; i < cargo.getContainerSize(); i++) projected.setItem(i, cargo.getItem(i).copy());
         for (var id : drops.keySet()) {
-            if (owner.level().getEntity(id) instanceof ItemEntity item && item.isAlive() && item.getTarget() == null
+            if (owner.level().getEntity(id) instanceof ItemEntity item && item.isAlive() && available(owner, item)
                     && (item.tickCount >= 4000 || !projected.addItem(item.getItem().copy()).isEmpty())) return true;
         }
         int free = 0;
@@ -124,7 +141,7 @@ final class DropSweep {
                     || retry > 0 && entry.getKey().equals(deferred) || !column.test(entry.getValue()))) continue;
             var source = Vec3.atBottomCenterOf(entry.getValue());
             if (!(level.getEntity(entry.getKey()) instanceof ItemEntity item) || !item.isAlive()
-                    || item.getTarget() != null) {
+                    || !available(owner, item)) {
                 if (column != null) chasing = null;
                 pending.remove();
                 continue;
@@ -177,6 +194,7 @@ final class DropSweep {
             if (!visible && column != null && entry.getKey().equals(chasing)) goal = order.goal;
             if (!visible && drone.position().closerThan(goal, 0.5)) {
                 if (crew == null) {
+                    DronePickup.release(drone, item);
                     pending.remove();
                     continue;
                 }
@@ -214,7 +232,10 @@ final class DropSweep {
             return false;
         }
         if (++pursuit > (crew != null && crew.size() > 1 ? 45 : 100)) {
-            if (crew == null) drops.remove(next);
+            if (crew == null) {
+                if (level.getEntity(next) instanceof ItemEntity item) DronePickup.release(drone, item);
+                drops.remove(next);
+            }
             // Keep a live item on the shared list for another approach.
             chasing = null;
         } else order.goal = destination;

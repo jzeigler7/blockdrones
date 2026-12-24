@@ -50,6 +50,7 @@ public final class DroneGameTests {
         register(event, "drone_roster", DronePowerTests::roster);
         register(event, "squad_dispatch", SquadTests::dispatch);
         register(event, "squad_harvest", SquadTests::harvest);
+        register(event, "squad_owners", SquadTests::twoOwners);
         register(event, "squad_pursuit", SquadTests::pursuit);
         register(event, "squad_controls", SquadTests::controls);
         register(event, "squad_actions", SquadTests::actions);
