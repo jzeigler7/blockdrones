@@ -28,7 +28,7 @@ final class SquadTests {
 
     private static SquadCommand aim(ServerPlayer player, BlockPos pos, int gesture) {
         player.tickCount++;
-        var direction = Vec3.atCenterOf(pos).add(0, gesture == ActionBar.USE ? 0.499 : 0, 0).subtract(player.getEyePosition()).normalize();
+        var direction = Vec3.atCenterOf(pos).add(0, gesture < 0 ? 0.499 : 0, 0).subtract(player.getEyePosition()).normalize();
         player.setXRot((float) -Math.toDegrees(Math.asin(direction.y)));
         player.setYRot((float) Math.toDegrees(Math.atan2(-direction.x, direction.z)));
         return new SquadCommand(player.tickCount, gesture, pos, 0, direction);
@@ -218,6 +218,9 @@ final class SquadTests {
             var input = new ActionBar.Input(action.name(), aim(p, pos, ActionBar.USE));
             var result = bar.handle(p, input);
             test.assertTrue(d.order != null && d.following() && bar.handle(p, input).isEmpty(), "single activation " + result);
+            test.assertTrue(d.order.goal.equals(d.position()), "fire from current formation slot");
+            d.order.tick(d, p);
+            test.assertTrue(d.emitter.aim == action.mode.aim, "aim begins on the first server tick");
             run(test, d, p);
             int paid = initial - DroneModule.remaining(module);
             test.assertTrue(d.following() && d.emitter.mode == action.mode && d.emitter.orange > 0
@@ -256,13 +259,163 @@ final class SquadTests {
         var result = Maneuver.activate(p, SquadAction.WALL, target);
         run(test, d, p);
         int count = 0;
-        for (int i = -1; i <= 1; i++) for (int h = 0; h <= 2; h++) {
+        for (int i = -1; i <= 1; i++) for (int h = 0; h <= 3; h++) {
             var cell = pos.east(i).above(h);
             if (level.getBlockState(cell).is(Blocks.COBBLESTONE)) count++;
             level.removeBlock(cell, false);
         }
         test.assertTrue(count == 5 && d.power().inventory().countItem(Items.COBBLESTONE) == 0 && d.following(),
                 "partial wall spends five " + count + " " + result);
+        d.discard();
+        test.succeed();
+    }
+
+    static void priority(GameTestHelper test) {
+        var p = owner(test);
+        var squad = FollowSquads.get(p.level());
+        var members = new java.util.ArrayList<DroneEntity>();
+        for (int n = 0; n < 9; n++) {
+            var drone = member(test, p);
+            drone.snapTo(p.position().add((n % 3 - 1) * 1.75, 1.05, -(n / 3 + 1) * 2.5), 0, 0);
+            members.add(drone);
+        }
+        var shooter = members.get(8);
+        var builder = members.get(7);
+        shooter.emitter.modules.setItem(2, LaserTests.module(Family.COMBAT, 3));
+        builder.power().inventory().setItem(3, new ItemStack(Items.STONE, 12));
+        var bar = ActionBar.session(p);
+        int shot = bar.bind(p, SquadAction.STD);
+        int wall = bar.bind(p, SquadAction.WALL);
+        p.getInventory().setSelectedSlot(shot);
+        var slot = squad.observe(shooter, p);
+        test.assertTrue(slot.index < 3 && Math.abs(slot.goal.x - p.getX()) >= 1, "clear front firing lane");
+        p.getInventory().setSelectedSlot(wall);
+        test.assertTrue(squad.observe(builder, p).index < 3 && slot.index >= 3, "builder replaces shooter");
+        p.getInventory().setSelectedSlot(8);
+        test.assertTrue(squad.observe(shooter, p).index == 8, "recruitment order restored");
+        members.forEach(DroneEntity::discard);
+        test.succeed();
+    }
+
+    static void box(GameTestHelper test) {
+        for (float yaw : new float[]{0, 37, 120, -140, 1}) box(test, yaw);
+        test.succeed();
+    }
+
+    private static void box(GameTestHelper test, float yaw) {
+        var p = owner(test);
+        p.setYRot(yaw);
+        var forward = Vec3.directionFromRotation(0, yaw);
+        var guards = new java.util.ArrayList<DroneEntity>();
+        for (int n = 0; n < 17; n++) {
+            var d = member(test, p);
+            double side = (n % 5 - 2) * 1.75;
+            d.snapTo(p.position().add(forward.scale(-(n / 5 + 1) * 2.5))
+                    .add(side * forward.z, 1.05, -side * forward.x), 0, 0);
+            if (yaw == 1) {
+                // Incoming drones crossing diagonally after an action change.
+                d.snapTo(p.position().add((n % 5 - 2) * 1.2 + (n / 5 % 2) * 0.6, 1.1 + (n % 3) * 0.38,
+                        -(n / 5 + 1) * 1.7 - 1), 0, 0);
+            }
+            guards.add(d);
+        }
+        var center = p.position();
+        var result = DefenseShell.toggle(p, FollowSquads.get(p.level()).available(p));
+        test.assertTrue(guards.stream().allMatch(d -> d.order != null), "start box " + yaw + " " + result);
+        p.setPos(center.add(0.4, 0, 0));
+        DefenseShell.tick(p);
+        test.assertTrue(p.position().equals(center), "fixed center");
+        for (int t = 0; t < 210; t++) {
+            DefenseShell.tick(p);
+            for (var d : guards) {
+                d.travel(Vec3.ZERO);
+                if (d.order != null) d.order.tick(d, p);
+            }
+        }
+        var cells = new java.util.HashSet<Vec3>();
+        for (var d : guards) {
+            test.assertTrue(d.order != null && cells.add(d.order.goal), "unique guard slot " + yaw + " " + result + " " + d.position().subtract(center));
+            test.assertTrue(d.position().closerThan(d.order.goal, 0.001), "guard at " + yaw + " "
+                    + d.position().subtract(center) + " -> " + d.order.goal.subtract(center));
+        }
+        if (yaw == 0) {
+            var face = guards.stream().filter(d -> d.order.goal.equals(center.add(0, 1, 1))).findFirst().orElseThrow();
+            var neighbor = guards.stream().filter(d -> d.order.goal.equals(center.add(1, 1, 1))).findFirst().orElseThrow();
+            face.push(neighbor);
+            test.assertTrue(face.getDeltaMovement().lengthSqr() == 0 && neighbor.getDeltaMovement().lengthSqr() == 0,
+                    "flush guards resist mutual crowd pushes");
+        }
+        test.assertTrue(!DefenseShell.click(owner(test), guards.getFirst()), "only owner can release");
+        test.assertTrue(DefenseShell.click(p, guards.getFirst()) && !DefenseShell.active(p)
+                && guards.stream().allMatch(d -> d.order == null && d.following()), "release back to formation");
+        guards.forEach(DroneEntity::discard);
+    }
+
+    static void paint(GameTestHelper test) {
+        var p = owner(test);
+        var level = p.level();
+        var d = member(test, p);
+        d.snapTo(p.position().add(1.75, 1.05, -2.5), 0, 0);
+        var cargo = d.power().inventory();
+        cargo.setItem(4, new ItemStack(Items.COBBLESTONE, 40));
+        var pos = p.blockPosition().south(16).below();
+        for (var cell : BlockPos.betweenClosed(pos.west(4), pos.east(4).south(5))) {
+            level.setBlockAndUpdate(cell, Blocks.STONE.defaultBlockState());
+        }
+        var bar = new ActionBar();
+        bar.bind(p, SquadAction.WALL);
+        var first = d.position();
+        String result = bar.handle(p, new ActionBar.Input("WALL", aim(p, pos, ActionBar.USE)));
+        run(test, d, p);
+        test.assertTrue(cargo.countItem(Items.COBBLESTONE) == 31 && first.equals(d.position()), "3x3 from formation " + result);
+        for (var cell : BlockPos.betweenClosed(pos.west().above(), pos.east().above(3))) {
+            test.assertTrue(level.getBlockState(cell).is(Blocks.COBBLESTONE), "tap covers nine");
+            level.removeBlock(cell, false);
+        }
+        var start = pos.west(3).south(4);
+        var bend = pos.east(1).south(4);
+        var end = pos.east(1);
+        bar.handle(p, new ActionBar.Input("WALL", aim(p, start, ActionBar.BEGIN)));
+        bar.handle(p, new ActionBar.Input("WALL", aim(p, bend, ActionBar.DRAW)));
+        test.assertTrue(d.order == null, "no building before release");
+        result = bar.handle(p, new ActionBar.Input("WALL", aim(p, end, ActionBar.END)));
+        run(test, d, p);
+        test.assertTrue(cargo.countItem(Items.COBBLESTONE) == 4, "nine painted columns " + result + " left=" + cargo.countItem(Items.COBBLESTONE));
+        for (var cell : BlockPos.betweenClosed(pos.west(4), pos.east(4).south(5).above(3))) {
+            var base = cell.atY(pos.getY());
+            if (!base.equals(cell)) {
+                boolean inLine = WallPlan.line(start, bend).contains(base) || WallPlan.line(bend, end).contains(base);
+                test.assertTrue(level.getBlockState(cell).is(Blocks.COBBLESTONE) == inLine, "stroke shape");
+            }
+            level.removeBlock(cell, false);
+        }
+        // A SHEL drag takes the same construction path. A second builder can
+        // finish the first one's column when its last block is spent.
+        var helper = member(test, p);
+        helper.snapTo(p.position().add(-1.75, 1.05, -2.5), 0, 0);
+        var extra = helper.power().inventory();
+        extra.setItem(4, new ItemStack(Items.COBBLESTONE, 2));
+        for (int i = 0; i < 2; i++) level.setBlockAndUpdate(pos.east(i), Blocks.STONE.defaultBlockState());
+        p.getInventory().setSelectedSlot(bar.bind(p, SquadAction.SHEL));
+        p.tickCount += 4;
+        bar.handle(p, new ActionBar.Input("SHEL", aim(p, pos, ActionBar.BEGIN)));
+        bar.handle(p, new ActionBar.Input("SHEL", aim(p, pos.east(), ActionBar.END)));
+        test.assertTrue(!DefenseShell.active(p) && d.order != null && helper.order != null, "paint with SHEL");
+        for (int i = 0; i < 20; i++) {
+            for (var worker : new DroneEntity[]{d, helper}) {
+                if (worker.order != null) worker.order.tick(worker, p);
+            }
+        }
+        test.assertTrue(d.order == null && helper.order == null && cargo.countItem(Items.COBBLESTONE)
+                + extra.countItem(Items.COBBLESTONE) == 0, "spend the combined stock");
+        for (var base : new BlockPos[]{pos, pos.east()}) {
+            test.assertTrue(!SquadOrder.claimed(level, base), "released shared reservation");
+            for (int i = 3; i >= 0; i--) {
+                if (i > 0) test.assertTrue(level.getBlockState(base.above(i)).is(Blocks.COBBLESTONE), "shared column");
+                level.removeBlock(base.above(i), false);
+            }
+        }
+        helper.discard();
         d.discard();
         test.succeed();
     }

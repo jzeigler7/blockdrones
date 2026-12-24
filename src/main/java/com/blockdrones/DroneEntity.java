@@ -372,6 +372,7 @@ public final class DroneEntity extends LivingEntity {
             if (!canOpen(player)) {
                 return InteractionResult.FAIL;
             }
+            if (DefenseShell.click(serverPlayer, this)) return InteractionResult.SUCCESS;
             serverPlayer.openMenu(new SimpleMenuProvider(
                     (id, inventory, owner) -> new DroneMenu(id, inventory, this), getName()));
         }
@@ -535,22 +536,27 @@ public final class DroneEntity extends LivingEntity {
                 && other.isAlive() && !other.isSpectator() && !isPassengerOfSameVehicle(other));
     }
 
-    // Either living entity can initiate a crowd push. Ignore rounding noise at
-    // a solid face in both directions, without changing movement or knockback.
-    private boolean isPlayerTouchingFace(Entity other) {
+    // Either living entity can initiate a crowd push. Guards need to touch
+    // flush faces without nudging each other out of their one-block shafts.
+    // Physical collision and combat impulses still use normal movement.
+    private boolean ignoreCrowdPush(Entity other) {
+        if (other instanceof DroneEntity guard && order != null && order.shielding()
+                && guard.order != null && guard.order.shielding() && order.action.shell == guard.order.action.shell) {
+            return true;
+        }
         return other instanceof Player && !getBoundingBox().deflate(Shapes.EPSILON).intersects(other.getBoundingBox());
     }
 
     @Override
     public void push(Entity other) {
-        if (!isPlayerTouchingFace(other)) {
+        if (!ignoreCrowdPush(other)) {
             super.push(other);
         }
     }
 
     @Override
     protected void doPush(Entity other) {
-        if (!isPlayerTouchingFace(other)) {
+        if (!ignoreCrowdPush(other)) {
             super.doPush(other);
         }
     }

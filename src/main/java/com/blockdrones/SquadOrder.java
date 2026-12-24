@@ -49,12 +49,10 @@ final class SquadOrder {
         work = kind == Kind.MINE || kind == Kind.FARM_CROPS ? new HarvestJob(origin, state, kind == Kind.FARM_CROPS) : null;
     }
 
-    static boolean temporary(DroneEntity drone, Maneuver action, Vec3 goal, BlockPos claim) {
-        var order = new SquadOrder(Kind.ACTION, claim, null, goal, null);
+    static void temporary(DroneEntity drone, Maneuver action, Vec3 goal) {
+        var order = new SquadOrder(Kind.ACTION, null, null, goal, null);
         order.action = action;
-        if (claim != null && !order.reserve(drone)) return false;
         drone.order = order;
-        return true;
     }
 
     static boolean claimed(ServerLevel level, Object key) {
@@ -62,14 +60,22 @@ final class SquadOrder {
     }
 
     boolean reserve(DroneEntity drone) {
-        var claims = CLAIMS.computeIfAbsent((ServerLevel) drone.level(), ignored -> new HashMap<>());
-        return claims.putIfAbsent(victim == null ? origin : victim, drone.getUUID()) == null;
+        return claim((ServerLevel) drone.level(), drone.getUUID(), victim == null ? origin : victim);
+    }
+
+    static boolean claim(ServerLevel level, UUID id, Object key) {
+        var claims = CLAIMS.computeIfAbsent(level, ignored -> new HashMap<>());
+        return claims.putIfAbsent(key, id) == null;
     }
 
     void release(DroneEntity drone) {
-        if (origin == null) return;
-        var claims = CLAIMS.get(drone.level());
-        if (claims != null) claims.remove(victim == null ? origin : victim, drone.getUUID());
+        if (action != null && action.wall != null) action.wall.release(drone);
+        if (origin != null) unclaim((ServerLevel) drone.level(), drone.getUUID(), victim == null ? origin : victim);
+    }
+
+    static void unclaim(ServerLevel level, UUID id, Object key) {
+        var claims = CLAIMS.get(level);
+        if (claims != null) claims.remove(key, id);
     }
 
     static int armor(DroneEntity drone) {
@@ -154,7 +160,8 @@ final class SquadOrder {
 
     Vec3 move(DroneEntity drone, ServerLevel level) {
         if (action != null && !drone.following()) return Vec3.ZERO;
-        if (drone.emitter.aim > 0 || drone.position().closerThan(goal, 0.001)) return Vec3.ZERO;
+        if (drone.emitter.aim > 0 || drone.position().closerThan(goal, shielding() ? 1E-6 : 0.001)) return Vec3.ZERO;
+        if (shielding()) return action.shell.step(drone, level, goal);
         Vec3 destination = goal;
         // First clear the plate, crop or owner's head. Descend only over the destination.
         if (goal.y < drone.getY() && goal.subtract(drone.position()).horizontalDistance() > 0.01) {
@@ -163,10 +170,15 @@ final class SquadOrder {
         return flight.navigate(drone, level, destination, true);
     }
 
+    boolean shielding() {
+        return action != null && action.shell != null;
+    }
+
     void tick(DroneEntity drone, ServerPlayer owner) {
         var level = (ServerLevel) drone.level();
         if (owner == null || owner.level() != level || !drone.canManage(owner) || !drone.power().enabled()
-                || ++ticks > (action != null || work != null ? 1200 : 600) || action == null && !level.isLoaded(origin)
+                || !shielding() && ++ticks > (action != null || work != null ? 1200 : 600)
+                || action == null && !level.isLoaded(origin)
                 || !level.getWorldBorder().isWithinBounds(BlockPos.containing(goal))) {
             stop(drone, owner, "Order interrupted");
             return;

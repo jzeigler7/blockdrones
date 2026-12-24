@@ -7,6 +7,7 @@ import com.blockdrones.SquadCommand;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -32,6 +33,8 @@ public final class ActionHud {
     private static ActionBar.State bar = new ActionBar.State(0, -1);
     private static SquadAction last;
     private static long tooltip;
+    private static final ClientInput STATIONARY = new ClientInput();
+    private static ClientInput movement;
 
     @SubscribeEvent static void register(RegisterKeyMappingsEvent event) {
         event.register(CONSOLE);
@@ -50,6 +53,7 @@ public final class ActionHud {
 
     @SubscribeEvent static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         bar = new ActionBar.State(0, -1);
+        movement = null;
         last = null;
     }
 
@@ -62,6 +66,20 @@ public final class ActionHud {
         var target = operation == ActionBar.USE ? SquadControls.pick(Minecraft.getInstance(), operation)
                 : new SquadCommand(SquadControls.next(), operation, BlockPos.ZERO, 0, Vec3.ZERO);
         ClientPacketDistributor.sendToServer(new ActionBar.Input(action.name(), target));
+    }
+
+    @SubscribeEvent static void movement(ClientTickEvent.Pre event) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return;
+        if (bar.locked() && player.isAlive() && !player.isSpectator()) {
+            if (player.input != STATIONARY) {
+                movement = player.input;
+                player.input = STATIONARY;
+            }
+        } else if (player.input == STATIONARY && movement != null) {
+            player.input = movement;
+            movement = null;
+        }
     }
 
     @SubscribeEvent static void tick(ClientTickEvent.Post event) {

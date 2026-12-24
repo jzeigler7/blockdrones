@@ -35,6 +35,7 @@ final class FollowSquads extends SavedData {
     static final class Slot {
         int index;
         private int protection;
+        private int readiness;
         @Nullable Vec3 goal;
         @Nullable Vec3 position;
         FollowPassage.@Nullable Ticket ticket;
@@ -54,6 +55,23 @@ final class FollowSquads extends SavedData {
         final Map<UUID, Slot> members = new LinkedHashMap<>();
         final FollowPassage passage = new FollowPassage();
         boolean changed = true;
+        SquadAction held;
+        long checked = Long.MIN_VALUE;
+
+        void prepare(ServerPlayer owner, long now) {
+            var action = ActionBar.held(owner);
+            if (checked == now && held == action) return;
+            checked = now;
+            if (held == action && (action == null || now % 5 != 0 && !changed)) return;
+            held = action;
+            for (var entry : members.entrySet()) {
+                var slot = entry.getValue();
+                int score = action != null && owner.level().getEntity(entry.getKey()) instanceof DroneEntity d
+                        && d.canManage(owner) && d.power().enabled() ? Maneuver.priority(d, action) : 0;
+                if (score != slot.readiness) changed = true;
+                slot.readiness = score;
+            }
+        }
 
         void refreshArmor(DroneEntity drone, Slot slot) {
             var stack = drone.armor().getItem(0);
@@ -77,14 +95,18 @@ final class FollowSquads extends SavedData {
             if (!changed) return;
             changed = false;
             var drones = new ArrayList<>(members.values());
-            drones.sort(Comparator.comparingInt((Slot s) -> s.protection).reversed());
+            drones.sort(Comparator.comparingInt((Slot s) -> s.readiness)
+                    .thenComparingInt(s -> s.protection).reversed());
             var positions = new ArrayList<Integer>(drones.size());
             for (int i = 0; i < drones.size(); i++) positions.add(i);
-            positions.sort(Comparator.comparingInt(i -> depth(i, columns)));
+            if (held == null) positions.sort(Comparator.comparingInt(i -> depth(i, columns)));
+            else positions.sort(Comparator.comparingInt((Integer i) -> i / columns)
+                    .thenComparingDouble(i -> Math.abs(i % columns - (columns - 1) / 2.0)));
             // Preserve recruitment order among ties, including an entirely unarmored squad.
             for (int start = 0; start < drones.size();) {
                 int end = start + 1;
-                while (end < drones.size() && drones.get(end).protection == drones.get(start).protection) end++;
+                while (end < drones.size() && drones.get(end).readiness == drones.get(start).readiness
+                        && drones.get(end).protection == drones.get(start).protection) end++;
                 positions.subList(start, end).sort(null);
                 for (int i = start; i < end; i++) drones.get(i).index = positions.get(i);
                 start = end;
@@ -254,6 +276,7 @@ final class FollowSquads extends SavedData {
         }
         slot.seen = now;
         slot.lastEye = player.getEyePosition().subtract(0, DroneEntity.LENS_HEIGHT, 0);
+        squad.prepare(player, now);
         squad.arrange(columns);
         var forward = Vec3.directionFromRotation(0, player.getYRot());
         if (slot.exit != null) slot.exit.faceReturn(squad.members.values(), columns, forward);
@@ -261,6 +284,10 @@ final class FollowSquads extends SavedData {
         int row = index / columns;
         int width = Math.min(columns, squad.members.size() - row * columns);
         double lateral = (index % columns - (width - 1) / 2.0) * COLUMN_SPACING;
+        // Open a clear lane beside the player's head before the trigger is pressed.
+        if (row == 0 && slot.readiness > 0 && squad.held != SquadAction.SHEL) {
+            lateral += lateral < 0 ? -1.1 : 1.1;
+        }
         slot.forward = forward;
         slot.goal = slot.lastEye
                 .add(forward.scale(-(row + 1) * ROW_SPACING))

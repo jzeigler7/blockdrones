@@ -1,13 +1,18 @@
 package com.blockdrones.client;
 
+import java.util.LinkedHashSet;
+
 import com.blockdrones.ActionBar;
 import com.blockdrones.Blockdrones;
 import com.blockdrones.FollowCommand;
 import com.blockdrones.SquadCommand;
+import com.blockdrones.SquadAction;
 import com.blockdrones.UseGesture;
+import com.blockdrones.WallPlan;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -28,11 +33,20 @@ public final class SquadControls {
     private static BlockPos pending;
     private static int sequence;
     private static int pendingSlot;
+    private static SquadAction brush;
+    private static BlockPos previous;
+    private static BlockPos sampled;
+    private static int sampledEntity;
+    private static int brushSlot;
+    private static final LinkedHashSet<BlockPos> TRAIL = new LinkedHashSet<>();
+    private static final DustParticleOptions CHALK = new DustParticleOptions(0x6effec, 1.2F);
+    private static int heldTicks;
 
     @SubscribeEvent
     static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         GESTURE.reset();
         pending = null;
+        brush = null;
     }
 
     static int next() { return ++sequence; }
@@ -74,8 +88,18 @@ public final class SquadControls {
 
     private static void input(int action) {
         var client = Minecraft.getInstance();
-        if (active(client) && ActionHud.selected(client) != null && action == InputConstants.PRESS) {
-            ActionHud.send(ActionHud.selected(client), ActionBar.USE);
+        if (active(client) && ActionHud.selected(client) != null) {
+            var selected = ActionHud.selected(client);
+            if (action == InputConstants.PRESS) {
+                if (selected == SquadAction.WALL || selected == SquadAction.SHEL) {
+                    brush = selected;
+                    brushSlot = client.player.getInventory().getSelectedSlot();
+                    paint(client, ActionBar.BEGIN);
+                } else ActionHud.send(selected, ActionBar.USE);
+            } else if (action == InputConstants.RELEASE && brush != null) {
+                if (brush == selected && brushSlot == client.player.getInventory().getSelectedSlot()) paint(client, ActionBar.END);
+                brush = null;
+            }
         }
         if (!empty(client)) {
             GESTURE.reset();
@@ -112,9 +136,50 @@ public final class SquadControls {
         }
     }
 
+    private static void paint(Minecraft client, int phase) {
+        var sample = pick(client, phase);
+        if (phase == ActionBar.BEGIN) {
+            previous = null;
+            heldTicks = 0;
+            TRAIL.clear();
+        }
+        if (phase == ActionBar.DRAW && sample.pos().equals(sampled) && sample.entity() == sampledEntity) return;
+        sampled = sample.pos();
+        sampledEntity = sample.entity();
+        ClientPacketDistributor.sendToServer(new ActionBar.Input(brush.name(), sample));
+        // A local guide only. The server independently picks and validates each sample.
+        var pos = sample.pos();
+        if (sample.entity() != 0 || client.level.getBlockState(pos).isAir()) {
+            previous = null;
+            return;
+        }
+        if (previous != null && WallPlan.connects(previous, pos)) {
+            for (var cell : WallPlan.line(previous, pos)) mark(client, cell);
+        }
+        mark(client, pos);
+        previous = pos;
+    }
+
+    private static void mark(Minecraft client, BlockPos pos) {
+        if (TRAIL.size() < WallPlan.MAX_COLUMNS && TRAIL.add(pos)) dot(client, pos);
+    }
+
+    private static void dot(Minecraft client, BlockPos pos) {
+        client.level.addParticle(CHALK, pos.getX() + 0.5, pos.getY() + 1.08, pos.getZ() + 0.5, 0, 0, 0);
+    }
+
     @SubscribeEvent
     static void tick(ClientTickEvent.Post event) {
         var client = Minecraft.getInstance();
+        if (brush != null) {
+            if (!active(client) || ActionHud.selected(client) != brush
+                    || brushSlot != client.player.getInventory().getSelectedSlot()) brush = null;
+            else if (++heldTicks > WallPlan.MAX_TICKS) brush = null;
+            else {
+                paint(client, ActionBar.DRAW);
+                if (heldTicks % 5 == 0) for (var pos : TRAIL) dot(client, pos);
+            }
+        }
         if (!GESTURE.pending()) return;
         if (!empty(client) || client.player.getInventory().getSelectedSlot() != pendingSlot) GESTURE.reset();
         else send(client, GESTURE.poll(Util.getMillis()));

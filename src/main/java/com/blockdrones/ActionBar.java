@@ -16,11 +16,23 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /** Session-local shortcuts overlay empty slots. They never enter inventory or a container menu. */
 public final class ActionBar {
+    public static final int BEGIN = -3, DRAW = -4, END = -5;
     public static final int BIND = 0, REMOVE = -1, USE = -2;
     private static final SquadAction[] ACTIONS = SquadAction.values();
     private static final Map<ServerPlayer, ActionBar> BARS = new WeakHashMap<>();
     private final SquadAction[] slots = new SquadAction[9];
+    private boolean locked;
     private int nextUse;
+    private WallPlan.Stroke stroke;
+
+    static ActionBar session(ServerPlayer player) {
+        return BARS.computeIfAbsent(player, ignored -> new ActionBar());
+    }
+
+    static SquadAction held(ServerPlayer player) {
+        var bar = BARS.get(player);
+        return bar == null || !player.getMainHandItem().isEmpty() ? null : bar.slots[player.getInventory().getSelectedSlot()];
+    }
 
     public record Input(String code, SquadCommand target) implements CustomPacketPayload {
         static final Type<Input> TYPE = new Type<>(Identifier.fromNamespaceAndPath(Blockdrones.MOD_ID, "action"));
@@ -35,6 +47,8 @@ public final class ActionBar {
                 ByteBufCodecs.VAR_LONG, State::slots, ByteBufCodecs.VAR_INT, State::select, State::new);
         @Override public Type<State> type() { return TYPE; }
 
+        public boolean locked() { return (slots & 1L << 40) != 0; }
+
         public SquadAction at(int slot) {
             int id = (int) (slots >>> (4 * slot) & 15);
             return id == 0 || id > ACTIONS.length ? null : ACTIONS[id - 1];
@@ -47,9 +61,9 @@ public final class ActionBar {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(State.TYPE, State.CODEC).playToServer(Input.TYPE, Input.CODEC, (input, context) -> {
+        event.registrar("2").playToClient(State.TYPE, State.CODEC).playToServer(Input.TYPE, Input.CODEC, (input, context) -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
-            var bar = BARS.computeIfAbsent(player, ignored -> new ActionBar());
+            var bar = session(player);
             var result = bar.handle(player, input);
             if (!result.isEmpty()) player.sendOverlayMessage(Component.literal(result));
         });
@@ -57,8 +71,15 @@ public final class ActionBar {
 
     static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        DefenseShell.tick(player);
         var bar = BARS.get(player);
-        if (bar != null && bar.refresh(player)) bar.sync(player, -1);
+        if (bar == null) return;
+        boolean active = DefenseShell.active(player);
+        if (bar.refresh(player) || active != bar.locked) {
+            bar.locked = active;
+            bar.sync(player, -1);
+        }
+        if (bar.stroke != null && !bar.stroke.valid(player, held(player))) bar.stroke = null;
     }
 
     boolean refresh(ServerPlayer player) {
@@ -73,7 +94,7 @@ public final class ActionBar {
     }
 
     State state(int select) {
-        long value = 0;
+        long value = locked ? 1L << 40 : 0;
         for (int i = 0; i < slots.length; i++) {
             if (slots[i] != null) value |= (long) (1 + slots[i].ordinal()) << (4 * i);
         }
@@ -103,6 +124,7 @@ public final class ActionBar {
         if (action == null) return "Unknown action";
         if (refresh(player)) sync(player, -1);
         if (target.gesture() == BIND) {
+            stroke = null;
             int slot = bind(player, action);
             if (slot < 0) return "Hotbar full";
             player.getInventory().setSelectedSlot(slot);
@@ -112,9 +134,27 @@ public final class ActionBar {
         int slot = player.getInventory().getSelectedSlot();
         if (slots[slot] != action || !player.getMainHandItem().isEmpty()) return "Select the action again";
         if (target.gesture() == REMOVE) {
+            stroke = null;
             slots[slot] = null;
             sync(player, -1);
             return "Removed " + action.title;
+        }
+        if (action == SquadAction.WALL || action == SquadAction.SHEL) {
+            if (target.gesture() == BEGIN) {
+                stroke = new WallPlan.Stroke(player, action);
+                stroke.sample(player, target);
+                return "";
+            }
+            if (target.gesture() == DRAW || target.gesture() == END) {
+                if (stroke == null || !stroke.valid(player, action)) return "";
+                stroke.sample(player, target);
+                if (target.gesture() == DRAW) return "";
+                var completed = stroke;
+                stroke = null;
+                if (player.tickCount < nextUse) return "";
+                nextUse = player.tickCount + 3;
+                return completed.finish(player, target);
+            }
         }
         if (target.gesture() != USE || player.tickCount < nextUse) return "";
         nextUse = player.tickCount + 3;
