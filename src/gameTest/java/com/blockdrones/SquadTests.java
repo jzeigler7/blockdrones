@@ -324,6 +324,177 @@ final class SquadTests {
         test.succeed();
     }
 
+    private static java.util.List<DroneEntity> helpers(GameTestHelper test, ServerPlayer owner, int count) {
+        var group = new java.util.ArrayList<DroneEntity>();
+        for (int i = 0; i < count; i++) {
+            var d = member(test, owner);
+            d.snapTo(owner.position().add(i * 2 - 2, 1, -3), 0, 0);
+            d.power().inventory().setItem(2, LaserTests.module(Family.EXTRACTION, 5));
+            d.power().inventory().setItem(3, LaserTests.module(Family.AGRICULTURAL, 5));
+            group.add(d);
+        }
+        return group;
+    }
+
+    // Both candidates start closer than the equipped crew. Neither can join.
+    private static java.util.List<DroneEntity> unsuitable(GameTestHelper test, ServerPlayer owner) {
+        var empty = member(test, owner);
+        empty.snapTo(owner.position().add(-5, 1, 3), 0, 0);
+        var full = member(test, owner);
+        full.snapTo(owner.position().add(5, 1, 3), 0, 0);
+        var cargo = full.power().inventory();
+        cargo.setItem(1, LaserTests.module(Family.EXTRACTION, 5));
+        cargo.setItem(2, LaserTests.module(Family.AGRICULTURAL, 5));
+        for (int slot = 3; slot < cargo.getContainerSize(); slot++) cargo.setItem(slot, new ItemStack(Items.DIRT, 64));
+        return java.util.List.of(empty, full);
+    }
+
+    private static void stillFollowing(GameTestHelper test, java.util.List<DroneEntity> drones) {
+        for (var drone : drones) {
+            test.assertTrue(drone.following() && drone.order == null, "skip full and unequipped followers");
+            drone.discard();
+        }
+    }
+
+    private static void complete(GameTestHelper test, ServerPlayer owner, java.util.List<DroneEntity> group) {
+        for (int t = 0; t < 1500 && group.stream().anyMatch(d -> d.order != null); t++) {
+            for (var d : group) {
+                if (d.order == null) continue;
+                d.travel(Vec3.ZERO);
+                if (d.order != null) d.order.tick(d, owner);
+                if (d.emitter.green > 0) d.emitter.green--;
+            }
+        }
+        test.assertTrue(group.stream().allMatch(d -> d.order == null), "finite team job " +
+                group.stream().map(d -> d.position().subtract(owner.position()) + " " +
+                        (d.order == null ? "done" : d.order.goal.subtract(owner.position()))).toList());
+    }
+
+    static void reinforceFarm(GameTestHelper test) {
+        var owner = owner(test);
+        var level = owner.level();
+        var extras = unsuitable(test, owner);
+        var group = helpers(test, owner, 3);
+        var base = owner.blockPosition().south(9);
+        var carrot = (CropBlock) Blocks.CARROTS;
+        var beds = BlockPos.betweenClosed(base.west(3), base.east(3).south(2));
+        for (var pos : beds) {
+            level.setBlockAndUpdate(pos.below(), Blocks.FARMLAND.defaultBlockState());
+            level.setBlockAndUpdate(pos, carrot.getStateForAge(7));
+        }
+        for (int i = 1; i <= 3; i++) {
+            String result = aim(owner, base, SquadCommand.TAP).handle(owner);
+            test.assertTrue(group.stream().filter(d -> d.order != null && !d.following()).count() == i, "farm " + i + " " + result);
+        }
+        aim(owner, base, SquadCommand.TAP).handle(owner);
+        stillFollowing(test, extras);
+        // Require every farmer to wait for the other exposed beds before
+        // using its first meal. A single dose cannot fully regrow a carrot.
+        for (var d : group) d.power().inventory().setItem(5, new ItemStack(Items.BONE_MEAL));
+        boolean fertilized = false;
+        for (int t = 0; t < 900 && !fertilized; t++) {
+            for (var d : group) {
+                if (d.order == null) continue;
+                d.travel(Vec3.ZERO);
+                d.order.tick(d, owner);
+                if (d.emitter.green > 0) d.emitter.green--;
+                if (d.power().inventory().countItem(Items.BONE_MEAL) == 0) {
+                    for (var pos : beds) test.assertTrue(level.getBlockState(pos).is(Blocks.CARROTS), "cover entire patch before growth");
+                    fertilized = true;
+                }
+            }
+        }
+        test.assertTrue(fertilized, "crew reached bone meal stage");
+        complete(test, owner, group);
+        int cuts = 0;
+        for (var d : group) {
+            int wear = d.emitter.modules.getItem(Family.AGRICULTURAL.ordinal()).getDamageValue();
+            test.assertTrue(wear > 0 && !d.following(), "each farmer harvested and idled");
+            cuts += wear;
+        }
+        test.assertTrue(cuts == 21, "exactly one cut per ripe bed " + cuts);
+        for (var pos : beds) {
+            test.assertTrue(!SquadOrder.claimed(level, pos) && level.getBlockState(pos).is(Blocks.CARROTS)
+                    && !SquadCommand.mature(level.getBlockState(pos)), "replanted " + pos);
+            level.removeBlock(pos, false);
+            level.removeBlock(pos.below(), false);
+        }
+        group.forEach(DroneEntity::discard);
+        test.succeed();
+    }
+
+    static void reinforceLog(GameTestHelper test) {
+        var owner = owner(test);
+        var level = owner.level();
+        var extras = unsuitable(test, owner);
+        var group = helpers(test, owner, 3);
+        var base = owner.blockPosition().south(10);
+        for (int h = 0; h < 5; h++) level.setBlockAndUpdate(base.above(h), Blocks.OAK_LOG.defaultBlockState());
+        for (var cell : BlockPos.betweenClosed(base.offset(-2,4,-2), base.offset(2,6,2))) {
+            if (level.isEmptyBlock(cell)) level.setBlockAndUpdate(cell, Blocks.OAK_LEAVES.defaultBlockState());
+        }
+        for (int i = 1; i <= 3; i++) {
+            String result = aim(owner, base.above(i == 3 ? 2 : 1), SquadCommand.TAP).handle(owner);
+            test.assertTrue(group.stream().filter(d -> d.order != null && !d.following()).count() == i, "log " + i + " " + result);
+        }
+        aim(owner, base.above(), SquadCommand.TAP).handle(owner);
+        stillFollowing(test, extras);
+        complete(test, owner, group);
+        for (var d : group) {
+            test.assertTrue(!d.following() && d.emitter.modules.getItem(Family.EXTRACTION.ordinal()).getDamageValue()
+                    + d.emitter.modules.getItem(Family.AGRICULTURAL.ordinal()).getDamageValue() > 0, "each logger cut and idled");
+        }
+        test.assertTrue(group.stream().mapToInt(d -> d.power().inventory().countItem(Items.OAK_LOG)).sum() == 5,
+                "recover all five logs " + group.stream().map(d -> d.power().inventory().countItem(Items.OAK_LOG)).toList());
+        for (var cell : BlockPos.betweenClosed(base.offset(-2,0,-2), base.offset(2,6,2))) {
+            test.assertTrue(level.isEmptyBlock(cell) && !SquadOrder.claimed(level, cell), "trim and release " + cell.subtract(base));
+        }
+        group.forEach(DroneEntity::discard);
+        test.succeed();
+    }
+
+    static void reinforceWall(GameTestHelper test) {
+        var owner = owner(test);
+        var level = owner.level();
+        var extras = unsuitable(test, owner);
+        var group = helpers(test, owner, 5);
+        var base = owner.blockPosition().south(13);
+        var wall = BlockPos.betweenClosed(base.west(), base.east().above(3));
+        for (var pos : BlockPos.betweenClosed(base.offset(-3,-1,-3), base.offset(3,-1,3))) {
+            level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        }
+        for (var pos : wall) level.setBlockAndUpdate(pos, Blocks.COBBLESTONE.defaultBlockState());
+        var bar = new ActionBar();
+        owner.getInventory().setSelectedSlot(bar.bind(owner, SquadAction.RCLW));
+        for (int count = 3; count <= 5; count++) {
+            if (count == 5) {
+                for (int t = 0; t < 120 && !level.isEmptyBlock(base.above(3)); t++) {
+                    for (var drone : group) {
+                        if (drone.order == null) continue;
+                        drone.travel(Vec3.ZERO);
+                        drone.order.tick(drone, owner);
+                        if (drone.emitter.green > 0) drone.emitter.green--;
+                    }
+                }
+                test.assertTrue(level.isEmptyBlock(base.above(3)), "join after the first cuts");
+            }
+            var input = new ActionBar.Input("RCLW", aim(owner, base.above(), ActionBar.USE));
+            String result = bar.handle(owner, input);
+            test.assertTrue(bar.handle(owner, input).isEmpty(), "discard duplicate sequence");
+            test.assertTrue(group.stream().filter(d -> d.order != null).count() == count, "wall " + count + " " + result);
+        }
+        bar.handle(owner, new ActionBar.Input("RCLW", aim(owner, base.above(), ActionBar.USE)));
+        stillFollowing(test, extras);
+        complete(test, owner, group);
+        test.assertTrue(group.stream().allMatch(d -> d.following()
+                && d.emitter.modules.getItem(Family.EXTRACTION.ordinal()).getDamageValue() > 0), "all cutters participated "
+                + group.stream().map(d -> d.emitter.modules.getItem(0).getDamageValue() + " at " + d.position().subtract(owner.position())).toList()
+                + " left " + java.util.stream.StreamSupport.stream(wall.spliterator(), false).filter(pos -> !level.isEmptyBlock(pos)).count());
+        test.assertTrue(group.stream().mapToInt(d -> d.power().inventory().countItem(Items.COBBLESTONE)).sum() == 12, "12 drops");
+        group.forEach(DroneEntity::discard);
+        test.succeed();
+    }
+
     static void field(GameTestHelper test) {
         var p = owner(test);
         var d = member(test, p);

@@ -25,6 +25,7 @@ import net.neoforged.neoforge.event.level.BlockDropsEvent;
 /** A wall has one reservation and pickup list. Each member aims and pays independently. */
 final class RecycleJob {
     private static final int MAX_WORKERS = 8;
+    private static final int REINFORCED_LIMIT = 16;
     private final UUID id = UUID.randomUUID();
     private final List<Cell> claimed;
     private final List<Cell> pending;
@@ -40,7 +41,7 @@ final class RecycleJob {
         final DropSweep pickup = new DropSweep(drops);
         final Set<Cell> blocked = new HashSet<>();
         Cell target;
-        int attempts;
+        int attempts, flank;
         boolean waiting;
     }
 
@@ -59,12 +60,23 @@ final class RecycleJob {
     static String assign(ServerPlayer owner, HitResult hit) {
         if (!(hit instanceof BlockHitResult block) || !owner.mayBuild()) return "Aim at a wall";
         var level = owner.level();
+        var squad = FollowSquads.get(level);
+        // A partly dismantled legacy panel may no longer be rectangular.
+        // Join its existing reservation before attempting recognition again.
+        var claim = SquadOrder.claimant(level, block.getBlockPos());
+        if (claim != null) {
+            for (var member : squad.members(owner, true)) {
+                if (member.order == null || member.order.action == null) continue;
+                var job = member.order.action.recycling;
+                if (job != null && job.id.equals(claim)) return job.reinforce(owner, block);
+            }
+            return "Wall already assigned";
+        }
         var history = WallHistory.get(level);
         var cells = history.identify(owner, block);
         if (cells.isEmpty()) return "No recognizable wall here";
         if (cells.stream().anyMatch(c -> SquadOrder.claimed(level, c.pos()))) return "Wall already assigned";
         var materials = cells.stream().map(Cell::state).distinct().toList();
-        var squad = FollowSquads.get(level);
         var members = squad.available(owner);
         // A wall can still have builders waiting for a clear shot. Make
         // those same drones eligible without interrupting other projects.
@@ -93,15 +105,35 @@ final class RecycleJob {
         var job = new RecycleJob(cells, face, history.matches(cells.getFirst(), true));
         builders.forEach(DroneEntity::cancelOrder);
         for (var cell : cells) SquadOrder.claim(level, job.id, cell.pos());
-        for (var drone : crew) {
-            var action = new Maneuver(SquadAction.RCLW, drone.position());
-            action.recycling = job;
-            var worker = job.new Worker();
-            job.workers.put(drone.getUUID(), worker);
-            job.collectors.add(worker.pickup);
-            SquadOrder.temporary(drone, action, drone.position());
-        }
+        crew.forEach(job::enlist);
         return "Recycle " + cells.size() + " blocks with " + crew.size() + " drones";
+    }
+
+    private void enlist(DroneEntity drone) {
+        var action = new Maneuver(SquadAction.RCLW, drone.position());
+        action.recycling = this;
+        var worker = new Worker();
+        workers.put(drone.getUUID(), worker);
+        collectors.add(worker.pickup);
+        SquadOrder.temporary(drone, action, drone.position());
+    }
+
+    private String reinforce(ServerPlayer owner, BlockHitResult hit) {
+        if (workers.size() >= REINFORCED_LIMIT || pending.isEmpty()
+                || workers.size() >= claimed.size() - removed) return "All cuts covered";
+        var materials = pending.stream().map(Cell::state).distinct().toList();
+        var drone = FollowSquads.get(owner.level()).available(owner).stream()
+                .filter(d -> d.power().estimate(owner.level(), d.blockPosition()).freeSlots() > 0
+                        && materials.stream().anyMatch(state -> capable(d, state)))
+                .min(Comparator.comparingDouble(d -> d.distanceToSqr(hit.getLocation()))).orElse(null);
+        if (drone == null) return "No available recycler with cargo space and the right tool";
+        enlist(drone);
+        // The front lanes are already occupied. Reserve a cut immediately
+        // and bring the reinforcement in from its nearest outside shoulder.
+        var worker = workers.get(drone.getUUID());
+        worker.flank = drone.position().subtract(hit.getLocation()).dot(face.getClockWise().getUnitVec3()) < 0 ? -3 : 3;
+        if (!collecting) worker.target = next(drone, worker);
+        return "BD-" + drone.getDroneNumber() + " joined RCLW  " + workers.size() + " drones";
     }
 
     void release(DroneEntity drone) {
@@ -180,7 +212,11 @@ final class RecycleJob {
             default -> face.getCounterClockWise();
         };
         for (int distance = 3; distance <= 5; distance++) {
-            var goal = Vec3.atBottomCenterOf(worker.target.pos().relative(side, distance).above(2));
+            var offset = worker.target.pos().relative(side, distance).above(2);
+            if (worker.flank != 0 && worker.attempts == 1) {
+                offset = offset.relative(side.getClockWise(), worker.flank);
+            }
+            var goal = Vec3.atBottomCenterOf(offset);
             if (SquadOrder.vacant(level, goal) && SquadOrder.approach(drone, goal)) {
                 order.goal = goal;
                 break;
@@ -202,6 +238,11 @@ final class RecycleJob {
                 reason = null;
             }
         }
+    }
+
+    boolean pursuing(DroneEntity drone) {
+        var worker = workers.get(drone.getUUID());
+        return collecting && worker != null && worker.pickup.pursuing();
     }
 
     private void waitAbove(SquadOrder order, DroneEntity drone) {
@@ -238,6 +279,7 @@ final class RecycleJob {
         var level = owner.level();
         var worker = workers.get(drone.getUUID());
         if (worker == null) return;
+        if (worker.target != null && drone.emitter.green > 0) return;
         if (worker.target == null && !worker.waiting && !collecting && !pending.isEmpty()) {
             if (drone.emitter.green > 0) return;
             if (!worker.pickup.full() && drone.power().estimate(level, drone.blockPosition()).freeSlots() > 0) {

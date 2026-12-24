@@ -36,8 +36,8 @@ final class SquadOrder {
     Maneuver action;
     private final FollowFlight flight = new FollowFlight();
     private FollowFlight.LocalRoute approachRoute;
-    private final HarvestJob work;
-    private final LogJob logging;
+    final HarvestJob work;
+    final LogJob logging;
     Vec3 goal;
     private Vec3 sight;
     private int ticks, lost;
@@ -59,14 +59,20 @@ final class SquadOrder {
     }
 
     static boolean claimed(ServerLevel level, Object key) {
-        return CLAIMS.getOrDefault(level, Map.of()).containsKey(key);
+        return claimant(level, key) != null;
+    }
+
+    static UUID claimant(ServerLevel level, Object key) {
+        return CLAIMS.getOrDefault(level, Map.of()).get(key);
     }
 
     boolean reserve(DroneEntity drone) {
         var level = (ServerLevel) drone.level();
         var id = drone.getUUID();
         Object key = victim == null ? origin : victim;
+        if (logging != null && logging.assisting()) return logging.reserve(drone, origin);
         if (!claim(level, id, key)) return false;
+        if (work != null) work.reserve(drone, origin);
         if (logging != null && !logging.reserve(drone, origin)) {
             unclaim(level, id, key);
             return false;
@@ -81,6 +87,7 @@ final class SquadOrder {
 
     void release(DroneEntity drone) {
         if (logging != null) logging.release(drone, origin);
+        if (work != null) work.release(drone, origin);
         if (action != null && action.planting != null) action.planting.release(drone);
         if (action != null && action.wall != null) action.wall.release(drone);
         if (action != null && action.recycling != null) action.recycling.release(drone);
@@ -136,14 +143,30 @@ final class SquadOrder {
 
     static String assign(ServerPlayer player, Kind kind, BlockPos pos, LivingEntity mob) {
         var level = player.level();
-        if (claimed(level, mob == null ? pos : mob.getUUID())) return "Target already assigned";
-        var state = level.getBlockState(pos);
         boolean tree = kind == Kind.LOG || kind == Kind.LOG_AREA;
+        var claim = claimant(level, mob == null ? pos : mob.getUUID());
+        DroneEntity lead = null;
+        HarvestJob patch = null;
+        if (claim != null) {
+            if (!(level.getEntity(claim) instanceof DroneEntity busy) || !busy.canManage(player)
+                    || busy.order == null) return "Target already assigned";
+            if (kind == Kind.FARM_CROPS && busy.order.kind == kind) {
+                var bed = HarvestJob.nearbyBed(player, pos);
+                if (bed == null) return "No other visible ripe crop";
+                patch = busy.order.work;
+                pos = bed;
+            } else if (tree && busy.order.logging != null && busy.order.logging.accepts(pos, level.getBlockState(pos))) lead = busy;
+            else return "Target already assigned";
+        } else if (tree) {
+            lead = LogJob.leader(player, pos, level.getBlockState(pos));
+        }
+        var state = level.getBlockState(pos);
         if ((tree || kind == Kind.MINE || kind == Kind.FARM_CROPS) && (!player.mayBuild()
                 || state.getDestroySpeed(level, pos) < 0 || state.hasBlockEntity())) return "Cannot harvest here";
         Vec3 goal = Vec3.atBottomCenterOf(pos.above(kind == Kind.DOCK ? 1 : 2));
         if (tree) {
-            goal = LogJob.approach(level, player.position(), pos);
+            goal = lead == null ? LogJob.approach(level, player.position(), pos)
+                    : lead.order.logging.station(level, lead.order.goal);
             if (goal == null) return "No clear approach to trunk";
         } else if (mob == null && !vacant(level, goal)) {
             if (kind == Kind.DOCK) return "Tripod occupied or blocked";
@@ -151,6 +174,7 @@ final class SquadOrder {
             if (!vacant(level, goal) || kind == Kind.MINE || kind == Kind.FARM_CROPS) return "No clear hover space";
         }
         var order = new SquadOrder(kind, pos, mob == null ? null : mob.getUUID(), goal, state);
+        if (lead != null) order.logging.assist(lead, goal);
         var members = FollowSquads.get(level).available(player);
         Comparator<DroneEntity> rank = Comparator.comparingDouble(d -> order.combat() ? -armor(d) - d.getHealth()
                 : order.work == null && !tree ? 0 : -d.power().estimate(level, d.blockPosition()).freeSlots());
@@ -159,6 +183,7 @@ final class SquadOrder {
         for (var drone : members) {
             if (!order.ready(drone, player, mob)) continue;
             if (!order.reserve(drone)) return "Target already assigned";
+            if (patch != null) order.work.join(patch);
             if (order.combat()) DirectiveEquipment.module(drone, Family.COMBAT, stack -> order.sufficient(drone, stack));
             if (mob != null) order.sight = mob.getBoundingBox().getCenter();
             drone.leaveSquad();
@@ -181,6 +206,17 @@ final class SquadOrder {
         if (action != null && !drone.following()) return Vec3.ZERO;
         if (drone.emitter.aim > 0 || drone.position().closerThan(goal, shielding() ? 1E-6 : 0.001)) return Vec3.ZERO;
         if (shielding()) return action.shell.step(drone, level, goal);
+        // A line of collectors hovering shoulder to shoulder can block
+        // every horizontal approach to the last item. Use the clear space
+        // below them instead of waiting to align exactly over it.
+        if (action != null && action.recycling != null && action.recycling.pursuing(drone) && goal.y < drone.getY()) {
+            var delta = goal.subtract(drone.position());
+            double step = DronePower.Drive.FAST.step;
+            var direct = delta.length() <= step ? delta : delta.normalize().scale(step);
+            if (FollowFlight.clear(drone, level, direct)) return direct;
+            var down = new Vec3(0, Math.max(-step, delta.y), 0);
+            if (FollowFlight.clear(drone, level, down)) return down;
+        }
         Vec3 destination = goal;
         // First clear the plate, crop or owner's head. Descend only over the destination.
         if (goal.y < drone.getY() && goal.subtract(drone.position()).horizontalDistance() > 0.01) {

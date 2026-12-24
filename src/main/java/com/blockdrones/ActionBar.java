@@ -185,7 +185,7 @@ public final class ActionBar {
                 return completed.finish(player, target);
             }
         }
-        if (target.gesture() != USE || player.tickCount < nextUse) return "";
+        if (target.gesture() != USE || action != SquadAction.RCLW && player.tickCount < nextUse) return "";
         nextUse = player.tickCount + 3;
         return Maneuver.activate(player, action, target);
     }

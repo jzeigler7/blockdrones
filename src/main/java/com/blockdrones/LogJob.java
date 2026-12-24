@@ -5,10 +5,12 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.UUID;
 
 import com.blockdrones.DroneModule.Family;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -39,11 +41,57 @@ final class LogJob {
     private int cursor;
     private boolean reserved;
     private BlockPos resume;
+    private UUID leader;
+    private BlockPos station;
+
+    private record LoggingStation(BlockPos pos) {}
 
     LogJob(BlockPos pos, BlockState state, boolean area) {
         root = target = pos;
         species = state;
         this.area = area;
+    }
+
+    boolean assisting() {
+        return leader != null;
+    }
+
+    boolean accepts(BlockPos pos, BlockState state) {
+        return state.is(species.getBlock()) && !assisting() && phase != Phase.COLLECT && phase != Phase.SEARCH
+                && (root.equals(pos) || target.equals(pos) || logs.contains(pos)
+                || root.getX() == pos.getX() && root.getZ() == pos.getZ() && Math.abs(root.getY() - pos.getY()) <= 40);
+    }
+
+    // Check reservations along this trunk, without reading hidden wood.
+    static DroneEntity leader(ServerPlayer owner, BlockPos pos, BlockState state) {
+        var level = owner.level();
+        for (int delta = 1; delta <= 40; delta++) {
+            for (int offset : new int[]{-delta, delta}) {
+                var id = SquadOrder.claimant(level, pos.above(offset));
+                if (id != null && level.getEntity(id) instanceof DroneEntity drone && drone.canManage(owner)
+                        && drone.order != null && drone.order.logging != null && drone.order.logging.accepts(pos, state)) return drone;
+            }
+        }
+        return null;
+    }
+
+    Vec3 station(ServerLevel level, Vec3 approach) {
+        for (int radius = 3; radius <= 4; radius++) {
+            for (var side : Direction.Plane.HORIZONTAL) {
+                var cell = root.relative(side, radius);
+                var goal = Vec3.atBottomCenterOf(cell);
+                if (goal.closerThan(approach, 2.1) || SquadOrder.claimed(level, new LoggingStation(cell))) continue;
+                if (SquadOrder.vacant(level, goal)) return goal;
+            }
+        }
+        return null;
+    }
+
+    void assist(DroneEntity forester, Vec3 goal) {
+        leader = forester.getUUID();
+        station = BlockPos.containing(goal);
+        root = forester.order.logging.root;
+        species = forester.order.logging.species;
     }
 
     static Vec3 approach(ServerLevel level, Vec3 from, BlockPos pos) {
@@ -86,12 +134,17 @@ final class LogJob {
     }
 
     boolean reserve(DroneEntity drone, BlockPos origin) {
+        if (assisting()) return SquadOrder.claim((ServerLevel) drone.level(), drone.getUUID(), new LoggingStation(station));
         if (phase == Phase.BASE || phase == Phase.SEARCH || root.equals(origin)) return true;
         reserved = SquadOrder.claim((ServerLevel) drone.level(), drone.getUUID(), root);
         return reserved;
     }
 
     void release(DroneEntity drone, BlockPos origin) {
+        if (assisting()) {
+            SquadOrder.unclaim((ServerLevel) drone.level(), drone.getUUID(), new LoggingStation(station));
+            return;
+        }
         if (reserved && !root.equals(origin)) SquadOrder.unclaim((ServerLevel) drone.level(), drone.getUUID(), root);
         reserved = false;
     }
@@ -275,7 +328,59 @@ final class LogJob {
         if (cursor >= 256) order.stop(drone, owner, null);
     }
 
+    private void help(SquadOrder order, DroneEntity drone, ServerPlayer owner) {
+        var level = owner.level();
+        if (!(level.getEntity(leader) instanceof DroneEntity forester) || !forester.canManage(owner)
+                || forester.order == null || forester.order.logging == null || forester.order.logging.assisting()) {
+            phase = Phase.COLLECT;
+            return;
+        }
+        var job = forester.order.logging;
+        if (job.phase == Phase.SEARCH || job.phase == Phase.COLLECT || job.cut.size() >= MAX_CELLS
+                || !job.species.is(species.getBlock()) || !ready(drone)
+                || drone.power().estimate(level, drone.blockPosition()).freeSlots() == 0
+                || drone.emitter.green == 0 && drops.needsPickup(drone, owner)) {
+            phase = Phase.COLLECT;
+            return;
+        }
+        // One drone opens and occupies the shaft. Helpers cut from separate
+        // side stations and only work on the lead's observed tree.
+        if (job.phase != Phase.CUT || !drone.position().closerThan(order.goal, 0.001)) return;
+        phase = Phase.CUT;
+        var queue = job.logs.isEmpty() ? job.leaves : job.logs;
+        if (!queue.contains(target) || !drone.lensPivot().closerThan(Vec3.atCenterOf(target), LaserRay.GREEN)
+                || !target.equals(first(drone, level, target))) {
+            if (cursor++ % 4 != 0) return;
+            var next = queue.stream().limit(64)
+                    .filter(p -> drone.lensPivot().closerThan(Vec3.atCenterOf(p), LaserRay.GREEN)
+                            && p.equals(first(drone, level, p)))
+                    .min(Comparator.comparingDouble(p -> drone.angularDistance(Vec3.atCenterOf(p).subtract(drone.lensPivot()))))
+                    .orElse(null);
+            if (next == null) return;
+            target = next;
+        }
+        if (job.leaves.contains(target)) leaves.add(target);
+        if (!chop(order, drone, owner)) return;
+        // Publish a successful real cut before the next chassis ticks. A
+        // teammate can then aim elsewhere without paying twice for the block.
+        job.logs.remove(target);
+        job.leaves.remove(target);
+        job.cut.add(target);
+        if (wood.contains(target)) job.wood.add(target);
+        job.observe(drone, level, target);
+        job.observe(forester, level, target);
+        forester.order.progress();
+    }
+
     void tick(SquadOrder order, DroneEntity drone, ServerPlayer owner) {
+        if (assisting()) {
+            if (phase != Phase.COLLECT) help(order, drone, owner);
+            if (phase == Phase.COLLECT) {
+                drone.levelPitch();
+                if (drops.collect(order, drone, owner)) order.stop(drone, owner, drops.full() ? "Cargo full" : null);
+            }
+            return;
+        }
         if (phase == Phase.COLLECT || phase == Phase.SEARCH) drone.levelPitch();
         if (phase == Phase.COLLECT) {
             if (!drops.collect(order, drone, owner)) return;
@@ -305,6 +410,10 @@ final class LogJob {
 
     void save(ValueOutput out) {
         out.store("OrderBlock", BlockState.CODEC, species);
+        if (assisting()) {
+            out.store("TreeLeader", UUIDUtil.CODEC, leader);
+            out.store("TreeStation", BlockPos.CODEC, station);
+        }
         if (resume != null) out.store("TreeResume", BlockPos.CODEC, resume);
         out.store("TreeRoot", BlockPos.CODEC, root);
         out.store("TreeTarget", BlockPos.CODEC, target);
@@ -318,6 +427,8 @@ final class LogJob {
     }
 
     void load(ValueInput in) {
+        station = in.read("TreeStation", BlockPos.CODEC).orElse(null);
+        if (station != null) leader = in.read("TreeLeader", UUIDUtil.CODEC).orElse(null);
         resume = in.read("TreeResume", BlockPos.CODEC).orElse(null);
         root = in.read("TreeRoot", BlockPos.CODEC).orElse(root);
         target = in.read("TreeTarget", BlockPos.CODEC).orElse(root);

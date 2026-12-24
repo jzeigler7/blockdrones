@@ -9,6 +9,7 @@ import java.util.List;
 import com.blockdrones.DroneModule.Family;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -24,6 +25,7 @@ import net.neoforged.neoforge.event.level.BlockDropsEvent;
 /** Observe a small connected patch from above. Pick up only drops of this particular cut. */
 final class HarvestJob {
     private final boolean farm;
+    private Set<HarvestJob> field = new HashSet<>();
     private final Set<BlockPos> visited = new HashSet<>();
     private final ArrayDeque<BlockPos> pending = new ArrayDeque<>();
     private static final int BATCH = 96;
@@ -42,6 +44,69 @@ final class HarvestJob {
         this.expected = expected;
         this.farm = farm;
         visited.add(pos);
+    }
+
+    // A second click on the same plant starts at another visible bed in the
+    // connected patch. Never scan through intervening terrain or other crops.
+    static BlockPos nearbyBed(ServerPlayer owner, BlockPos start) {
+        var level = owner.level();
+        var seen = new HashSet<BlockPos>();
+        var queue = new ArrayDeque<BlockPos>();
+        seen.add(start);
+        queue.add(start);
+        while (!queue.isEmpty() && seen.size() < PATCH) {
+            var from = queue.remove();
+            for (var side : Direction.Plane.HORIZONTAL) {
+                var cell = from.relative(side);
+                if (!seen.add(cell) || !level.isLoaded(cell) || !level.getWorldBorder().isWithinBounds(cell)) continue;
+                for (double y : new double[]{0.87, 0.49, 0.02}) {
+                    var ray = new LaserRay(owner.getEyePosition(), Vec3.atBottomCenterOf(cell).add(0, y, 0));
+                    if (!ray.start().closerThan(ray.end(), FollowCommand.RANGE) || !ray.loaded(level, 0)) break;
+                    if (!(ray.trace(level, owner) instanceof BlockHitResult hit)
+                            || hit.getType() != HitResult.Type.BLOCK || !cell.equals(hit.getBlockPos())) continue;
+                    var state = level.getBlockState(cell);
+                    if (!(state.getBlock() instanceof CropBlock) || !owner.mayInteract(level, cell)) break;
+                    if (SquadCommand.mature(state) && !SquadOrder.claimed(level, cell)
+                            && SquadOrder.vacant(level, Vec3.atBottomCenterOf(cell.above(2)))) return cell;
+                    queue.add(cell);
+                    break;
+                }
+            }
+        }
+        return null;
+    }
+
+    void reserve(DroneEntity drone, BlockPos origin) {
+        if (!farm) return;
+        var level = (ServerLevel) drone.level();
+        // Neighbors share phase boundaries, but keep their own cargo, wear
+        // and saved beds. Rebuild the group from reservations on load.
+        field.add(this);
+        for (var side : Direction.Plane.HORIZONTAL) {
+            var id = SquadOrder.claimant(level, origin.relative(side));
+            if (id != null && level.getEntity(id) instanceof DroneEntity other && drone.sameOwner(other)
+                    && other.order != null && other.order.kind == SquadOrder.Kind.FARM_CROPS) {
+                join(other.order.work);
+            }
+        }
+        for (var bed : beds) SquadOrder.claim(level, drone.getUUID(), bed);
+        if (phase == Phase.CUT && !origin.equals(pos)) SquadOrder.claim(level, drone.getUUID(), pos);
+    }
+
+    void join(HarvestJob neighbor) {
+        if (neighbor.field == field) return;
+        var joined = neighbor.field;
+        joined.addAll(field);
+        for (var member : field) member.field = joined;
+    }
+
+    void release(DroneEntity drone, BlockPos origin) {
+        if (!farm) return;
+        field.remove(this);
+        var level = (ServerLevel) drone.level();
+        for (var cell : visited) {
+            if (!cell.equals(origin)) SquadOrder.unclaim(level, drone.getUUID(), cell);
+        }
     }
 
     private LaserHarvest candidate(ItemStack stack, Family family) {
@@ -89,7 +154,7 @@ final class HarvestJob {
         if (!regrown && beds.size() < BATCH && !drops.needsPickup(drone, owner)) {
             while (!pending.isEmpty()) {
                 pos = pending.remove();
-                if (SquadOrder.claimed(owner.level(), pos)) continue;
+                if (!SquadOrder.claim(owner.level(), drone.getUUID(), pos)) continue;
                 order.goal = Vec3.atBottomCenterOf(pos.above(2));
                 expected = Blocks.AIR.defaultBlockState();
                 phase = Phase.CUT;
@@ -136,6 +201,8 @@ final class HarvestJob {
             }
             phase = Phase.GROW;
         }
+        // Wait for the other farmers' exposed beds as well as our own.
+        if (field.stream().anyMatch(job -> job.phase != Phase.GROW && !job.regrown)) return;
         var state = level.getBlockState(pos);
         if (state.getBlock() == expected.getBlock()) {
             if (SquadCommand.mature(state) && ready(drone)) {
@@ -157,6 +224,9 @@ final class HarvestJob {
             return;
         }
         if (phase == Phase.COLLECT) {
+            if (farm && !regrown && beds.size() < BATCH && field.size() > 1
+                    && field.stream().anyMatch(job -> job.phase == Phase.CUT && !job.regrown)
+                    && !drops.needsPickup(drone, owner)) return;
             if (!drops.collect(order, drone, owner)) return;
             if (drops.full() || drone.power().estimate(level, drone.blockPosition()).freeSlots() == 0) {
                 order.stop(drone, owner, "Cargo full");
@@ -180,7 +250,7 @@ final class HarvestJob {
         if (farm && expected.isAir()) expected = state;
         if (farm && !regrown && state.getBlock() instanceof CropBlock) observe(drone, owner);
         if (state != expected || farm && (!SquadCommand.mature(state) || !level.getBlockState(pos.below()).is(Blocks.FARMLAND)
-                || !pos.equals(order.origin) && SquadOrder.claimed(level, pos))) {
+                || !drone.getUUID().equals(SquadOrder.claimant(level, pos)))) {
             if (regrown) finishBed(order, drone, owner);
             else next(order, drone, owner);
             return;

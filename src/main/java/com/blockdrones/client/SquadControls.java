@@ -13,6 +13,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -33,6 +34,7 @@ public final class SquadControls {
     private static BlockPos pending;
     private static int sequence;
     private static int pendingSlot;
+    private static boolean logging;
     private static SquadAction brush;
     private static BlockPos previous;
     private static WallPlan.Panel panel;
@@ -127,7 +129,14 @@ public final class SquadControls {
         }
         long now = Util.getMillis();
         if (action == InputConstants.RELEASE) {
-            send(client, GESTURE.release(now));
+            int gesture = GESTURE.release(now);
+            if (logging && GESTURE.pending()) {
+                // Independent trunk taps recruit helpers. Crouching retains
+                // the ordinary double-click gesture for a single-block mine.
+                GESTURE.reset();
+                gesture = SquadCommand.TAP;
+            }
+            send(client, gesture);
             return;
         }
         if (action != InputConstants.PRESS) return;
@@ -142,6 +151,7 @@ public final class SquadControls {
             GESTURE.reset();
             ClientPacketDistributor.sendToServer(target);
         } else if (SquadCommand.terrain(state)) {
+            logging = state.is(BlockTags.OVERWORLD_NATURAL_LOGS) && !client.player.isShiftKeyDown();
             pendingSlot = client.player.getInventory().getSelectedSlot();
             pending = target.pos();
             send(client, GESTURE.press(now));
